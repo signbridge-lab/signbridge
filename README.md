@@ -11,6 +11,17 @@
 
 이름을 누르면 각자 할 일(주차별 체크리스트, 구현 가이드, 완료 기준)을 정리한 지침으로 이동한다. 모두 아래 [공통 규칙](#공통-규칙)을 먼저 읽는다.
 
+AI 도구를 쓸 때는 같은 맥락에서 시작하도록 [AI 프롬프트](docs/prompts/00-common.md)를 대화 첫머리에 붙여 넣는다. Claude Code는 루트의 [CLAUDE.md](CLAUDE.md)를 자동으로 읽는다.
+
+| 이름 | 지침 | AI 프롬프트 |
+| --- | --- | --- |
+| 이종연 | [지침](docs/guides/01-edge-vision.md) | [프롬프트](docs/prompts/01-edge-vision.md) |
+| 박은서 | [지침](docs/guides/02-audio-llm.md) | [프롬프트](docs/prompts/02-audio-llm.md) |
+| 신경호 | [지침](docs/guides/03-backend-integration.md) | [프롬프트](docs/prompts/03-backend-integration.md) |
+| 황유민 | [지침](docs/guides/04-motion-ml.md) | [프롬프트](docs/prompts/04-motion-ml.md) |
+| 김형준 | [지침](docs/guides/05-avatar-pm.md) | [프롬프트](docs/prompts/05-avatar-pm.md) |
+| 공통 | [README 공통 규칙](#공통-규칙) | [공통 프롬프트](docs/prompts/00-common.md) |
+
 | 이름 | 파트 | H/W | 핵심 S/W | 주요 산출물 |
 | --- | --- | --- | --- | --- |
 | [이종연](docs/guides/01-edge-vision.md) | 엣지·비전 | Raspberry Pi, Pi 카메라 모듈, Pi 모니터 | Picamera2, OpenCV, YOLO, NCNN | 카메라 입력 모듈, 파인튜닝된 YOLO 모델 |
