@@ -1,6 +1,14 @@
 # CLAUDE.md — signbridge (end-to-end sign language translation system)
 
-Shared rules for any AI working in this repo. Base your answers on this context. If a decision is needed that is not covered here, do not make it up: mark it "TEAM DECISION NEEDED" and propose options. The source of truth is docs/수어프로젝트_지침서.md (Korean project guide) in the repo; if anything here differs, that document wins.
+Shared rules for any AI working in this repo. Base your answers on this context. If a decision is needed that is not covered here, do not make it up: mark it "TEAM DECISION NEEDED" and propose options.
+
+## Before you start (required)
+Before any work, read these documents in the repo (github.com/signbridge-lab/signbridge) in this order:
+1. README.md — project overview, common rules, milestones, required/optional scope
+2. The guide for the person you are helping, under docs/guides/ (see "Per-part details" / "My role")
+3. docs/수어프로젝트_지침서.md — the full Korean project guide (source of truth)
+If you cannot open repo files (e.g., a chat tool without repo access), ask the user to paste the relevant sections and do not guess.
+Priority when documents disagree: docs/수어프로젝트_지침서.md > README.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
 
 ## Overview
 - Input: news/song audio, subtitle files (SRT/VTT), and text captured by a Raspberry Pi camera. An LLM translates it into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
