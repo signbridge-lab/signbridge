@@ -1,0 +1,123 @@
+# 신경호 — 백엔드·통합 지침
+
+[← README](../../README.md) · [이전: 박은서](02-audio-llm.md) · [다음: 황유민](04-motion-ml.md)
+
+> 원본: [수어프로젝트 지침서](../수어프로젝트_지침서.md) 4장. 이 문서는 원본을 바로 따라 할 수 있게 옮긴 것이고, 내용이 다르면 원본이 기준이다.
+> 시작 전에 README의 [공통 규칙](../../README.md#공통-규칙)(메시지 형식·토픽·GitHub·보안)을 먼저 읽는다.
+
+## 한눈에 보기
+
+| 항목 | 내용 |
+| --- | --- |
+| 담당 폴더 | `server/`, `pipeline/`, `docker-compose.yml` |
+| 내가 쓰는(발행) 곳 | `text.clean`, `metrics`, `dead.letter`, WebSocket `/ws/motion` |
+| 내가 읽는(구독) 곳 | `input.raw`, `sign.motion`, `metrics`, `dead.letter` |
+
+**내가 맡은 필수 항목 (6주차 말까지 완료)**
+
+- Kafka 이벤트 버스: 모든 모듈이 토픽으로 연결, 워커 재시작 후 메시지 재처리 시연
+- 성능 평가(박은서와): 단계별 처리 시간 표(렌더링 시간 별도), 재생 시작 지연
+- 핵심 파이프라인 중 서버·Kafka 연결
+
+---
+
+## 1. 역할 요약
+
+모든 모듈을 하나로 잇는 서버와 Kafka 파이프라인을 만들고 운영한다. 매주 통합(develop → main), 코드 리뷰(김형준과 요일별 분담), AWS 배포, 처리 시간 측정, 예외 처리, 보안을 맡는다.
+
+## 2. H/W
+
+| 장비 | 용도 | 비고 |
+| --- | --- | --- |
+| 개인 노트북 | 로컬 Docker Compose 개발 | Kafka·DB를 함께 띄우므로 메모리 여유 필요 |
+| AWS EC2 (메모리 4GB 이상, 예: t3.medium) | 통합 서버·시연 환경 | 1주차에 기종과 월 예산 한도를 정해 비용표에 기록. AWS Budgets 알림, 안 쓸 때 중지 |
+
+## 3. S/W
+
+| 구분 | 기술 |
+| --- | --- |
+| 서버 | FastAPI, Uvicorn, WebSocket |
+| 메시징 | Apache Kafka (KRaft 모드), confluent-kafka |
+| 데이터 | PostgreSQL + pgvector, Redis |
+| 실행·배포 | Docker, Docker Compose, AWS EC2 |
+| 품질·CI | GitHub Actions(ruff, pytest, JSON 스키마 검증, Docker 빌드) |
+| 보안 | .env + GitHub Secrets, secret scanning, Dependabot |
+
+## 4. 모듈 아키텍처
+
+```mermaid
+flowchart LR
+    subgraph MSG[메시지 흐름]
+        A1["input.raw 구독<br/>카메라·음성·자막"] --> A2["정규화<br/>text.clean 발행"] --> A3["sign.motion 구독<br/>모션 워커 결과"] --> A4["WebSocket<br/>아바타로 전송"]
+    end
+    subgraph OPS[운영·배포]
+        B1["Docker Compose<br/>Kafka·DB·Redis"] --> B2["GitHub Actions<br/>CI·스키마 검증"] --> B3["AWS EC2<br/>배포·예산 알림"] --> B4["metrics 수집<br/>단계별 처리 시간"]
+    end
+    B1 --> A1
+```
+
+4주차까지는 Kafka 없이 직접 호출로 같은 흐름을 만든다.
+
+## 5. 주차별 할 일
+
+- [ ] **1주차**: GitHub 레포 세팅(폴더, 브랜치 보호, CODEOWNERS, PR·이슈 템플릿), JSON 스키마 초안(김형준과)
+- [ ] **2주차**: FastAPI 뼈대, Kafka·PostgreSQL·Redis를 Docker Compose로 로컬 구성, CI 워크플로
+- [ ] **3주차**: Kafka 토픽 6개(`dead.letter` 포함) 생성, 목업 데이터 API(파트별 테스트용), 문장 정규화 로직
+- [ ] **4주차**: 1차 통합 주도(자막 → LLM → 서버 → 아바타, 직접 호출), `v0.4` 태그
+- [ ] **5주차**: 직접 호출을 Kafka로 전환, WebSocket 게이트웨이(`sign.motion` → 아바타), AWS 최초 배포
+- [ ] **6주차**: 워커 재시작 후 메시지 재처리 시연 준비, `metrics` 수집, Redis 캐싱
+- [ ] **7주차**: 단계별 처리 시간 표 작성, 안정화, `v1.0` 태그, (선택) 프롬프트 인젝션 방어
+- [ ] **8주차**: AWS 시연 환경 점검, 장애 대비 로컬 백업 환경
+
+## 6. 입출력 인터페이스
+
+- **입력**: `input.raw` (카메라·음성·자막), `sign.motion`, `metrics`
+- **출력**: `text.clean` (정규화된 문장), WebSocket으로 아바타에 모션 전달
+- **API (예시)**: `POST /subtitles` 자막 업로드, `GET /health`, `WS /ws/motion`
+
+## 7. 세부 구현 가이드
+
+1. **Docker Compose 구성**: `kafka`(KRaft 모드, Zookeeper 없음), `postgres`(pgvector 포함 이미지), `redis`, `server`, 각 워커를 서비스로 두고 `docker compose up` 한 번으로 뜨게 한다.
+2. **토픽 설계**: 토픽 6개(`dead.letter` 포함)를 생성 스크립트로 만든다. LLM 워커를 여러 개 띄울 수 있도록 `text.clean`은 파티션을 여러 개로 둔다.
+3. **메시지 처리 규칙**: 컨슈머 그룹 이름을 `<모듈>-group`으로 통일하고, 처리 후 커밋해 재시작 시 재처리되게 한다. 중복은 처리한 `msg_id`를 Redis에 24시간 저장해 두고 이미 있으면 건너뛰는 방식으로 걸러낸다.
+4. **FastAPI 구조**: `routers/`, `schemas/`(공유 스키마로 생성), `services/`로 나누고 `GET /health`를 둔다.
+5. **정규화**: 공백·특수문자 정리, 숫자·날짜 표기 통일, 문장 분리 재확인 후 입력의 `trace_id`를 유지해 `text.clean`에 발행한다. 카메라 이미지(`type: image_text`)는 정규화할 글자가 없으므로 그대로 `text.clean`에 넘기고, LLM 워커가 글자를 읽는다.
+6. **WebSocket 게이트웨이**: `sign.motion`을 구독해 `/ws/motion`에 연결된 클라이언트(김형준의 아바타)에게 전달한다. 프레임별 키포인트는 Kafka 메시지 한도(1MB)를 넘을 수 있으므로 Redis에 `motion:<trace_id>` 키로 저장하고, 메시지에는 키만 싣는다.
+7. **직접 호출 → Kafka**: 4주차에는 같은 인터페이스를 HTTP 호출로 구현하고, 5주차에 전송 부분만 Kafka 어댑터로 교체한다.
+8. **처리 시간 측정**: 각 단계가 `metrics`에 `trace_id`와 시각을 남기면, 단계별 차이를 계산해 문장당 처리 시간 표를 만든다. 아바타가 모션을 받기까지를 파이프라인 처리 시간으로, 렌더링 시간은 따로 적고, 입력부터 재생 시작까지의 지연(목표 60초)을 함께 보고한다.
+9. **CI**: GitHub Actions에서 ruff, pytest, JSON 스키마 검증, Docker 빌드를 돌리고, 실패하면 병합을 막는다.
+10. **AWS 배포**: EC2 보안 그룹은 필요한 포트만 열고(SSH는 팀 IP로 제한), Kafka·DB 포트는 외부에 열지 않는다. AWS Budgets 알림을 설정한다.
+11. **코드 리뷰 기준**: 스키마 준수, 비밀 정보 포함 여부, 예외 처리, 테스트 유무, README 갱신을 확인한다.
+12. **리뷰 분담**: 월·수·금은 신경호, 화·목은 김형준이 기본 리뷰어를 맡아 리뷰가 한 사람에게 쌓이지 않게 한다.
+13. **예외 처리**
+    - **처리 실패 메시지**: 3번 재시도 후에도 실패하면 `dead.letter` 토픽으로 보내고 파이프라인은 멈추지 않는다.
+    - **형식이 틀린 메시지**: 스키마 검사에서 떨어지면 버리지 않고 실패 이유와 함께 `dead.letter`에 남긴다.
+    - **외부 API 지연**: LLM·Whisper 호출에 시간 제한(예: 10초)을 두고, 넘으면 재시도하거나 지문자 처리로 넘긴다.
+    - **워커 장애**: 각 워커의 `GET /health`로 상태를 확인하고, Docker 재시작 정책(`restart: unless-stopped`)으로 자동 재시작한다.
+    - **WebSocket 끊김**: 아바타가 다시 연결하면 놓친 문장을 `trace_id` 기준으로 다시 보낸다.
+    - **오류 기록**: 모든 오류를 `trace_id`와 함께 남겨 어느 문장에서 막혔는지 찾을 수 있게 한다.
+
+## 8. 완료 기준
+
+- `docker compose up` 한 번으로 전체 서비스가 뜨고, README에 실행 방법이 있다
+- 모든 모듈이 Kafka 토픽으로 연결되고, 워커를 재시작해도 메시지가 유실되지 않는다
+- 문장당 단계별 처리 시간 표가 있다
+- PR이 CI를 통과해야만 병합된다
+- 처리에 실패한 메시지가 `dead.letter`에 남고, 워커 하나가 죽어도 전체 파이프라인이 멈추지 않는다
+
+## 9. 산출물 체크리스트
+
+- [ ] `server/`, `pipeline/`, `docker-compose.yml`, CI 워크플로
+- [ ] GitHub 레포 설정(브랜치 보호, CODEOWNERS, 템플릿)
+- [ ] 단계별 처리 시간 표
+- [ ] AWS 시연 환경과 로컬 백업 환경
+
+## 10. 협업
+
+- **전원**: 파트별 Kafka 접속 정보·목업 API 제공, PR 리뷰
+- **김형준**: JSON 스키마와 WebSocket 형식, 리뷰가 쌓이면 분담
+- **박은서**: 정규화 규칙, 처리 시간 측정
+
+---
+
+[← README](../../README.md) · [이전: 박은서](02-audio-llm.md) · [다음: 황유민](04-motion-ml.md)
