@@ -1,6 +1,6 @@
 # 김형준 — 3D 아바타·PM·기술 리드 지침
 
-[← README](../../README.md) · [이전: 황유민](04-motion-ml.md)
+[← README](../../README.md) · [AI 프롬프트](../prompts/05-avatar-pm.md) · [이전: 황유민](04-motion-ml.md)
 
 > 원본: [수어프로젝트 지침서](../수어프로젝트_지침서.md) 6장. 이 문서는 원본을 바로 따라 할 수 있게 옮긴 것이고, 내용이 다르면 원본이 기준이다.
 > 시작 전에 README의 [공통 규칙](../../README.md#공통-규칙)(메시지 형식·토픽·GitHub·보안)을 먼저 읽는다.
@@ -114,4 +114,4 @@ flowchart LR
 
 ---
 
-[← README](../../README.md) · [이전: 황유민](04-motion-ml.md)
+[← README](../../README.md) · [AI 프롬프트](../prompts/05-avatar-pm.md) · [이전: 황유민](04-motion-ml.md)
