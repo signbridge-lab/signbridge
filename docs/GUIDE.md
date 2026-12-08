@@ -220,6 +220,42 @@ flowchart TB
 - 칸반: Backlog → Todo → In progress → Review → Done, 마일스톤 = 주차
 - 태그: 4주차 통합 `v0.4`, 7주차 코드 확정 `v1.0`
 
+#### PR 올리기·리뷰·병합 방법
+
+`main`은 GitHub 룰셋으로 보호되어 있다. 직접 push는 막혀 있고, PR과 승인 1명이 있어야 병합된다. 자기 PR은 스스로 승인할 수 없다.
+
+**올리는 사람**
+
+1. 이슈를 만들거나 칸반에서 내 이슈를 고른다 (예: `#12 오디오 파일 업로드 API`)
+2. 최신 기준 브랜치에서 작업 브랜치를 만든다. `develop`이 생기기 전까지는 `main`이 기준이다
+   ```bash
+   git switch main && git pull
+   git switch -c feat/audio-upload      # 버그 수정이면 fix/<내용>
+   ```
+3. 작은 단위로 커밋한다. 메시지는 Conventional Commits 형식으로 쓴다
+   ```bash
+   git commit -m "feat: 오디오 파일 업로드 API 추가"
+   git push -u origin feat/audio-upload
+   ```
+4. GitHub에서 **Compare & pull request**를 누른다. 본문에는 무엇을 왜 바꿨는지, 어떻게 확인했는지 쓰고 마지막 줄에 `Closes #12`를 넣는다. 병합되면 이슈가 자동으로 닫힌다
+5. 오른쪽 **Reviewers**에서 승인할 사람(김형준 또는 신경호)을 지정한다
+
+**리뷰하는 사람**
+
+1. PR의 **Files changed** 탭에서 바뀐 내용을 본다. 고칠 점은 줄 옆 `+`를 눌러 댓글로 남긴다
+2. 오른쪽 위 **Review changes**를 누르고 하나를 고른다
+   - **Approve**: 병합해도 된다
+   - **Request changes**: 고친 뒤 다시 봐야 한다
+   - **Comment**: 의견만 남긴다
+3. 고쳐 달라고 한 경우, 올린 사람이 같은 브랜치에 커밋을 더 push하면 PR에 자동으로 붙는다. 다시 확인하고 Approve한다
+
+**병합**
+
+1. 승인 1명이 붙고 (CI가 생기면) CI가 통과하면 **Merge pull request**가 초록색으로 바뀐다
+2. 화살표를 눌러 **Squash and merge**를 고르는 것을 권한다. 커밋이 하나로 합쳐져 기록이 깔끔해진다
+3. 병합 후 **Delete branch**를 눌러 작업 브랜치를 지운다. 로컬에서는 `git switch main && git pull`로 최신을 받는다
+4. 급할 때는 관리자(김형준)만 승인 없이 병합할 수 있다. 평소에는 쓰지 않는다
+
 ```
 signbridge/   (github.com/signbridge-lab/signbridge)
 ├─ edge/        # 이종연: 라즈베리파이, YOLO
