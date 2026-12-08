@@ -1,0 +1,4 @@
+models/
+poc/out/
+*.vrm
+*.glb
