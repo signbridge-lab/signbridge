@@ -177,7 +177,7 @@ If retargeting difficulty delays 3D, decide after the week-2 PoC at the weekend;
 - Mode: Claude Code default permission mode; use plan mode (Shift+Tab) before multi-file changes. Do not use --dangerously-skip-permissions.
 
 Servers for Kim Hyoungjun (avatar/PM), in priority order:
-1. GitHub (official) — issues, PRs, kanban, CI. Needs GITHUB_PAT.
+1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, kanban, CI. Needs GITHUB_PAT.
 2. Blender — community ahujasid/mcp-for-blender (run bpy in the live Blender session, `look` viewport capture to check facial expression and fingers) with BLENDER_MCP_SAFE_MODE=1; the official Blender Lab MCP (lab.blender.org/mcp-server, Claude connector) for Blender Python API help. The final render pipeline must stay a headless `blender -b -P` script in avatar/, not an MCP session.
 3. Context7 — current docs for three-vrm, VRM Add-on for Blender, MediaPipe Tasks.
 4. AWS billing (awslabs) — PM budget check with a read-only IAM profile.
@@ -185,7 +185,7 @@ Servers for Kim Hyoungjun (avatar/PM), in priority order:
 Design skills (optional, for the later web viewer), copied to ~/.claude/skills/: frontend-design (anthropics/skills), web-design-guidelines (vercel-labs/agent-skills), design-taste-frontend (Leonxlnx/taste-skill), emil-design-eng (emilkowalski/skills), ui-ux-pro-max (nextlevelbuilder/ui-ux-pro-max-skill).
 ```bash
 claude mcp add -s user --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer $GITHUB_PAT"
-uvx mcp-for-blender setup   # installs the Blender add-on and registers the server; then set BLENDER_MCP_SAFE_MODE=1
+uvx mcp-for-blender setup   # installs the add-on and registers the server; set BLENDER_MCP_SAFE_MODE=1, then in Blender press "Start MCP Server" in the sidebar
 claude mcp add -s user --transport http context7 https://mcp.context7.com/mcp
 claude mcp add -s user aws-billing -e AWS_PROFILE=<read-only-profile> -e AWS_REGION=us-east-1 -- uvx awslabs.billing-cost-management-mcp-server@latest
 claude mcp add -s user playwright -- npx @playwright/mcp@latest

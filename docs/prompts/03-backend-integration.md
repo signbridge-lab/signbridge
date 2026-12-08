@@ -181,10 +181,10 @@ Until week 4, build the same flow with direct calls, no Kafka.
 - Mode: run Codex with `--sandbox workspace-write --ask-for-approval on-request` (or the equivalent in config.toml). Do not use full-access / bypass modes.
 
 Servers for Shin Kyeongho (backend/integration), in priority order:
-1. GitHub (official) — issues, PRs, Actions logs for CI. Needs GITHUB_PAT.
+1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, Actions logs for CI. Needs GITHUB_PAT.
 2. Context7 — current docs for FastAPI, confluent-kafka, SQLAlchemy, redis-py, Docker Compose.
 3. Kafka: confluentinc/mcp-confluent — list topics, produce/consume test messages against the local broker. No Confluent Cloud key needed. Config file below (no secrets). Do not create or rename topics with it.
-4. Postgres MCP Pro (crystaldba/postgres-mcp) — inspect the motion DB and query plans, restricted (read-only) mode.
+4. Postgres: DBHub (bytebase/dbhub) — inspect the motion DB and query plans. Connect with a read-only DB user, and set `readonly = true` in a DBHub TOML config (dbhub.ai/config/read-only-mode). (Postgres MCP Pro is not installable as of 2026-12-08: a dependency was pulled from PyPI.)
 5. Redis (official) — inspect motion:<trace_id> keys and TTLs.
 6. Docker MCP Toolkit/Gateway (official, needs Docker Desktop) — container status, and runs other MCP servers isolated in containers.
 7. AWS billing (awslabs) — watch spend against the $100 budget with a read-only IAM profile.
@@ -212,9 +212,8 @@ command = "npx"
 args = ["-y", "@confluentinc/mcp-confluent", "--config", "/Users/<you>/.config/signbridge-mcp/confluent.yaml"]   # Codex does not expand ~
 
 [mcp_servers.postgres]
-command = "uvx"
-args = ["postgres-mcp", "--access-mode=restricted"]
-env_vars = ["DATABASE_URI"]   # export DATABASE_URI=postgresql://<user>@localhost:5432/signbridge
+command = "npx"
+args = ["-y", "@bytebase/dbhub@latest", "--dsn", "postgresql://<readonly-user>@localhost:5432/signbridge"]
 
 [mcp_servers.redis]
 command = "uvx"

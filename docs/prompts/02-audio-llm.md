@@ -186,7 +186,7 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 - Mode: Claude Code default permission mode; use plan mode (Shift+Tab) before multi-file changes. Do not use --dangerously-skip-permissions.
 
 Servers for Park Eunseo (audio/LLM), in priority order:
-1. GitHub (official) — issues, PRs, CI logs. Needs GITHUB_PAT.
+1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, CI logs. Needs GITHUB_PAT.
 2. Context7 — current docs for the LLM SDK, pydantic, pysrt, webvtt-py, confluent-kafka.
 3. YouTube transcript (jkawamoto/mcp-youtube-transcript) — pull existing captions from news videos to make test input without spending Whisper budget. Do not commit downloaded media.
 4. Hugging Face (official) — Whisper variants, sentence-embedding models for the ≥0.8 similarity substitution. Free HF account (OAuth).

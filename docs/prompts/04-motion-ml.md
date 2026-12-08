@@ -183,10 +183,10 @@ Normalized keypoints feed both the motion DB and training data. At runtime the m
 - Mode: Claude Code default permission mode; use plan mode (Shift+Tab) before multi-file changes. Do not use --dangerously-skip-permissions.
 
 Servers for Hwang Yumin (motion data/ML), in priority order:
-1. GitHub (official) — issues, PRs, CI logs. Needs GITHUB_PAT.
+1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, CI logs. Needs GITHUB_PAT.
 2. Context7 — current docs for MediaPipe Tasks, PySpark, PyTorch.
 3. Hugging Face (official) — sign datasets (WLASL, How2Sign, etc.) and models; check licenses before use. Free HF account (OAuth). Never commit raw videos.
-4. Postgres MCP Pro (crystaldba/postgres-mcp) — inspect the motion DB, read-only mode.
+4. Postgres: DBHub (bytebase/dbhub) — inspect the motion DB. Connect with a read-only DB user, and set `readonly = true` in a DBHub TOML config (dbhub.ai/config/read-only-mode). (Postgres MCP Pro is not installable as of 2026-12-08: a dependency was pulled from PyPI.)
 5. Redis (official) — inspect motion:<trace_id> keyframe data.
 6. RunPod (official) — start/stop GPU pods for training; confirm pods are stopped when unused.
 7. Optional: Spark History Server MCP (Kubeflow) for debugging Spark batch jobs, only when a History Server is running.
@@ -194,7 +194,7 @@ Servers for Hwang Yumin (motion data/ML), in priority order:
 claude mcp add -s user --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer $GITHUB_PAT"
 claude mcp add -s user --transport http context7 https://mcp.context7.com/mcp
 claude mcp add -s user -t http hf-mcp-server "https://huggingface.co/mcp?login"
-claude mcp add -s user postgres -e DATABASE_URI=postgresql://<user>@localhost:5432/signbridge -- uvx postgres-mcp --access-mode=restricted
+claude mcp add -s user postgres -- npx -y @bytebase/dbhub@latest --dsn "postgresql://<readonly-user>@localhost:5432/signbridge"
 claude mcp add -s user redis -- uvx --from redis-mcp-server@latest redis-mcp-server --url redis://localhost:6379/0
 claude mcp add -s user --transport http runpod https://mcp.runpod.io/ --header "X-Runpod-Analytics: off"
 # optional

@@ -183,7 +183,7 @@ If Pi 3B is <1 frame/s after week-2 measurement, the Pi sends photos only when t
 - Mode: run Codex with `--sandbox workspace-write --ask-for-approval on-request` (or the equivalent in config.toml). Do not use full-access / bypass modes.
 
 Servers for Lee Jongyeon (edge/vision), in priority order:
-1. GitHub (official) — issues, PRs, CI logs. Needs GITHUB_PAT.
+1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, CI logs. Needs GITHUB_PAT.
 2. Context7 — current docs for Ultralytics YOLO, picamera2, OpenCV.
 3. Hugging Face (official) — find YOLO weights and public text/letter datasets; check licenses. Free HF account (OAuth).
 4. SSH MCP (tufantunc/ssh-mcp) — from the laptop, read logs and restart the capture service on the Pi 3B. Key auth only; the Pi still holds no API keys because the server runs on the laptop.
