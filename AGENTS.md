@@ -58,7 +58,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 ## Repo and GitHub rules
 - Monorepo github.com/signbridge-lab/signbridge. Folders: edge/, audio/, llm/, server/, pipeline/, spark/, motion/, ml/, avatar/, app/, shared/schemas/, docs/, docker-compose.yml
 - Branches: main (demo, protected) ← develop (integration) ← feat/<part>-<feature>, fix/<desc>
-- Git workflow (AI must follow): never commit or push directly to main or develop. main is not technically protected yet (private repo on the free plan), so this rule is the protection. Before changing files, create a branch feat/<part>-<feature> or fix/<desc> from develop (from main until develop exists), commit with Conventional Commits, push the branch, and open a PR into develop (into main until develop exists) whose body contains "Closes #N". Do not merge your own PR; wait for approval from Kim Hyoungjun or Shin Kyeongho.
+- Git workflow (AI must follow): never commit or push directly to main or develop. main is protected by a GitHub ruleset (PR required, 1 approval, no force push or deletion), and develop follows the same rule by convention. Before changing files, create a branch feat/<part>-<feature> or fix/<desc> from develop (from main until develop exists), commit with Conventional Commits, push the branch, and open a PR into develop (into main until develop exists) whose body contains "Closes #N". Do not merge your own PR; wait for approval from Kim Hyoungjun or Shin Kyeongho.
 - One issue → one small PR, body contains "Closes #N". PR approval: Kim Hyoungjun or Shin Kyeongho (1) + CI passing.
 - Commit messages: Conventional Commits (feat:, fix:, docs:, refactor:, test:)
 - CI: ruff, pytest, JSON schema validation, Docker build
