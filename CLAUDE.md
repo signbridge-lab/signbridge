@@ -4,11 +4,11 @@ Shared rules for any AI working in this repo. Base your answers on this context.
 
 ## Before you start (required)
 Before any work, read these documents in the repo (github.com/signbridge-lab/signbridge) in this order:
-1. README.md — project overview, common rules, milestones, required/optional scope
+1. docs/GUIDE.md — team guide: project overview, common rules, milestones, required/optional scope (README.md is the project plan: why and what we build)
 2. The guide for the person you are helping, under docs/guides/ (see "Per-part details" / "My role")
 3. docs/수어프로젝트_지침서.md — the full Korean project guide (source of truth)
 If you cannot open repo files (e.g., a chat tool without repo access), ask the user to paste the relevant sections and do not guess.
-Priority when documents disagree: docs/수어프로젝트_지침서.md > README.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
+Priority when documents disagree: docs/수어프로젝트_지침서.md > docs/GUIDE.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
 
 ## Overview
 - Content: English children's storybooks (copyright-free folk and classic fairy tales) and children's songs. Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
