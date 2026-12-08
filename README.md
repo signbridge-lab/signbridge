@@ -113,21 +113,25 @@ flowchart TB
 
 ## 웹 화면 디자인 (시안)
 
-프론트엔드는 이번 범위에서 빠져 있지만, 나중에 만들 웹 뷰어의 모습을 미리 정해 둔 시안이다. 한 화면 웹앱이고 PC는 좌우 2단, 폰은 위아래로 쌓는다. 왼쪽은 입력(파일 올리기·링크·자막 텍스트·카메라 글자)과 인식된 문장·ASL 글로스, 오른쪽은 아바타 수어 영상과 처리 단계다. 실시간 소리·마이크 입력은 넣지 않는다.
+프론트엔드는 이번 범위에서 빠져 있지만, 나중에 만들 웹 뷰어의 모습을 미리 정해 둔 시안이다. 메뉴는 **동화 · 동요 · 나만의 책** 셋이다. 서가에서 동화를 고르면 펼친 책과 아바타 무대가 마주 보고, 책장을 넘기며 수어로 읽어 준다. 서가에 없는 책은 라즈베리파이 카메라로 한 쪽씩 찍어 나만의 책으로 만들고, 동요는 유튜브 링크를 넣으면 영상 자막이 아니라 노래 소리에서 가사를 들어 수어로 바꾼다.
 
-![재생 화면](docs/images/design/04-playing.png)
+![동화 읽기 화면](docs/images/design/02-story-reader.png)
 
-| 처리 중 (재생 시작 전) | 원본과 나란히 보기 |
+| 서가 (첫 화면) | 나만의 책: 카메라로 찍기 |
 | --- | --- |
-| ![처리 중](docs/images/design/03-processing.png) | ![원본과 나란히](docs/images/design/05-side-by-side.png) |
-| **대기** | **업로드 중** |
-| ![대기](docs/images/design/01-idle.png) | ![업로드 중](docs/images/design/02-uploading.png) |
-| **오류 (번역 실패)** | **모바일 (재생 · 처리 중 · 카메라 글자)** |
-| ![오류](docs/images/design/06-error.png) | ![모바일](docs/images/design/07-mobile.png) |
+| ![서가](docs/images/design/01-library.png) | ![책 찍기](docs/images/design/03-scan-book.png) |
+| **나만의 책: 글자를 못 읽은 쪽** | **나만의 책: 수어 만드는 중** |
+| ![찍기 오류](docs/images/design/04-scan-error.png) | ![만드는 중](docs/images/design/05-my-book-preparing.png) |
+| **동요: 노래 소리에서 가사 듣는 중** | **동요: 원본과 나란히 수어 재생** |
+| ![동요 듣는 중](docs/images/design/06-song-listening.png) | ![동요 재생](docs/images/design/07-song-playing.png) |
 
-- 아바타가 주인공이라 무대만 어둡게 하고 나머지는 밝게 둔다. 빨간 강조색은 지금 재생 중인 단어, 진행 중인 단계, 오류에만 쓴다.
-- 지연 스트리밍을 숨기지 않고 "입력보다 38초 늦게", "+34초 준비됨"처럼 보여 준다. 오류가 나도 앞부분 재생은 계속하고 어디서 멈출지 알려 준다.
-- 글꼴은 IBM Plex Sans KR, 글로스·시간·수치는 IBM Plex Mono. 아바타 그림은 자리만 잡은 임시 그림이다.
+![모바일 (서가 · 동화 읽기 · 동요)](docs/images/design/08-mobile.png)
+
+- 서가의 동화는 미리 만들어 두어 누르면 바로 재생한다. 찍은 책과 동요만 "시작까지 N초"를 보여 주는 지연 스트리밍이다.
+- 지금 읽는 문장은 책에서는 형광펜, 아바타 무대에서는 글로스 칩으로 함께 표시한다.
+- 아바타가 주인공이라 무대만 어둡게 하고 나머지는 밝게 둔다. 빨간 강조색은 지금 읽는 부분, 진행 중인 단계, 오류에만 쓴다.
+- 표지 그림은 평면 도형으로 그린 임시 그림이고, 실제 그림책 삽화나 캐릭터는 쓰지 않는다. 아바타 그림도 자리만 잡은 임시 그림이다.
+- 글꼴은 IBM Plex Sans KR(화면), IBM Plex Serif(책 본문), IBM Plex Mono(글로스·시간).
 - 원본: [docs/design/web-viewer.html](docs/design/web-viewer.html) (브라우저로 열면 모든 화면과 색·글자 기준이 나온다)
 
 ## 공통 규칙
