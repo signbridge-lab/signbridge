@@ -11,7 +11,7 @@
 
 이름을 누르면 각자 할 일(주차별 체크리스트, 구현 가이드, 완료 기준)을 정리한 지침으로 이동한다. 모두 아래 [공통 규칙](#공통-규칙)을 먼저 읽는다.
 
-AI 도구를 쓸 때는 같은 맥락에서 시작하도록 [AI 프롬프트](docs/prompts/00-common.md)를 대화 첫머리에 붙여 넣는다. Claude Code는 루트의 [CLAUDE.md](CLAUDE.md)를 자동으로 읽는다.
+AI 도구를 쓸 때는 같은 맥락에서 시작하도록 [AI 프롬프트](docs/prompts/00-common.md)를 대화 첫머리에 붙여 넣는다. Claude Code는 루트의 [CLAUDE.md](CLAUDE.md)를, Codex는 [AGENTS.md](AGENTS.md)를 자동으로 읽는다.
 
 | 이름 | 지침 | AI 프롬프트 |
 | --- | --- | --- |
