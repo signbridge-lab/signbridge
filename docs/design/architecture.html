@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>signbridge 아키텍처</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F4F1EA;--card:#FBFAF6;--ink:#17160F;--ink-2:#55524A;--ink-3:#8C887D;--line:#DCD6C9;--line-2:#C9C2B2;--stage:#1C1B18;--stage-line:#3A372F;--stage-ink:#EDE9DF;--stage-ink-2:#9C978A;--accent:#E0482A;
+--sans:"IBM Plex Sans KR",sans-serif;--mono:"IBM Plex Mono","IBM Plex Sans KR",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper)}
+#c{position:relative;width:1600px;height:940px;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+.hd{position:absolute;left:48px;top:44px}
+.hd h1{font-size:26px;font-weight:600;letter-spacing:-.01em}
+.hd p{font-size:14px;color:var(--ink-2);margin-top:6px}
+.brand{position:absolute;right:48px;top:48px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.mark{width:20px;height:20px;position:relative}.mark i{position:absolute;width:12px;height:12px;border:2px solid var(--ink);border-radius:3px}
+.mark i:first-child{left:0;top:0}.mark i:last-child{right:0;bottom:0;background:var(--accent);border-color:var(--accent)}
+.box{position:absolute;background:var(--card);border:1px solid var(--line-2);border-radius:8px;padding:16px 18px}
+.box .who{font-size:12px;color:var(--ink-3);margin-bottom:4px}
+.box h3{font-size:16px;font-weight:600}
+.box p{font-size:13px;color:var(--ink-2);margin-top:6px;line-height:1.5}
+.box code,.mono{font-family:var(--mono);font-size:12px}
+.sec{position:absolute;font-size:12px;font-weight:600;color:var(--ink-2);letter-spacing:.01em}
+.bus{position:absolute;left:400px;top:350px;width:860px;height:160px;background:var(--stage);border-radius:10px;color:var(--stage-ink)}
+.bus .t{position:absolute;left:20px;top:16px;font-size:14px;font-weight:600}
+.bus .t span{font-weight:400;color:var(--stage-ink-2);margin-left:8px;font-size:12px}
+.chip{position:absolute;top:66px;width:120px;height:34px;margin-left:-60px;border:1px solid var(--stage-line);border-radius:5px;display:grid;place-items:center;font-family:var(--mono);font-size:13px;color:var(--stage-ink);background:#25231F}
+.chip.end{background:var(--stage-ink);color:var(--stage);border-color:var(--stage-ink)}
+.bus .sub{position:absolute;left:20px;bottom:16px;right:20px;display:flex;gap:22px;font-family:var(--mono);font-size:12px;color:var(--stage-ink-2)}
+.bus .sub b{font-weight:400;color:var(--stage-ink)}
+.ava{border:1.5px solid var(--accent);background:#fff}
+.ava h3{color:var(--ink)}
+.off{position:absolute;left:820px;top:574px;width:740px;height:226px;border:1.5px dashed var(--line-2);border-radius:10px}
+.legend{position:absolute;left:48px;bottom:40px;right:48px;display:flex;gap:32px;align-items:center;font-size:13px;color:var(--ink-2);border-top:1px solid var(--line);padding-top:18px}
+.legend i{display:inline-block;width:28px;height:0;border-top:1.5px solid var(--ink);vertical-align:middle;margin-right:8px}
+.legend i.d{border-top-style:dashed}.legend i.a{border-top:2px solid var(--accent)}
+.legend .sp{flex:1}
+svg{position:absolute;inset:0;overflow:visible}
+.lbl{font-family:var(--mono);font-size:11px;fill:var(--ink-2)}
+</style></head><body><div id="c">
+<div class="hd"><h1>전체 아키텍처</h1><p>문장 하나가 입력에서 아바타까지 가는 길. 모든 메시지는 같은 trace_id를 끝까지 들고 간다.</p></div>
+<div class="brand"><div class="mark"><i></i><i></i></div>signbridge</div>
+
+<div class="sec" style="left:48px;top:172px">입력</div>
+<div class="box" style="left:48px;top:196px;width:280px;height:118px"><div class="who">이종연</div><h3>카메라 글자</h3><p>Raspberry Pi 3B + 카메라 모듈<br>YOLO로 글자 영역 검출</p></div>
+<div class="box" style="left:48px;top:332px;width:280px;height:118px"><div class="who">박은서</div><h3>음성</h3><p>Whisper · Demucs<br>문장 + 단어 타임스탬프</p></div>
+<div class="box" style="left:48px;top:468px;width:280px;height:118px"><div class="who">박은서</div><h3>자막</h3><p>SRT / VTT 파서</p></div>
+
+<div class="box" style="left:470px;top:170px;width:300px;height:120px"><div class="who">박은서</div><h3>LLM 워커</h3><p>문장 → ASL 글로스<br>어휘 100개, 없는 이름은 지문자</p></div>
+<div class="box" style="left:860px;top:170px;width:300px;height:120px"><div class="who">황유민</div><h3>모션 워커</h3><p>글로스 → 모션 DB에서 키포인트 조회·연결<br>프레임은 Redis <code>motion:&lt;trace_id&gt;</code></p></div>
+
+<div class="bus"><div class="t">서버 + Kafka 이벤트 버스</div>
+ <div class="chip" style="left:80px">input.raw</div>
+ <div class="chip" style="left:220px">text.clean</div>
+ <div class="chip" style="left:415px">sign.gloss</div>
+ <div class="chip end" style="left:700px">sign.motion</div>
+ <div class="sub"><span><b>metrics</b> 모든 단계 시각 기록</span><span><b>dead.letter</b> 3회 재시도 실패·스키마 오류</span><span style="margin-left:auto">신경호 · FastAPI · PostgreSQL · Redis</span></div>
+</div>
+
+<div class="box ava" style="left:1330px;top:340px;width:230px;height:180px"><div class="who">김형준</div><h3>3D 아바타</h3><p>VRM 리타기팅 · 보간<br>표정 · 손 · Blender 렌더링</p><p class="mono" style="color:var(--accent);margin-top:14px">→ 수어 영상</p></div>
+
+<div class="box" style="left:470px;top:574px;width:300px;height:110px"><div class="who">신경호</div><h3>지표 수집</h3><p>처리 시간 · 미등록 단어<br>실패 메시지 확인·재처리</p></div>
+
+<div class="off"></div>
+<div class="sec" style="left:840px;top:590px">오프라인 · 데이터 처리와 모델 학습</div>
+<div class="box" style="left:850px;top:624px;width:300px;height:140px"><div class="who">황유민</div><h3>Spark 배치</h3><p>WLASL 영상 → MediaPipe 키포인트<br>→ 모션 DB · 학습 데이터</p></div>
+<div class="box" style="left:1230px;top:624px;width:300px;height:140px"><div class="who">황유민 · 이종연</div><h3>학습 모델</h3><p>수어 단어 인식 (PyTorch)<br>YOLO 글자 검출 파인튜닝</p></div>
+
+<svg width="1600" height="940">
+ <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L9 5L0 9z" fill="#17160F"/></marker>
+ <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L9 5L0 9z" fill="#E0482A"/></marker>
+ <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L9 5L0 9z" fill="#9C978A"/></marker></defs>
+ <g fill="none" stroke="#17160F" stroke-width="1.5">
+  <path d="M328 255 H364 V430 H398" marker-end="url(#ar)"/>
+  <path d="M328 391 H364" /><path d="M328 527 H364 V430"/>
+  <path d="M620 350 V292" marker-end="url(#ar)"/>
+  <path d="M730 290 V330 H795 V350" marker-end="url(#ar)"/>
+  <path d="M835 350 V330 H900 V292" marker-end="url(#ar)"/>
+  <path d="M1100 290 V350" marker-end="url(#ar)"/>
+  <path d="M620 510 V572" marker-end="url(#ar)"/>
+  <path d="M1150 694 H1228" marker-end="url(#ar)" stroke-dasharray="5 4"/>
+ </g>
+ <g fill="none" stroke="#5E5A50" stroke-width="1.5"><path d="M620 416 V350"/><path d="M795 350 V414" marker-end="url(#arw)"/><path d="M835 416 V350"/><path d="M1100 350 V414" marker-end="url(#arw)"/></g>
+ <g fill="none" stroke="#9C978A" stroke-width="1.2">
+  <path d="M540 433 H558" marker-end="url(#arw)"/>
+ </g>
+ <path d="M1260 433 H1328" fill="none" stroke="#E0482A" stroke-width="1.8" marker-end="url(#arr)"/>
+ <text class="lbl" x="1268" y="456">WebSocket</text><text class="lbl" x="1268" y="470">/ws/motion</text>
+ <path d="M1445 520 V622" fill="none" stroke="#17160F" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+ <text class="lbl" x="1455" y="550">자동 채점</text><text class="lbl" x="1455" y="564">(박은서)</text>
+ <text class="lbl" x="630" y="320">소비</text><text class="lbl" x="742" y="322">발행</text>
+ <text class="lbl" x="845" y="322">소비</text><text class="lbl" x="1110" y="322">발행</text>
+</svg>
+
+<div class="legend"><span><i></i>실시간 경로</span><span><i class="d"></i>오프라인 · 미리 만들어 둠</span><span><i class="a"></i>최종 출력</span><span class="sp"></span><span>지연 스트리밍: 입력 후 60초 안에 재생 시작, 이후 끊김 없이 · 4주차 HTTP 직접 호출 → 5주차 Kafka</span></div>
+</div></body></html>

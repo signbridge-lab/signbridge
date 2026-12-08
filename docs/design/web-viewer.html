@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignBridge — 웹 화면 디자인</title>
+<meta name="claude:search" content="SignBridge 수어 번역 웹 뷰어의 화면 디자인 보드입니다. PC와 모바일 화면을 대기, 업로드 중, 처리 중, 재생, 원본과 나란히 보기, 오류 상태별로 보여 줍니다. 밝은 종이색 바탕에 어두운 아바타 무대와 빨간 강조색을 쓴 UI 목업입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F1EA; --paper-2:#EBE7DD; --card:#FBFAF6;
+  --ink:#17160F; --ink-2:#55524A; --ink-3:#8C887D;
+  --line:#DCD6C9; --line-2:#C9C2B2;
+  --stage:#1C1B18; --stage-2:#26241F; --stage-line:#3A372F; --stage-ink:#EDE9DF; --stage-ink-2:#9C978A;
+  --accent:#E0482A; --accent-soft:#F6D9CF;
+  --ok:#2E6A4E; --warn:#B5781B;
+  --sans:"IBM Plex Sans KR",system-ui,sans-serif; --mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#D9D4C8;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;padding:64px}
+.board-title{font-size:13px;color:var(--ink-2);letter-spacing:.02em;margin-bottom:8px}
+.board-h{font-size:28px;font-weight:600;letter-spacing:-.01em;margin-bottom:48px}
+.label{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin:0 0 12px}
+.label b{color:var(--ink);font-weight:500}
+.row{display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap}
+.slot{margin-bottom:72px}
+
+/* ---------- Desktop frame ---------- */
+.frame{width:1440px;height:900px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(0,0,0,.04),0 20px 50px -20px rgba(40,30,10,.25)}
+.top{height:56px;flex:none;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid var(--line);gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;letter-spacing:-.01em}
+.mark{width:22px;height:22px;position:relative}
+.mark i{position:absolute;width:13px;height:13px;border:2px solid var(--ink);border-radius:3px}
+.mark i:first-child{left:0;top:0}
+.mark i:last-child{right:0;bottom:0;background:var(--accent);border-color:var(--accent)}
+.pair{font-family:var(--mono);font-size:12px;color:var(--ink-2);border:1px solid var(--line-2);padding:3px 8px;border-radius:4px}
+.top .sp{flex:1}
+.top .meta{font-size:13px;color:var(--ink-2);display:flex;align-items:center;gap:8px}
+.top .meta .dot{width:6px;height:6px;border-radius:50%;background:var(--ink-3)}
+.top .meta.live .dot{background:var(--accent)}
+.top a{font-size:13px;color:var(--ink);text-decoration:none}
+
+.main{flex:1;display:flex;min-height:0}
+.left{width:448px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.right{flex:1;display:flex;flex-direction:column;min-width:0;padding:20px 24px 0}
+
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;padding:20px 24px 0}
+.sec-h h2{font-size:13px;font-weight:600;letter-spacing:.01em}
+.sec-h span{font-size:12px;color:var(--ink-3)}
+
+.tabs{display:flex;gap:22px;padding:14px 24px 0;border-bottom:1px solid var(--line)}
+.tab{font-size:14px;color:var(--ink-3);padding-bottom:11px;position:relative;white-space:nowrap}
+.tab.on{color:var(--ink);font-weight:500}
+.tab.on:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)}
+.tab.off{opacity:.45}
+
+.input{padding:18px 24px 20px;border-bottom:1px solid var(--line)}
+.drop{border:1px dashed var(--line-2);border-radius:8px;background:var(--card);height:168px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.drop .ic{width:36px;height:36px;border:1.5px solid var(--ink);border-radius:8px;display:grid;place-items:center}
+.drop p{font-size:14px}
+.drop p u{text-decoration:none;border-bottom:1px solid var(--ink)}
+.drop small{font-family:var(--mono);font-size:11px;color:var(--ink-3);letter-spacing:.03em}
+.drop.hover{border-color:var(--ink);border-style:solid;background:#fff}
+
+.filecard{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:14px 16px}
+.filecard .fn{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:500}
+.filecard .fn em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--ink-2);font-weight:400}
+.filecard .sub{font-size:12px;color:var(--ink-3);margin-top:3px;font-family:var(--mono)}
+.bar{height:4px;background:var(--paper-2);border-radius:2px;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.filecard .acts{display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--ink-2)}
+.linkfield{display:flex;gap:8px}
+.field{flex:1;height:44px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);display:flex;align-items:center;padding:0 12px;font-size:13px;font-family:var(--mono);color:var(--ink);overflow:hidden;white-space:nowrap}
+.field.ph{color:var(--ink-3);font-family:var(--sans)}
+.btn{height:44px;padding:0 16px;border-radius:6px;background:var(--ink);color:var(--paper);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-2)}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn.dis{background:var(--line);color:var(--ink-3)}
+.hint{font-size:12px;color:var(--ink-3);margin-top:10px;line-height:1.5}
+.textarea{overflow:hidden;border:1px solid var(--line-2);border-radius:6px;background:var(--card);height:120px;padding:12px;font-size:13px;line-height:1.6;color:var(--ink-2);font-family:var(--mono)}
+
+.sents{flex:1;overflow:hidden;padding:4px 0 0}
+.sent{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:14px 24px;border-bottom:1px solid var(--line);position:relative}
+.sent .n{white-space:nowrap;font-family:var(--mono);font-size:11px;color:var(--ink-3);padding-top:2px}
+.sent .t{font-size:14px;line-height:1.5}
+.sent .ts{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-left:6px}
+.gloss{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 0;font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--ink-2)}
+.gloss span{padding:2px 0}
+.gloss{gap:4px 14px}
+.gloss span{position:relative}
+.gloss span+span:before{content:"·";position:absolute;left:-10px;top:2px;color:var(--ink-3);background:none}
+.gloss .fs{color:var(--ink-2)}
+.gloss .fs:after{content:"";}
+.sent.now{background:var(--card)}
+.sent.now:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.sent.now .gloss span.cur{color:var(--paper);background:var(--ink);padding:2px 6px;border-radius:3px}
+.sent.now .gloss span.done{color:var(--ink)}
+.sent.wait .t{color:var(--ink-3)}
+.sent .tag{font-size:11px;color:var(--ink-3);margin-top:8px;display:flex;align-items:center;gap:6px}
+.sent .tag.err{color:var(--accent)}
+.sent.err:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.skel{height:10px;border-radius:2px;background:var(--paper-2);margin-top:8px}
+.empty-list{padding:28px 24px;font-size:13px;color:var(--ink-3);line-height:1.6}
+
+/* right */
+.rhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.rhead .ttl{font-size:15px;font-weight:500}
+.rhead .ttl small{display:block;font-size:12px;color:var(--ink-3);font-weight:400;margin-top:2px;font-family:var(--mono)}
+.seg{display:flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden}
+.seg span{font-size:13px;padding:7px 12px;color:var(--ink-2)}
+.seg span.on{background:var(--ink);color:var(--paper)}
+.seg span+span{border-left:1px solid var(--line-2)}
+
+.stagewrap{flex:1;display:flex;gap:12px;min-height:0}
+.stage{flex:1;background:radial-gradient(60% 70% at 50% 55%,#2E2B25 0%,var(--stage) 70%);border-radius:10px;position:relative;overflow:hidden;color:var(--stage-ink)}
+.stage .corner{position:absolute;width:18px;height:18px;border-color:var(--stage-line);border-style:solid}
+.stage .c1{left:16px;top:16px;border-width:1px 0 0 1px}.stage .c2{right:16px;top:16px;border-width:1px 1px 0 0}
+.stage .c3{left:16px;bottom:16px;border-width:0 0 1px 1px}.stage .c4{right:16px;bottom:16px;border-width:0 1px 1px 0}
+.stage .badge{position:absolute;left:24px;top:22px;font-family:var(--sans);font-size:12px;color:var(--stage-ink-2);display:flex;align-items:center;gap:8px}
+.stage .badge .rec{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.stage .rbadge{position:absolute;right:24px;top:22px;font-family:var(--mono);font-size:11px;color:var(--stage-ink-2)}
+.stage svg.av{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:92%}
+.cap{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:6px;font-family:var(--mono);font-size:15px;letter-spacing:.06em}
+.cap span{white-space:nowrap;padding:6px 10px;border-radius:4px;background:rgba(20,19,16,.72);color:var(--stage-ink-2)}
+.cap span.cur{background:var(--stage-ink);color:var(--stage)}
+.src{width:40%;background:#121110;border-radius:10px;position:relative;overflow:hidden}
+.src .vid{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);aspect-ratio:16/9;overflow:hidden}
+.src .ph{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.55)),
+  radial-gradient(120% 80% at 70% 30%,#5d6670 0%,#3b4148 45%,#262a2e 100%)}
+.src .map{position:absolute;right:8%;top:16%;width:46%;height:46%;border-radius:4px;background:
+  radial-gradient(40% 50% at 40% 50%,#6f8a6c 0,#56704f 60%,transparent 61%),
+  radial-gradient(30% 35% at 70% 40%,#7b8f6a 0,transparent 70%),#3d5468;opacity:.85}
+.src .person{position:absolute;left:12%;bottom:0;width:34%;height:70%;border-radius:40% 40% 0 0/30% 30% 0 0;background:#1d1f22}
+.src .person:before{content:"";position:absolute;left:50%;top:-26%;width:46%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:#1d1f22}
+.src .subt{position:absolute;left:16px;right:16px;bottom:24px;text-align:center;color:#d9d5cc;font-size:14px;line-height:1.45;color:#fff}
+.src .lbl{position:absolute;left:16px;top:16px;font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.7);letter-spacing:.06em}
+
+.stage .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.stage .center h3{font-size:20px;font-weight:500;color:var(--stage-ink)}
+.stage .center p{font-size:14px;color:var(--stage-ink-2);line-height:1.6}
+.count{font-family:var(--mono);font-size:84px;font-weight:400;letter-spacing:-.02em;color:var(--stage-ink);line-height:1}
+.count small{font-size:20px;color:var(--stage-ink-2);margin-left:6px}
+.prep{width:360px;margin-top:18px}
+.prep-bar{height:3px;background:var(--stage-line);position:relative;border-radius:2px}
+.prep-bar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.prep-l{display:flex;justify-content:space-between;font-size:12px;color:var(--stage-ink-2);margin-top:8px}
+.steps3{display:flex;gap:28px;margin-top:10px}
+.steps3 div{font-size:13px;color:var(--stage-ink-2);display:flex;gap:8px;align-items:center}
+.steps3 b{font-family:var(--mono);font-weight:400;font-size:11px;width:20px;height:20px;border:1px solid var(--stage-line);border-radius:50%;display:grid;place-items:center}
+
+.errbox{position:absolute;left:24px;right:24px;top:64px;background:#2A1712;border:1px solid #5A2A1E;border-radius:8px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.errbox .x{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center;flex:none}
+.errbox h4{font-size:14px;font-weight:500;color:#F7E3DC}
+.errbox p{font-size:13px;color:#C8A79D;margin-top:3px;line-height:1.5}
+.errbox .acts{margin-left:auto;display:flex;gap:8px}
+.errbox .b{font-size:13px;padding:7px 12px;border-radius:5px;border:1px solid #6B3627;color:#F7E3DC;white-space:nowrap}
+.errbox .b.p{background:#F7E3DC;color:#2A1712;border-color:#F7E3DC}
+
+.transport{height:64px;flex:none;display:flex;align-items:center;gap:16px}
+.play{width:40px;height:40px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
+.play.dis{background:var(--line)}
+.time{font-family:var(--mono);font-size:12px;color:var(--ink-2);white-space:nowrap}
+.track{flex:1;position:relative;height:28px}
+.track .rail{position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:var(--paper-2)}
+.track .buf{position:absolute;top:12px;height:4px;background:var(--line-2);border-radius:2px}
+.track .played{position:absolute;left:0;top:12px;height:4px;background:var(--ink);border-radius:2px}
+.track .head{position:absolute;top:7px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:2px solid var(--ink);margin-left:-7px}
+.track .ahead{position:absolute;top:-6px;font-family:var(--mono);font-size:10px;color:var(--ink-3);white-space:nowrap}
+.track .gap{position:absolute;top:12px;height:4px;background:repeating-linear-gradient(90deg,var(--accent) 0 3px,transparent 3px 6px)}
+.ctl{display:flex;align-items:center;gap:6px}
+.chip{font-size:13px;padding:7px 10px;border:1px solid var(--line-2);border-radius:6px;color:var(--ink);font-family:var(--sans);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.chip.mono{font-family:var(--mono);font-size:12px}
+.chip.dis{color:var(--ink-3);border-color:var(--line)}
+
+.pipe{height:84px;flex:none;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);margin:0 -24px;padding:0 24px}
+.st{padding:16px 16px 0 0;position:relative}
+.st .k{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500}
+.st .k i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink-3);flex:none}
+.st .v{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:6px;padding-left:16px}
+.st:after{content:"";position:absolute;left:16px;right:16px;top:43px;height:0}
+.st.done .k i{background:var(--ok);border-color:var(--ok)}
+.st.act .k i{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.st.act .v{color:var(--ink)}
+.st.idle .k{color:var(--ink-3)}
+.st.skip .k{color:var(--ink-3)}
+.st.skip .k i{border-style:dashed}
+.st.fail .k{color:var(--accent)}
+.st.fail .k i{background:var(--accent);border-color:var(--accent)}
+.st.fail .v{color:var(--accent)}
+.st .mini{height:2px;background:var(--paper-2);margin:8px 0 0 16px;width:70%}
+.st .mini i{display:block;height:100%;background:var(--accent)}
+
+.camwrap{display:flex;gap:12px}
+.camimg{width:150px;height:112px;border-radius:6px;background:linear-gradient(160deg,#5b5f61,#2f3335);position:relative;overflow:hidden;flex:none}
+.camimg .sign{position:absolute;left:18%;top:30%;width:64%;height:34%;background:#1E5E3A;border-radius:2px;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;letter-spacing:.06em}
+.camimg .bb{position:absolute;left:14%;top:25%;width:72%;height:44%;border:1.5px solid var(--accent)}
+.cammeta{font-size:12px;color:var(--ink-2);line-height:1.7}
+.cammeta b{display:block;font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:500;letter-spacing:.04em;margin:4px 0}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok)}
+.status i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+
+/* ---------- Mobile ---------- */
+.phone{width:390px;height:844px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px -20px rgba(40,30,10,.25);border-radius:0}
+.phone .sb{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:14px;font-weight:600}
+.phone .top{height:48px;padding:0 16px}
+.phone .stage{flex:none;height:300px;border-radius:0}
+.phone .stage svg.av{height:94%}
+.phone .cap{bottom:16px;font-size:13px}
+.phone .cap span{padding:5px 8px}
+.phone .transport{height:auto;padding:12px 16px 4px;flex-wrap:wrap;gap:10px}
+.phone .track{flex-basis:100%;order:-1}
+.phone .pipe{margin:0;padding:0 16px;height:auto;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line)}
+.phone .st{padding:12px 4px 12px 0}
+.phone .st .k{font-size:11px;gap:5px;flex-direction:column;align-items:flex-start}
+.phone .st .v{padding-left:0;font-size:10px}
+.phone .tabs{padding:12px 16px 0;gap:18px}
+.phone .tab{font-size:13px}
+.phone .input{padding:14px 16px 16px}
+.phone .sent{padding:12px 16px}
+.phone .sec-h{padding:16px 16px 0}
+.phone .count{font-size:56px}
+.mstrip{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.mstrip .fn{font-weight:500}
+.mstrip .fn small{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-3);font-weight:400}
+.home{height:34px;flex:none;display:grid;place-items:center;margin-top:auto}
+.home i{width:134px;height:5px;border-radius:3px;background:var(--ink)}
+
+/* ---------- Tokens sheet ---------- */
+.sheet{width:1440px;background:var(--paper);padding:48px;display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:48px;box-shadow:0 20px 50px -20px rgba(40,30,10,.25)}
+.sheet h3{font-size:13px;font-weight:600;margin-bottom:16px}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.sw div{font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+.sw div i{display:block;height:56px;border-radius:6px;margin-bottom:6px;border:1px solid rgba(0,0,0,.06)}
+.ty p{margin-bottom:14px}
+.ty small{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:2px}
+.notes li{font-size:13px;color:var(--ink-2);line-height:1.7;margin-left:16px}
+</style>
+</head>
+<body>
+
+<div class="board-title">SignBridge · 웹 뷰어 디자인 v0.1 · 2026-12-08</div>
+<div class="board-h">한 화면 웹앱 — PC 1440 × 900, 모바일 390 × 844</div>
+
+<!-- shared SVG symbols -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9BBA6"/><stop offset="1" stop-color="#A89780"/></linearGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E4A57"/><stop offset="1" stop-color="#2C343D"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#34312A"/><stop offset="1" stop-color="#1C1B18"/></radialGradient>
+    <symbol id="avatar" viewBox="0 0 600 560">
+      <!-- torso -->
+      <path d="M150 560 C150 430 190 372 300 362 C410 372 450 430 450 560 Z" fill="url(#cloth)"/>
+      <path d="M268 352 h64 v26 c-10 14 -54 14 -64 0z" fill="#B3A28A"/>
+      <!-- head -->
+      <ellipse cx="300" cy="262" rx="70" ry="86" fill="url(#skin)"/>
+      <path d="M228 246 C226 180 262 160 300 160 C346 160 376 186 372 246 C362 214 336 200 300 202 C262 202 238 216 228 246Z" fill="#2B2620"/>
+      <!-- face: brows raised (question) -->
+      <path d="M262 236 q14 -10 28 -2" stroke="#3a322a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M310 234 q14 -8 28 2" stroke="#3a322a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="277" cy="258" rx="6" ry="7" fill="#2a241e"/><ellipse cx="323" cy="258" rx="6" ry="7" fill="#2a241e"/>
+      <path d="M284 306 q16 12 32 0" stroke="#7a5a4a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <!-- right arm (viewer left) raised, hand open near chin -->
+      <path d="M182 420 C150 400 140 360 168 330 L196 306" stroke="url(#cloth)" stroke-width="46" fill="none" stroke-linecap="round"/>
+      <g transform="translate(206 262) rotate(-12)">
+        <rect x="-20" y="10" width="44" height="50" rx="16" fill="url(#skin)"/>
+        <rect x="-18" y="-34" width="9" height="50" rx="4.5" fill="url(#skin)"/>
+        <rect x="-6" y="-46" width="9" height="60" rx="4.5" fill="url(#skin)"/>
+        <rect x="6" y="-42" width="9" height="56" rx="4.5" fill="url(#skin)"/>
+        <rect x="18" y="-30" width="8" height="46" rx="4" fill="url(#skin)"/>
+        <rect x="22" y="22" width="9" height="34" rx="4.5" transform="rotate(-48 26 38)" fill="url(#skin)"/>
+      </g>
+      <!-- left arm (viewer right), flat hand palm down -->
+      <path d="M420 430 C452 420 470 400 462 378 L430 360" stroke="url(#cloth)" stroke-width="46" fill="none" stroke-linecap="round"/>
+      <g transform="translate(398 346) rotate(-8)">
+        <rect x="-30" y="-14" width="52" height="34" rx="14" fill="url(#skin)"/>
+        <rect x="-74" y="-12" width="52" height="9" rx="4.5" fill="url(#skin)"/>
+        <rect x="-80" y="-2" width="58" height="9" rx="4.5" fill="url(#skin)"/>
+        <rect x="-76" y="8" width="54" height="9" rx="4.5" fill="url(#skin)"/>
+        <rect x="-66" y="17" width="44" height="8" rx="4" fill="url(#skin)"/>
+        <rect x="-40" y="-26" width="30" height="10" rx="5" transform="rotate(20 -25 -21)" fill="url(#skin)"/>
+      </g>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 16 16"><rect x="4" y="3" width="3" height="10" fill="currentColor"/><rect x="9" y="3" width="3" height="10" fill="currentColor"/></symbol>
+    <symbol id="i-up" viewBox="0 0 20 20"><path d="M10 14V4M6 8l4-4 4 4M4 16h12" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 16 16"><path d="M8 3v7M5 7l3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div id="desktop"></div>
+<div class="slot"><p class="label"><b>모바일</b> — 위: 아바타 · 아래: 입력과 문장</p><div class="row" id="mobile"></div></div>
+<div class="slot"><p class="label"><b>00 디자인 토큰</b></p><div class="sheet" id="sheet"></div></div>
+
+<script>
+const ic=(id,s=16,c='currentColor')=>`<svg width="${s}" height="${s}" style="color:${c}"><use href="#${id}"/></svg>`;
+
+const topbar=(meta)=>`<div class="top">
+  <div class="brand"><div class="mark"><i></i><i></i></div>SignBridge</div>
+  <div class="pair">EN → ASL</div><div class="sp"></div>
+  ${meta}
+  <a>도움말</a></div>`;
+
+const TABS=['파일 올리기','링크','자막 텍스트','카메라 글자'];
+const tabs=(on,lock)=>`<div class="tabs">${TABS.map((t,i)=>`<div class="tab ${i===on?'on':''} ${lock&&i!==on?'off':''}">${t}</div>`).join('')}</div>`;
+
+const S=[
+ {n:'01',ts:'00:02',t:'Good morning, here is today’s weather.',g:['GOOD','MORNING','TODAY','WEATHER']},
+ {n:'02',ts:'00:07',t:'It will be sunny in Seoul this afternoon.',g:['TODAY','AFTERNOON','fs-SEOUL','SUN']},
+ {n:'03',ts:'00:13',t:'Tomorrow it will rain, so take an umbrella.',g:['TOMORROW','RAIN','UMBRELLA','TAKE']},
+ {n:'04',ts:'00:19',t:'The wind will be strong near the coast.',g:['COAST','WIND','STRONG']},
+ {n:'05',ts:'00:24',t:'Have a nice day.',g:['HAVE','NICE','DAY']},
+];
+const sent=(s,mode,cur)=>{
+  if(mode==='skel') return `<div class="sent wait"><div class="n">${s.n}</div><div><div class="t">${s.t}<span class="ts">${s.ts}</span></div><div class="skel" style="width:58%"></div><div class="tag">번역 대기</div></div></div>`;
+  if(mode==='err') return `<div class="sent err"><div class="n">${s.n}</div><div><div class="t">${s.t}<span class="ts">${s.ts}</span></div><div class="tag err">번역 실패 · 3회 재시도함</div></div></div>`;
+  const g=s.g.map((w,i)=>`<span class="${mode==='now'?(i<cur?'done':i===cur?'cur':''):''}">${w}</span>`).join('');
+  return `<div class="sent ${mode}"><div class="n">${s.n}</div><div><div class="t">${s.t}<span class="ts">${s.ts}</span></div><div class="gloss">${g}</div>${mode==='working'?'<div class="tag">모션 준비 중</div>':''}</div></div>`;
+};
+
+const pipe=(st)=>{const K=['업로드','음성 인식','번역','모션','렌더링'];
+  return `<div class="pipe">${K.map((k,i)=>{const [c,v,p]=st[i];return `<div class="st ${c}"><div class="k"><i></i>${k}</div><div class="v">${v}</div>${p!=null?`<div class="mini"><i style="width:${p}%"></i></div>`:''}</div>`}).join('')}</div>`};
+
+const transport=(o)=>`<div class="transport">
+  <div class="play ${o.dis?'dis':''}">${ic(o.playing?'i-pause':'i-play',16,o.dis?'#8C887D':'#F4F1EA')}</div>
+  <div class="time">${o.t||'00:00 / 00:00'}</div>
+  <div class="track"><div class="rail"></div>
+    ${o.buf?`<div class="buf" style="left:0;width:${o.buf}%"></div>`:''}
+    ${o.gap?`<div class="gap" style="left:${o.buf}%;width:${o.gap}%"></div>`:''}
+    ${o.pl!=null?`<div class="played" style="width:${o.pl}%"></div><div class="head" style="left:${o.pl}%"></div>`:''}
+    ${o.ahead?`<div class="ahead" style="left:${o.buf}%;transform:translateX(-100%)">${o.ahead}</div>`:''}
+  </div>
+  <div class="ctl">
+    <div class="chip mono ${o.dis?'dis':''}">1.0×${ic('i-chev',12)}</div>
+    <div class="chip ${o.dis?'dis':''}">${ic('i-dl',14)}영상 저장</div>
+  </div></div>`;
+
+const stageAv=(cap,cur,extra='')=>`<div class="stage">
+  <svg class="av" viewBox="0 0 600 560"><use href="#avatar"/></svg>
+  <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+  <div class="badge"><span class="rec"></span>재생 중 · 입력보다 38초 늦게</div>
+  <div class="rbadge">AVATAR · 1280×720</div>
+  <div class="cap">${cap.map((w,i)=>`<span class="${i===cur?'cur':''}">${w}</span>`).join('')}</div>${extra}</div>`;
+
+const srcPane=`<div class="src"><div class="vid"><div class="ph"></div><div class="map"></div><div class="person"></div></div><div class="lbl">원본 · 00:09</div><div class="subt">It will be sunny in Seoul this afternoon.</div></div>`;
+
+const rhead=(seg,file,sub)=>`<div class="rhead"><div class="ttl">${file}<small>${sub}</small></div>
+  <div class="seg"><span class="${seg===0?'on':''}">아바타만</span><span class="${seg===1?'on':''}">원본과 나란히</span></div></div>`;
+
+const DROP=`<div class="drop"><div class="ic">${ic('i-up',18)}</div><p>파일을 여기로 끌어 놓거나 <u>찾아보기</u></p><small>MP4 · MP3 · WAV · SRT · VTT</small></div>`;
+
+const frames=[
+ {id:'01',name:'대기 — 아무 입력 없음',html:()=>topbar(`<div class="meta"><span class="dot"></span>대기 중</div>`)+`<div class="main">
+  <div class="left"><div class="sec-h"><h2>입력</h2><span>하나를 골라 넣어 주세요</span></div>${tabs(0)}
+   <div class="input">${DROP}<div class="hint">뉴스·노래 영상이나 자막 파일을 넣으면 문장으로 나눠서 차례로 번역해요.</div></div>
+   <div class="sec-h"><h2>문장과 ASL 글로스</h2></div><div class="empty-list">인식된 문장이 여기 쌓여요.<br>각 문장 아래에 수어 단어 순서(글로스)가 붙어요.</div></div>
+  <div class="right">${rhead(0,'수어 영상','입력을 기다리는 중')}
+   <div class="stagewrap"><div class="stage"><div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+    <div class="center"><h3>입력을 넣으면 여기서 수어 영상이 시작돼요</h3><p>앞부분을 먼저 준비한 뒤 끊김 없이 이어서 재생해요.<br>보통 1분 안에 시작돼요.</p>
+    <div class="steps3"><div><b>1</b>입력 넣기</div><div><b>2</b>번역·모션 준비</div><div><b>3</b>이어서 재생</div></div></div></div></div>
+   ${transport({dis:true})}
+   ${pipe([['idle','—'],['idle','—'],['idle','—'],['idle','—'],['idle','—']])}</div></div>`},
+
+ {id:'02',name:'업로드 중',html:()=>topbar(`<div class="meta live"><span class="dot"></span>업로드 중</div>`)+`<div class="main">
+  <div class="left"><div class="sec-h"><h2>입력</h2><span></span></div>${tabs(0,true)}
+   <div class="input"><div class="filecard"><div class="fn">weather_report_1208.mp4<em>64%</em></div><div class="sub">12.4 / 19.3 MB · 영상 1분 52초</div><div class="bar"><i style="width:64%"></i></div><div class="acts"><span>남은 시간 약 6초</span><span>취소</span></div></div></div>
+   <div class="sec-h"><h2>문장과 ASL 글로스</h2></div><div class="empty-list">업로드가 끝나면 음성을 문장으로 바꾸기 시작해요.</div></div>
+  <div class="right">${rhead(0,'weather_report_1208.mp4','업로드 중')}
+   <div class="stagewrap"><div class="stage"><div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+   <div class="center"><h3>파일을 올리고 있어요</h3><p>올리는 동안 다른 탭은 잠시 잠가 둘게요.</p></div></div></div>
+   ${transport({dis:true})}
+   ${pipe([['act','64%',64],['idle','대기'],['idle','대기'],['idle','대기'],['idle','대기']])}</div></div>`},
+
+ {id:'03',name:'처리 중 — 재생 시작 전 (링크 입력)',html:()=>topbar(`<div class="meta live"><span class="dot"></span>준비 중 · 재생까지 약 38초</div>`)+`<div class="main">
+  <div class="left"><div class="sec-h"><h2>입력</h2><span></span></div>${tabs(1,true)}
+   <div class="input"><div class="linkfield"><div class="field">youtube.com/watch?v=a1B2c3D4e5F</div><div class="btn dis">번역 중</div></div><div class="hint">영상 소리를 문장으로 바꾸고 있어요. 문장이 생기는 대로 아래에 보여요.</div></div>
+   <div class="sec-h"><h2>문장과 ASL 글로스</h2><span>3 / 약 18문장</span></div>
+   <div class="sents">${sent(S[0],'working')}${sent(S[1],'')}${sent(S[2],'skel')}</div></div>
+  <div class="right">${rhead(0,'Morning weather — Dec 8','youtube.com · 1:52')}
+   <div class="stagewrap"><div class="stage"><div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+    <div class="center"><p>재생 시작까지</p><div class="count">00:38</div><p>앞부분 문장을 미리 준비하고 있어요.<br>시작하면 끝까지 멈추지 않고 이어서 재생해요.</p><div class="prep"><div class="prep-bar"><i style="width:15%"></i><b style="left:100%"></b></div><div class="prep-l"><span>준비된 앞부분 6초</span><span>시작 기준 40초</span></div></div></div></div></div>
+   ${transport({dis:true,buf:6,t:'00:00 / 01:52'})}
+   ${pipe([['done','4.1초'],['act','문장 3개',40],['act','문장 2개',25],['act','문장 1개',10],['idle','대기']])}</div></div>`},
+
+ {id:'04',name:'재생 — 아바타만',html:()=>topbar(`<div class="meta live"><span class="dot"></span>재생 중 · 입력보다 38초 늦게</div>`)+`<div class="main">
+  <div class="left"><div class="sec-h"><h2>입력</h2><span><u style="text-decoration:none;border-bottom:1px solid">새 입력</u></span></div>${tabs(0,true)}
+   <div class="input"><div class="filecard"><div class="fn">weather_report_1208.mp4<em>1:52</em></div><div class="sub">19.3 MB · 올리기 완료</div></div></div>
+   <div class="sec-h"><h2>문장과 ASL 글로스</h2><span>18문장 중 2번째</span></div>
+   <div class="sents">${sent(S[0],'')}${sent(S[1],'now',2)}${sent(S[2],'')}${sent(S[3],'')}${sent(S[4],'skel')}</div></div>
+  <div class="right">${rhead(0,'weather_report_1208.mp4','EN 음성 → ASL')}
+   <div class="stagewrap">${stageAv(['TODAY','AFTERNOON','fs-SEOUL','SUN'],2)}</div>
+   ${transport({playing:true,t:'00:09 / 01:52',buf:42,pl:8,ahead:'+34초 준비됨'})}
+   ${pipe([['done','4.1초'],['done','18문장'],['act','14 / 18',78],['act','12 / 18',66],['act','11 / 18',61]])}</div></div>`},
+
+ {id:'05',name:'재생 — 원본과 나란히',html:()=>topbar(`<div class="meta live"><span class="dot"></span>재생 중 · 입력보다 38초 늦게</div>`)+`<div class="main">
+  <div class="left"><div class="sec-h"><h2>입력</h2><span><u style="text-decoration:none;border-bottom:1px solid">새 입력</u></span></div>${tabs(0,true)}
+   <div class="input"><div class="filecard"><div class="fn">weather_report_1208.mp4<em>1:52</em></div><div class="sub">19.3 MB · 올리기 완료</div></div></div>
+   <div class="sec-h"><h2>문장과 ASL 글로스</h2><span>18문장 중 2번째</span></div>
+   <div class="sents">${sent(S[0],'')}${sent(S[1],'now',2)}${sent(S[2],'')}${sent(S[3],'')}${sent(S[4],'skel')}</div></div>
+  <div class="right">${rhead(1,'weather_report_1208.mp4','EN 음성 → ASL · 원본 시간에 맞춰 함께 재생')}
+   <div class="stagewrap">${srcPane}${stageAv(['TODAY','AFTERNOON','fs-SEOUL','SUN'],2)}</div>
+   ${transport({playing:true,t:'00:09 / 01:52',buf:42,pl:8,ahead:'+34초 준비됨'})}
+   ${pipe([['done','4.1초'],['done','18문장'],['act','14 / 18',78],['act','12 / 18',66],['act','11 / 18',61]])}</div></div>`},
+
+ {id:'06',name:'오류 — 번역 단계 실패',html:()=>topbar(`<div class="meta live"><span class="dot"></span>일부 실패 · 재생은 계속</div>`)+`<div class="main">
+  <div class="left"><div class="sec-h"><h2>입력</h2><span><u style="text-decoration:none;border-bottom:1px solid">새 입력</u></span></div>${tabs(2,true)}
+   <div class="input"><div class="textarea">1<br>00:00:02,000 --> 00:00:06,500<br>Good morning, here is today’s weather.<br><br>2<br>00:00:07,000 --> …</div></div>
+   <div class="sec-h"><h2>문장과 ASL 글로스</h2><span>4번째 문장 실패</span></div>
+   <div class="sents">${sent(S[2],'now',1)}${sent(S[3],'err')}${sent(S[4],'skel')}</div></div>
+  <div class="right">${rhead(0,'subtitle_1208.srt','자막 → ASL')}
+   <div class="stagewrap">${stageAv(['TOMORROW','RAIN','UMBRELLA','TAKE'],1,`<div class="errbox"><div class="x">!</div><div><h4>4번째 문장을 번역하지 못했어요</h4><p>번역 서버가 응답하지 않아 3번 다시 시도한 뒤 멈췄어요.<br>앞 문장까지는 그대로 재생하고, 이 문장 전에서 잠시 멈춰요.</p></div><div class="acts"><span class="b">건너뛰기</span><span class="b p">다시 시도</span></div></div>`)}</div>
+   ${transport({playing:true,t:'00:15 / 00:42',buf:44,gap:12,pl:36,ahead:'4번째 문장에서 멈춤'})}
+   ${pipe([['skip','자막이라 생략'],['skip','자막이라 생략'],['fail','4번 실패 · 재시도 3회'],['done','3 / 9'],['done','3 / 9']])}</div></div>`},
+];
+
+document.getElementById('desktop').innerHTML=frames.map(f=>`<div class="slot"><p class="label"><b>PC ${f.id}</b> — ${f.name}</p><div class="frame" data-frame="pc-${f.id}">${f.html()}</div></div>`).join('');
+
+/* ----- mobile ----- */
+const mtop=(meta)=>`<div class="sb"><span>9:41</span><span style="font-family:var(--mono);font-size:12px">●●● ▮</span></div>`+topbar(meta);
+const mStage=(cap,cur)=>`<div class="stage"><svg class="av" viewBox="0 0 600 560"><use href="#avatar"/></svg>
+  <div class="badge"><span class="rec"></span>38초 늦게 재생</div>
+  <div class="cap">${cap.map((w,i)=>`<span class="${i===cur?'cur':''}">${w}</span>`).join('')}</div></div>`;
+const mobiles=[
+ {id:'M1',name:'재생',html:()=>mtop(`<div class="meta live" style="font-size:12px"><span class="dot"></span>재생 중</div>`)+
+   mStage(['AFTERNOON','fs-SEOUL','SUN'],1)+transport({playing:true,t:'00:09 / 01:52',buf:42,pl:8,ahead:'+34초'})+
+   `<div class="mstrip" style="border-top:1px solid var(--line)"><div class="fn">weather_report_1208.mp4<small>EN 음성 → ASL</small></div><div class="seg"><span class="on">아바타</span><span>나란히</span></div></div>`+
+   `<div class="sec-h"><h2>문장과 ASL 글로스</h2><span>2 / 18</span></div><div class="sents">${sent(S[1],'now',2)}${sent(S[2],'')}${sent(S[3],'')}</div><div class="home"><i></i></div>`},
+ {id:'M2',name:'처리 중',html:()=>mtop(`<div class="meta live" style="font-size:12px"><span class="dot"></span>준비 중</div>`)+
+   `<div class="stage"><div class="center"><p>재생 시작까지</p><div class="count">00:38</div><p>앞부분을 미리 준비하고 있어요.</p></div></div>`+
+   pipe([['done','4.1초'],['act','3문장',40],['act','2문장',25],['act','1문장',10],['idle','대기']])+
+   `<div class="mstrip"><div class="fn">weather_report_1208.mp4<small>19.3 MB · 1:52</small></div><span style="font-size:12px;color:var(--ink-2)">취소</span></div>`+
+   `<div class="sec-h"><h2>문장과 ASL 글로스</h2><span>3 / 약 18</span></div><div class="sents">${sent(S[0],'working')}${sent(S[1],'')}${sent(S[2],'skel')}</div><div class="home"><i></i></div>`},
+ {id:'M3',name:'입력 — 카메라 글자',html:()=>mtop(`<div class="meta" style="font-size:12px"><span class="dot"></span>대기 중</div>`)+
+   `<div class="stage" style="height:220px"><div class="center"><h3 style="font-size:16px">입력을 넣으면 여기서 시작돼요</h3><p style="font-size:13px">보통 1분 안에 재생돼요.</p></div></div>`+
+   `<div class="sec-h"><h2>입력</h2></div>${tabs(3)}<div class="input"><div class="camwrap"><div class="camimg"><div class="sign">EXIT 12</div><div class="bb"></div></div>
+   <div class="cammeta"><span class="status"><i></i>라즈베리파이 카메라 연결됨</span><br>방금 읽은 글자<b>EXIT 12</b>초당 1장 · 3초 전</div></div>
+   <div style="display:flex;gap:8px;margin-top:14px"><div class="btn" style="flex:1;justify-content:center">이 글자 번역</div><div class="btn ghost">다시 읽기</div></div>
+   <div class="hint">글자가 바뀌면 자동으로 새 문장으로 추가돼요.</div></div><div class="sec-h"><h2>최근 읽은 글자</h2><span>오늘</span></div><div class="sents"><div class="sent"><div class="n">09:38</div><div><div class="t">GATE 12 BOARDING</div><div class="gloss"><span>GATE</span><span>NUMBER-12</span><span>BOARD</span></div></div></div><div class="sent"><div class="n">09:36</div><div><div class="t">NO SMOKING</div><div class="gloss"><span>SMOKE</span><span>NOT</span></div></div></div></div><div class="home"><i></i></div>`},
+];
+document.getElementById('mobile').innerHTML=mobiles.map(m=>`<div><p class="label"><b>${m.id}</b> — ${m.name}</p><div class="phone" data-frame="m-${m.id}">${m.html()}</div></div>`).join('');
+
+/* ----- tokens ----- */
+const C=[['Paper','#F4F1EA'],['Card','#FBFAF6'],['Line','#DCD6C9'],['Ink','#17160F'],['Ink 2','#55524A'],['Stage','#1C1B18'],['Signal','#E0482A'],['Done','#2E6A4E']];
+document.getElementById('sheet').innerHTML=`<div><h3>색</h3><div class="sw">${C.map(([n,h])=>`<div><i style="background:${h}"></i>${n}<br>${h}</div>`).join('')}</div></div>
+<div class="ty"><h3>글자</h3>
+ <p style="font-size:20px;font-weight:500">입력을 넣으면 시작돼요<small>IBM Plex Sans KR 500 · 20</small></p>
+ <p style="font-size:14px">It will be sunny in Seoul this afternoon.<small>IBM Plex Sans KR 400 · 14 (문장)</small></p>
+ <p style="font-family:var(--mono);font-size:12px;letter-spacing:.04em">TODAY · AFTERNOON · fs-SEOUL · SUN<small>IBM Plex Mono 400 · 12 (글로스, 시간, 수치)</small></p></div>
+<div><h3>원칙</h3><ul class="notes">
+ <li>화면의 주인공은 아바타. 무대만 어둡게, 나머지는 종이처럼 밝게.</li>
+ <li>강조색(빨강)은 "지금"에만: 현재 문장, 진행 중 단계, 오류.</li>
+ <li>글로스·시간·수치는 고정폭 글꼴로 영어 문장과 구분.</li>
+ <li>지연 스트리밍을 숨기지 않음: "38초 늦게", "+34초 준비됨"으로 보여 줌.</li>
+ <li>오류가 나도 앞부분 재생은 계속, 어디서 멈출지 미리 알려 줌.</li></ul></div>`;
+</script>
+</body>
+</html>
