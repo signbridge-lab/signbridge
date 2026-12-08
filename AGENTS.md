@@ -66,7 +66,9 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - Kanban: Backlog → Todo → In progress → Review → Done; milestones = weeks. Tags: v0.4 (week-4 integration), v1.0 (week-7 code freeze).
 
 ## Security and cost
-- API keys and AWS credentials live only in .env (gitignored) and GitHub Secrets. Share only .env.example.
+- Secrets (API keys, AWS credentials, DB passwords, tokens, SSH keys) live only in: local .env copied from .env.example (.env and .env.* are gitignored; only .env.example is committed), GitHub Secrets for CI, and on the AWS server SSM Parameter Store or Secrets Manager (recommended; final choice at deployment). Rules: docs/GUIDE.md "보안·비밀값".
+- Never write real secret values in code, docs, issues, PRs, commit messages, logs or screenshots. A new variable goes into .env.example with its name and a comment only. If GitHub push protection blocks a push, remove the secret and recommit; never bypass it.
+- If a secret leaks: first revoke and reissue it at the provider (deleting the commit is not enough, history keeps it), then tell Kim Hyoungjun and Shin Kyeongho, update .env and GitHub Secrets, and check usage/billing.
 - Never put API keys on the Raspberry Pi or in the repo.
 - Never commit raw dataset videos (size, license). Commit download scripts only.
 - Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
