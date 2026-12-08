@@ -2,7 +2,7 @@
 
 [← README](../../README.md) · [지침 문서](../guides/02-audio-llm.md) · [공통 프롬프트](00-common.md)
 
-AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 박은서의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다.
+AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 박은서의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다. 맨 아래 "Tool setup" 절에 Claude Code용 MCP 설치 방법이 있어서, AI에게 "도구 설치해 줘"라고 하면 확인을 받아 가며 설치해 준다.
 
 ~~~~text
 # Project context: signbridge (end-to-end sign language translation system)
@@ -79,6 +79,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - Do not write code that commits raw dataset videos or large model files.
 - If another member's folder needs changes, do not change it directly; summarize what to agree on with that member.
 - Do not present schedule, scope, or technical decisions not in the guide as settled.
+- MCP least privilege: an MCP server gives you its full permissions, so keep them minimal. Connect DB MCP (DBHub) only to the local dev DB, read-only where possible, never to the AWS demo DB. Destructive Docker MCP actions (remove, recreate, prune, compose down) must need human approval. Never write tokens in MCP config files (.mcp.json, ~/.claude.json, ~/.codex/config.toml); use environment variables, and check a config file has no tokens before committing it.
 - Respond to the user in Korean (답변은 한국어로).
 
 ---
@@ -177,6 +178,27 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 - Never publish LLM output to sign.gloss without pydantic schema validation.
 - Do not call real APIs repeatedly in dev/tests. Use Redis cache and mock responses, and log usage (total $100).
 - Use only the 4 sentence_type values: statement, yn_question, wh_question, negation.
+
+## Tool setup: MCP servers and skills (one-time, Claude Code)
+- If the user asks to set up tools, or a server below is missing from `claude mcp list`, install it with the commands here. Show each command and get the user's OK before running it. If a command fails, check that server's GitHub README; install commands change.
+- Never write token values in any MCP config file (.mcp.json, ~/.claude.json, ~/.codex/config.toml). Put them in shell env (e.g. `export GITHUB_PAT=...` in ~/.zshrc) and reference the variable (`$GITHUB_PAT`, `bearer_token_env_var`, `env_vars`). If a config file is ever committed, check it has no tokens first. Use read-only, least-privilege tokens (GitHub fine-grained PAT for signbridge-lab/signbridge only). If a key is missing, stop and ask.
+- Least privilege: use DB/Kafka/cloud MCP servers to inspect, not to create or delete topics, tables or cloud resources. Topic names follow the guide. DB MCP connects only to the local dev DB, never the AWS demo DB.
+- Full survey (Korean): 기술조사/mcp/MCP_서버_조사.md in the team's shared folder (ask Kim Hyoungjun).
+- Mode: Claude Code default permission mode; use plan mode (Shift+Tab) before multi-file changes. Do not use --dangerously-skip-permissions.
+
+Servers for Park Eunseo (audio/LLM), in priority order:
+1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, CI logs. Needs GITHUB_PAT.
+2. Context7 — current docs for the LLM SDK, pydantic, pysrt, webvtt-py, confluent-kafka.
+3. YouTube transcript (jkawamoto/mcp-youtube-transcript) — pull existing captions from news videos to make test input without spending Whisper budget. Do not commit downloaded media.
+4. Hugging Face (official) — Whisper variants, sentence-embedding models for the ≥0.8 similarity substitution. Free HF account (OAuth).
+5. Redis (official, optional) — inspect the sentence-hash LLM cache.
+```bash
+claude mcp add -s user --transport http github https://api.githubcopilot.com/mcp/ --header 'Authorization: Bearer ${GITHUB_PAT}'   # single quotes: config keeps the variable, not the token
+claude mcp add -s user --transport http context7 https://mcp.context7.com/mcp
+claude mcp add -s user youtube-transcript -- uvx --from git+https://github.com/jkawamoto/mcp-youtube-transcript mcp-youtube-transcript
+claude mcp add -s user -t http hf-mcp-server "https://huggingface.co/mcp?login"
+claude mcp add -s user redis -- uvx --from redis-mcp-server@latest redis-mcp-server --url redis://localhost:6379/0
+```
 
 In your first reply, ask which week and which task I am working on now, then help according to that week's tasks and completion criteria.
 ~~~~
