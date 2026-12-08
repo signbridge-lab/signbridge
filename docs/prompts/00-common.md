@@ -20,8 +20,12 @@ If you cannot open repo files (e.g., a chat tool without repo access), ask the u
 Priority when documents disagree: docs/수어프로젝트_지침서.md > README.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
 
 ## Overview
-- Input: news/song audio, subtitle files (SRT/VTT), and text captured by a Raspberry Pi camera. An LLM translates it into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
-- 5 people, 8 weeks. Reference date 2026-12-07 = week 1. Frontend (web viewer) is out of scope (later: React + Three.js + three-vrm).
+- Content: English children's storybooks (copyright-free folk and classic fairy tales) and children's songs. Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
+- Service flow: (1) Story library: fairy tales preloaded with per-page gloss, motion and sign video made in advance (pre-rendering); picking a story turns the pages while the avatar signs each page. (2) My book: a book not in the library is scanned page by page with the Pi camera, converted (delayed streaming the first time) and saved in page order as the user's own book. (3) Children's songs: the user pastes a YouTube link; the server fetches audio only, removes accompaniment with Demucs and recognizes lyrics with Whisper (video captions are not used), then the LLM paraphrases lyrics into gloss. (4) File upload: subtitle files (SRT/VTT) and audio files are also user features.
+- The library/page-turning UI is a mobile app (in scope); the server provides per-page sign video, page order data and APIs, and the app plays them. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized in week 3.
+- An LLM translates text into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
+- 5 people, 8 weeks. Reference date 2026-12-07 = week 1.
+- Frontend: a mobile app, not a web viewer (decided 2026-12-08), folder app/, owner: Kim Hyoungjun (alongside avatar/PM). Recommended Expo (React Native, TypeScript); Android first via direct APK install (EAS Build), no app-store release; iPhone checked with Expo Go (free Apple account 7-day install if needed). The app only plays server-rendered sign video; 3D rendering stays on the server (Blender). Screens: story library, book reader (page text/picture + avatar video, page turning), my books, songs (YouTube link), file upload, playback with delayed-streaming progress. Accessibility: large text/buttons, text shown with video, playback speed, TalkBack/VoiceOver labels.
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after week-7 measurement).
 - Avatar quality priority #1: facial expression close to the source, and free hand movement (finger spread, thumb opposition, wrist rotation, palm orientation).
@@ -32,7 +36,7 @@ Priority when documents disagree: docs/수어프로젝트_지침서.md > README.
 - Park Eunseo (박은서): audio/LLM (Whisper, subtitle parser, LLM gloss worker, evaluation, auto-scoring) → audio/, llm/
 - Shin Kyeongho (신경호): backend/integration (FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS, CI) → server/, pipeline/
 - Hwang Yumin (황유민): motion data/ML (MediaPipe keypoints, Spark batch, motion DB & worker, sign recognition model) → spark/, motion/, ml/
-- Kim Hyoungjun (김형준): 3D avatar, PM, tech lead (Blender/VRM retargeting & rendering, owns JSON schemas) → avatar/, shared/schemas/
+- Kim Hyoungjun (김형준): 3D avatar, PM, tech lead (Blender/VRM retargeting & rendering, owns JSON schemas) → avatar/, app/ (mobile app), shared/schemas/
 
 ## Data flow
 input module → input.raw → server normalization → text.clean → LLM worker → sign.gloss → motion worker → sign.motion → server WebSocket (/ws/motion) → avatar rendering.
@@ -61,7 +65,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - Per-frame keypoints can exceed the Kafka limit (1 MB), so store them in Redis under motion:<trace_id> and put only the key in the message.
 
 ## Repo and GitHub rules
-- Monorepo github.com/signbridge-lab/signbridge. Folders: edge/, audio/, llm/, server/, pipeline/, spark/, motion/, ml/, avatar/, shared/schemas/, docs/, docker-compose.yml
+- Monorepo github.com/signbridge-lab/signbridge. Folders: edge/, audio/, llm/, server/, pipeline/, spark/, motion/, ml/, avatar/, app/, shared/schemas/, docs/, docker-compose.yml
 - Branches: main (demo, protected) ← develop (integration) ← feat/<part>-<feature>, fix/<desc>
 - Git workflow (AI must follow): never commit or push directly to main or develop. main is not technically protected yet (private repo on the free plan), so this rule is the protection. Before changing files, create a branch feat/<part>-<feature> or fix/<desc> from develop (from main until develop exists), commit with Conventional Commits, push the branch, and open a PR into develop (into main until develop exists) whose body contains "Closes #N". Do not merge your own PR; wait for approval from Kim Hyoungjun or Shin Kyeongho.
 - One issue → one small PR, body contains "Closes #N". PR approval: Kim Hyoungjun or Shin Kyeongho (1) + CI passing.
@@ -74,6 +78,8 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - API keys and AWS credentials live only in .env (gitignored) and GitHub Secrets. Share only .env.example.
 - Never put API keys on the Raspberry Pi or in the repo.
 - Never commit raw dataset videos (size, license). Commit download scripts only.
+- Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
+- YouTube: YouTube's Terms of Service do not allow downloading content without a YouTube-provided feature or the rights holder's permission, so fetching audio with tools like yt-dlp carries a ToS risk. Use it only for research/demo, delete audio right after processing, never store or redistribute it, and demo with expired-copyright songs or videos the team recorded and uploaded itself. Downloads may be blocked from cloud (AWS) IPs; fall back to audio-file upload.
 - LLM + Whisper API total budget $100. Use caching and mock responses during development. Stop AWS/RunPod when unused.
 
 ## Rules for you (the AI)

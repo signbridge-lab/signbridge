@@ -18,8 +18,12 @@ If you cannot open repo files (e.g., a chat tool without repo access), ask the u
 Priority when documents disagree: docs/수어프로젝트_지침서.md > README.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
 
 ## Overview
-- Input: news/song audio, subtitle files (SRT/VTT), and text captured by a Raspberry Pi camera. An LLM translates it into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
-- 5 people, 8 weeks. Reference date 2026-12-07 = week 1. Frontend (web viewer) is out of scope (later: React + Three.js + three-vrm).
+- Content: English children's storybooks (copyright-free folk and classic fairy tales) and children's songs. Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
+- Service flow: (1) Story library: fairy tales preloaded with per-page gloss, motion and sign video made in advance (pre-rendering); picking a story turns the pages while the avatar signs each page. (2) My book: a book not in the library is scanned page by page with the Pi camera, converted (delayed streaming the first time) and saved in page order as the user's own book. (3) Children's songs: the user pastes a YouTube link; the server fetches audio only, removes accompaniment with Demucs and recognizes lyrics with Whisper (video captions are not used), then the LLM paraphrases lyrics into gloss. (4) File upload: subtitle files (SRT/VTT) and audio files are also user features.
+- The library/page-turning UI is a mobile app (in scope); the server provides per-page sign video, page order data and APIs, and the app plays them. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized in week 3.
+- An LLM translates text into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
+- 5 people, 8 weeks. Reference date 2026-12-07 = week 1.
+- Frontend: a mobile app, not a web viewer (decided 2026-12-08), folder app/, owner: Kim Hyoungjun (alongside avatar/PM). Recommended Expo (React Native, TypeScript); Android first via direct APK install (EAS Build), no app-store release; iPhone checked with Expo Go (free Apple account 7-day install if needed). The app only plays server-rendered sign video; 3D rendering stays on the server (Blender). Screens: story library, book reader (page text/picture + avatar video, page turning), my books, songs (YouTube link), file upload, playback with delayed-streaming progress. Accessibility: large text/buttons, text shown with video, playback speed, TalkBack/VoiceOver labels.
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after week-7 measurement).
 - Avatar quality priority #1: facial expression close to the source, and free hand movement (finger spread, thumb opposition, wrist rotation, palm orientation).
@@ -30,7 +34,7 @@ Priority when documents disagree: docs/수어프로젝트_지침서.md > README.
 - Park Eunseo (박은서): audio/LLM (Whisper, subtitle parser, LLM gloss worker, evaluation, auto-scoring) → audio/, llm/
 - Shin Kyeongho (신경호): backend/integration (FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS, CI) → server/, pipeline/
 - Hwang Yumin (황유민): motion data/ML (MediaPipe keypoints, Spark batch, motion DB & worker, sign recognition model) → spark/, motion/, ml/
-- Kim Hyoungjun (김형준): 3D avatar, PM, tech lead (Blender/VRM retargeting & rendering, owns JSON schemas) → avatar/, shared/schemas/
+- Kim Hyoungjun (김형준): 3D avatar, PM, tech lead (Blender/VRM retargeting & rendering, owns JSON schemas) → avatar/, app/ (mobile app), shared/schemas/
 
 ## Data flow
 input module → input.raw → server normalization → text.clean → LLM worker → sign.gloss → motion worker → sign.motion → server WebSocket (/ws/motion) → avatar rendering.
@@ -59,7 +63,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - Per-frame keypoints can exceed the Kafka limit (1 MB), so store them in Redis under motion:<trace_id> and put only the key in the message.
 
 ## Repo and GitHub rules
-- Monorepo github.com/signbridge-lab/signbridge. Folders: edge/, audio/, llm/, server/, pipeline/, spark/, motion/, ml/, avatar/, shared/schemas/, docs/, docker-compose.yml
+- Monorepo github.com/signbridge-lab/signbridge. Folders: edge/, audio/, llm/, server/, pipeline/, spark/, motion/, ml/, avatar/, app/, shared/schemas/, docs/, docker-compose.yml
 - Branches: main (demo, protected) ← develop (integration) ← feat/<part>-<feature>, fix/<desc>
 - Git workflow (AI must follow): never commit or push directly to main or develop. main is not technically protected yet (private repo on the free plan), so this rule is the protection. Before changing files, create a branch feat/<part>-<feature> or fix/<desc> from develop (from main until develop exists), commit with Conventional Commits, push the branch, and open a PR into develop (into main until develop exists) whose body contains "Closes #N". Do not merge your own PR; wait for approval from Kim Hyoungjun or Shin Kyeongho.
 - One issue → one small PR, body contains "Closes #N". PR approval: Kim Hyoungjun or Shin Kyeongho (1) + CI passing.
@@ -72,6 +76,8 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - API keys and AWS credentials live only in .env (gitignored) and GitHub Secrets. Share only .env.example.
 - Never put API keys on the Raspberry Pi or in the repo.
 - Never commit raw dataset videos (size, license). Commit download scripts only.
+- Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
+- YouTube: YouTube's Terms of Service do not allow downloading content without a YouTube-provided feature or the rights holder's permission, so fetching audio with tools like yt-dlp carries a ToS risk. Use it only for research/demo, delete audio right after processing, never store or redistribute it, and demo with expired-copyright songs or videos the team recorded and uploaded itself. Downloads may be blocked from cloud (AWS) IPs; fall back to audio-file upload.
 - LLM + Whisper API total budget $100. Use caching and mock responses during development. Stop AWS/RunPod when unused.
 
 ## Rules for you (the AI)
@@ -93,17 +99,17 @@ You are now helping Park Eunseo. Fit all code, explanations and schedule suggest
 - Folders: audio/, llm/
 - Produces: input.raw (audio, subtitles), sign.gloss, metrics, dead.letter
 - Consumes: text.clean
-- Required items (done by end of week 6): sign recognition model + avatar auto-scoring (with Hwang Yumin) — avatar motion recognition rate; performance evaluation (with Shin Kyeongho) — gloss translation accuracy; audio/subtitle input and LLM worker in the core pipeline.
+- Required items (done by end of week 6): sign recognition model + avatar auto-scoring (with Hwang Yumin) — avatar motion recognition rate; performance evaluation (with Shin Kyeongho) — gloss translation accuracy; YouTube song, subtitle and audio-file input, LLM worker and library pre-conversion in the core pipeline.
 
 ## Role
-Build the input module that turns audio and subtitles into sentence-level text, and the LLM worker that turns text into ASL gloss JSON. Also own translation-quality evaluation (100 reference sentences) and the week-6 avatar auto-scoring script. Optional item: song demo only.
+Build the input module that turns YouTube children's-song audio and user-uploaded subtitle/audio files into sentence-level text, and the LLM worker that turns text into ASL gloss JSON. Also own translation-quality evaluation (100 reference sentences) and the week-6 avatar auto-scoring script. Also pre-convert library fairy tales (split into pages/sentences, generate gloss in advance). Songs are required input; optional item: song beat sync only.
 
 ## Hardware
 - Personal laptop (dev, running workers; heavy compute is done by APIs)
-- Test mic/speaker for live audio tests (demo can use a news audio file instead)
+- Test mic/speaker for live audio tests (checking song audio; live microphone input is out of scope)
 
 ## Software
-- Audio: ffmpeg (convert/split), Whisper API (word timestamps), Demucs (vocal separation for songs, optional)
+- Audio: yt-dlp (fetch YouTube audio), ffmpeg (convert/split), Demucs (remove accompaniment / separate vocals), Whisper API (word timestamps)
 - Subtitles: pysrt, webvtt-py
 - Sentence splitting: spaCy or rule-based
 - LLM: LLM API (multimodal), structured output (JSON schema), pydantic validation
@@ -111,19 +117,19 @@ Build the input module that turns audio and subtitles into sentence-level text, 
 - Transport: confluent-kafka
 
 ## Pipeline
-Real-time: audio/subtitles (news audio, SRT) → Whisper STT (word timestamps) → LLM worker (vocabulary-restricted prompt) → schema validation, publish sign.gloss.
+Real-time: YouTube song (yt-dlp, Demucs) or uploaded audio/SRT → Whisper STT (word timestamps) → LLM worker (vocabulary-restricted prompt) → schema validation, publish sign.gloss.
 Eval/improve: 100 reference sentences → gloss match rate → prompt improvement (with/without vocab restriction) → week-6 auto-scoring script.
 Audio and subtitles enter the server via input.raw; the server's cleaned sentences come to the LLM worker via text.clean.
 
 ## Weekly tasks
-- [ ] Week 1: choose 100 target words (with Hwang Yumin; prioritize frequent news words: weather, time, place, numbers), propose gloss JSON format, compare 2 LLM models on 10 sentences and pick one
-- [ ] Week 2: check Whisper word-timestamp accuracy, gloss prompt PoC (10 news sentences)
+- [ ] Week 1: choose 100 target words (with Hwang Yumin; prioritize frequent fairy-tale words: characters, animals, actions, places, plus emotions like HAPPY, SAD, ANGRY, SCARED; include frequent children's-song lyric words; based on the library candidates Kim Hyoungjun picks), propose gloss JSON format, compare 2 LLM models on 10 sentences and pick one
+- [ ] Week 2: on 3 YouTube children's songs, compare Whisper accuracy and word timestamps with/without Demucs; verify YouTube audio fetching (including from AWS); gloss prompt PoC (10 storybook/lyric sentences)
 - [ ] Week 3: finish subtitle parser + sentence splitting, LLM worker v1 (vocab enum restriction, schema validation), start writing 100 reference gloss sentences
 - [ ] Week 4: first integration (subtitle path), handle words not in DB via embedding-similarity substitution and fingerspelling
-- [ ] Week 5: connect audio input (Whisper → input.raw), switch to Kafka consumer, read text from camera crops
-- [ ] Week 6: refine news summarization prompt, avatar auto-scoring script (write first with Hwang Yumin's interim model at end of week 5, swap in final model in week 6)
-- [ ] Week 7: gloss accuracy evaluation (with/without vocab restriction), (optional) song demo
-- [ ] Week 8: prepare demo news clips, evaluation slides
+- [ ] Week 5: connect YouTube song input (yt-dlp → Demucs → Whisper → input.raw), switch to Kafka consumer, read text from camera crops
+- [ ] Week 6: refine story-sentence simplification and lyric paraphrasing prompts, pre-convert library fairy tales (gloss), avatar auto-scoring script (write first with Hwang Yumin's interim model at end of week 5, swap in final model in week 6)
+- [ ] Week 7: gloss accuracy evaluation (with/without vocab restriction), (optional) song beat sync
+- [ ] Week 8: prepare demo storybook and song clips (check copyright), evaluation slides
 
 ## I/O
 - Input module output: input.raw (source: audio or subtitle; payload has text plus start_ms, end_ms)
@@ -133,9 +139,10 @@ Audio and subtitles enter the server via input.raw; the server's cleaned sentenc
   "source": "llm",
   "payload": {
     "signs": [
-      {"gloss": "TOMORROW", "type": "word"},
-      {"gloss": "RAIN", "type": "word"},
-      {"gloss": "SEOUL", "type": "fingerspell"}
+      {"gloss": "MARY", "type": "fingerspell"},
+      {"gloss": "HAVE", "type": "word"},
+      {"gloss": "SMALL", "type": "word"},
+      {"gloss": "LAMB", "type": "word"}
     ],
     "sentence_type": "statement",
     "start_ms": 12400,
@@ -145,19 +152,21 @@ Audio and subtitles enter the server via input.raw; the server's cleaned sentenc
 sentence_type is one of 4: statement, yn_question, wh_question, negation. The two question types have different ASL facial expressions.
 
 ## Implementation guide
-1. Audio preprocessing: convert to 16 kHz mono with ffmpeg. Whisper API takes files, not live streams, so split both live input and long news into 10–20 s chunks and send in order.
+1. Audio preprocessing: fetch audio only from the YouTube link with yt-dlp (do not use video captions; delete right after processing), convert to 16 kHz mono with ffmpeg. Whisper API takes files, not live streams, so split long songs into 10–20 s chunks and send in order.
 2. Whisper call: enable word-level timestamps, group results by sentence boundaries (period, long pause), attach start_ms/end_ms per sentence.
 3. Subtitles: read cues with pysrt/webvtt-py; merge sentences spanning multiple cues into one.
-4. Prompt structure: system instructions (role, rules) + allowed vocabulary list + 5 examples (few-shot) + input sentence; force output with JSON schema. Summarize news to essentials first, then convert to gloss.
-5. Output validation: check schema with pydantic. Replace an out-of-vocabulary gloss with the nearest word only if embedding similarity ≥0.8 and same part of speech (prevents meaning shifts like RAIN → SNOW); otherwise use fingerspell. Log substitutions to metrics and count them separately in evaluation.
+4. Prompt structure: system instructions (role, rules) + allowed vocabulary list + 5 examples (few-shot) + input sentence; force output with JSON schema. Split long story sentences into short simple ones, paraphrase lyrics (repetition, metaphors) into plain sentences, then convert to gloss. Keep emotion words in emotional sentences.
+5. Output validation: check schema with pydantic. Replace an out-of-vocabulary gloss with the nearest word only if embedding similarity ≥0.8 and same part of speech (prevents meaning shifts like HAPPY → SAD); otherwise use fingerspell. Log substitutions to metrics and count them separately in evaluation.
 6. Camera text: feed Lee Jongyeon's crop images to the multimodal LLM to read the text, then produce gloss through the same worker flow.
 7. Cost: cache identical sentences in Redis (key = sentence hash); use mock responses during development; record daily usage.
-8. Evaluation data: pick 100 news sentences that are ≥80% expressible with the 100 words. Park Eunseo writes reference gloss based on 2 ASL dictionaries (e.g., Handspeak, Lifeprint); Hwang Yumin cross-checks; PM decides on disagreements. Compare match rate with and without vocab restriction.
+8. Evaluation data: pick 100 storybook and song-lyric sentences (both included, from copyright-safe sources) that are ≥80% expressible with the 100 words. Park Eunseo writes reference gloss based on 2 ASL dictionaries (e.g., Handspeak, Lifeprint); Hwang Yumin cross-checks; PM decides on disagreements. Compare match rate with and without vocab restriction.
 9. Auto-scoring script (week 6): feed avatar-generated keypoints into Hwang Yumin's sign recognition model, compute the rate recognized as the intended word, save as CSV.
-10. Song (optional): separate vocals with Demucs, run Whisper, have the LLM paraphrase lyrics into simple sentences, then convert to gloss.
+10. Songs: children's songs have accompaniment, so separate vocals with Demucs first, then run Whisper. Do not use the YouTube video's captions even if present. Have the LLM paraphrase lyrics into simple sentences, then convert to gloss. Timing signs to the song's beat is optional.
+11. Library pre-conversion: split library fairy-tale texts into pages/sentences, generate gloss with the LLM worker in advance and store it. A person reviews the result once; Kim Hyoungjun uses it for pre-rendering.
 
 ## Completion criteria
-- Both subtitles and audio enter input.raw as sentence-level text
+- YouTube song lyrics (recognized from audio) and uploaded subtitle/audio files enter input.raw as sentence-level text
+- Gloss for all library fairy tales is generated in advance
 - LLM output always passes the schema and never emits gloss missing from the DB
 - Gloss match rate on 100 reference sentences and auto-scoring results are tabulated
 - API usage within budget ($100)
@@ -190,7 +199,7 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 Servers for Park Eunseo (audio/LLM), in priority order:
 1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, CI logs. Needs GITHUB_PAT.
 2. Context7 — current docs for the LLM SDK, pydantic, pysrt, webvtt-py, confluent-kafka.
-3. YouTube transcript (jkawamoto/mcp-youtube-transcript) — pull existing captions from news videos to make test input without spending Whisper budget. Do not commit downloaded media.
+3. YouTube transcript (jkawamoto/mcp-youtube-transcript) — pull existing captions from storybook-reading and song videos to make test input without spending Whisper budget. Do not commit downloaded media.
 4. Hugging Face (official) — Whisper variants, sentence-embedding models for the ≥0.8 similarity substitution. Free HF account (OAuth).
 5. Redis (official, optional) — inspect the sentence-hash LLM cache.
 ```bash

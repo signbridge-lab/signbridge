@@ -82,8 +82,10 @@ flowchart LR
     "fps": 30,
     "sentence_type": "statement",
     "segments": [
-      {"gloss": "TOMORROW", "start_frame": 0, "end_frame": 24},
-      {"gloss": "RAIN", "start_frame": 30, "end_frame": 52}
+      {"gloss": "MARY", "start_frame": 0, "end_frame": 40},
+      {"gloss": "HAVE", "start_frame": 46, "end_frame": 64},
+      {"gloss": "SMALL", "start_frame": 70, "end_frame": 88},
+      {"gloss": "LAMB", "start_frame": 94, "end_frame": 116}
     ],
     "keypoints_key": "motion:<trace_id> (Redis에 저장한 프레임별 키포인트의 키)"
   }
