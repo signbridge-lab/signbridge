@@ -16,7 +16,7 @@ Priority when documents disagree: docs/수어프로젝트_지침서.md > README.
 - The library/page-turning UI is a mobile app (in scope); the server provides per-page sign video, page order data and APIs, and the app plays them. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized in week 3.
 - An LLM translates text into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
 - 5 people, 8 weeks. Reference date 2026-12-07 = week 1.
-- Frontend: a mobile app, not a web viewer (decided 2026-12-08), folder app/, owner: app owner (TBD). Recommended Expo (React Native, TypeScript); Android first via direct APK install (EAS Build), no app-store release; iPhone checked with Expo Go (free Apple account 7-day install if needed). The app only plays server-rendered sign video; 3D rendering stays on the server (Blender). Screens: story library, book reader (page text/picture + avatar video, page turning), my books, songs (YouTube link), file upload, playback with delayed-streaming progress. Accessibility: large text/buttons, text shown with video, playback speed, TalkBack/VoiceOver labels.
+- Frontend: a mobile app, not a web viewer (decided 2026-12-08), folder app/, owner: Kim Hyoungjun (alongside avatar/PM). Recommended Expo (React Native, TypeScript); Android first via direct APK install (EAS Build), no app-store release; iPhone checked with Expo Go (free Apple account 7-day install if needed). The app only plays server-rendered sign video; 3D rendering stays on the server (Blender). Screens: story library, book reader (page text/picture + avatar video, page turning), my books, songs (YouTube link), file upload, playback with delayed-streaming progress. Accessibility: large text/buttons, text shown with video, playback speed, TalkBack/VoiceOver labels.
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after week-7 measurement).
 - Avatar quality priority #1: facial expression close to the source, and free hand movement (finger spread, thumb opposition, wrist rotation, palm orientation).
@@ -27,7 +27,7 @@ Priority when documents disagree: docs/수어프로젝트_지침서.md > README.
 - Park Eunseo (박은서): audio/LLM (Whisper, subtitle parser, LLM gloss worker, evaluation, auto-scoring) → audio/, llm/
 - Shin Kyeongho (신경호): backend/integration (FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS, CI) → server/, pipeline/
 - Hwang Yumin (황유민): motion data/ML (MediaPipe keypoints, Spark batch, motion DB & worker, sign recognition model) → spark/, motion/, ml/
-- Kim Hyoungjun (김형준): 3D avatar, PM, tech lead (Blender/VRM retargeting & rendering, owns JSON schemas) → avatar/, shared/schemas/
+- Kim Hyoungjun (김형준): 3D avatar, PM, tech lead (Blender/VRM retargeting & rendering, owns JSON schemas) → avatar/, app/ (mobile app), shared/schemas/
 
 ## Data flow
 input module → input.raw → server normalization → text.clean → LLM worker → sign.gloss → motion worker → sign.motion → server WebSocket (/ws/motion) → avatar rendering.
