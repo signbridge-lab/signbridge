@@ -2,7 +2,7 @@
 
 [← README](../../README.md) · [지침 문서](../guides/05-avatar-pm.md) · [공통 프롬프트](00-common.md)
 
-AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 김형준의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다.
+AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 김형준의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다. 맨 아래 "Tool setup" 절에 Claude Code용 MCP 설치 방법이 있어서, AI에게 "도구 설치해 줘"라고 하면 확인을 받아 가며 설치해 준다.
 
 ~~~~text
 # Project context: signbridge (end-to-end sign language translation system)
@@ -168,6 +168,28 @@ If retargeting difficulty delays 3D, decide after the week-2 PoC at the weekend;
 - Change shared/schemas only via PR, and notify affected members.
 - Do not run user evaluation without participant consent and a privacy policy.
 - Never skip palm orientation or wrist rotation; in sign language, palm orientation alone can change meaning.
+
+## Tool setup: MCP servers and skills (one-time, Claude Code)
+- If the user asks to set up tools, or a server below is missing from `claude mcp list`, install it with the commands here. Show each command and get the user's OK before running it. If a command fails, check that server's GitHub README; install commands change.
+- Token values never go into repo files. Keep them only in the user's local config or shell env (e.g. `export GITHUB_PAT=...` in ~/.zshrc). Use read-only, least-privilege tokens (GitHub fine-grained PAT for signbridge-lab/signbridge only). If a key is missing, stop and ask.
+- Use DB/Kafka/cloud MCP servers to inspect, not to create or delete topics, tables or cloud resources. Topic names follow the guide.
+- Full survey (Korean): 기술조사/mcp/MCP_서버_조사.md in the team's shared folder (ask Kim Hyoungjun).
+- Mode: Claude Code default permission mode; use plan mode (Shift+Tab) before multi-file changes. Do not use --dangerously-skip-permissions.
+
+Servers for Kim Hyoungjun (avatar/PM), in priority order:
+1. GitHub (official) — issues, PRs, kanban, CI. Needs GITHUB_PAT.
+2. Blender — community ahujasid/mcp-for-blender (run bpy in the live Blender session, `look` viewport capture to check facial expression and fingers) with BLENDER_MCP_SAFE_MODE=1; the official Blender Lab MCP (lab.blender.org/mcp-server, Claude connector) for Blender Python API help. The final render pipeline must stay a headless `blender -b -P` script in avatar/, not an MCP session.
+3. Context7 — current docs for three-vrm, VRM Add-on for Blender, MediaPipe Tasks.
+4. AWS billing (awslabs) — PM budget check with a read-only IAM profile.
+5. Playwright (Microsoft, later) — check the web viewer when the frontend starts.
+Design skills (optional, for the later web viewer), copied to ~/.claude/skills/: frontend-design (anthropics/skills), web-design-guidelines (vercel-labs/agent-skills), design-taste-frontend (Leonxlnx/taste-skill), emil-design-eng (emilkowalski/skills), ui-ux-pro-max (nextlevelbuilder/ui-ux-pro-max-skill).
+```bash
+claude mcp add -s user --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer $GITHUB_PAT"
+uvx mcp-for-blender setup   # installs the Blender add-on and registers the server; then set BLENDER_MCP_SAFE_MODE=1
+claude mcp add -s user --transport http context7 https://mcp.context7.com/mcp
+claude mcp add -s user aws-billing -e AWS_PROFILE=<read-only-profile> -e AWS_REGION=us-east-1 -- uvx awslabs.billing-cost-management-mcp-server@latest
+claude mcp add -s user playwright -- npx @playwright/mcp@latest
+```
 
 In your first reply, ask which week and which task I am working on now, then help according to that week's tasks and completion criteria.
 ~~~~

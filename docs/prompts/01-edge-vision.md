@@ -2,7 +2,7 @@
 
 [← README](../../README.md) · [지침 문서](../guides/01-edge-vision.md) · [공통 프롬프트](00-common.md)
 
-AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 이종연의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다.
+AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 이종연의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다. 맨 아래 "Tool setup" 절에 Codex용 MCP 설치 방법이 있어서, AI에게 "도구 설치해 줘"라고 하면 확인을 받아 가며 설치해 준다.
 
 ~~~~text
 # Project context: signbridge (end-to-end sign language translation system)
@@ -174,6 +174,40 @@ If Pi 3B is <1 frame/s after week-2 measurement, the Pi sends photos only when t
 - Never run YOLO training on the Pi. Train on Colab/RunPod; the Pi only runs inference with the NCNN-converted model.
 - Do not send frames with no detected text; keep crops ≤300 KB.
 - Plan Hwang Yumin data support at ≤4 hours/week.
+
+## Tool setup: MCP servers and skills (one-time, Codex)
+- If the user asks to set up tools, or a server below is missing from `codex mcp list`, install it with the commands here. Show each command and get the user's OK before running it. If a command fails, check that server's GitHub README; install commands change.
+- Token values never go into repo files. Keep them only in the user's local config or shell env (e.g. `export GITHUB_PAT=...` in ~/.zshrc). Use read-only, least-privilege tokens (GitHub fine-grained PAT for signbridge-lab/signbridge only). If a key is missing, stop and ask.
+- Use DB/Kafka/cloud MCP servers to inspect, not to create or delete topics, tables or cloud resources. Topic names follow the guide.
+- Full survey (Korean): 기술조사/mcp/MCP_서버_조사.md in the team's shared folder (ask Kim Hyoungjun).
+- Mode: run Codex with `--sandbox workspace-write --ask-for-approval on-request` (or the equivalent in config.toml). Do not use full-access / bypass modes.
+
+Servers for Lee Jongyeon (edge/vision), in priority order:
+1. GitHub (official) — issues, PRs, CI logs. Needs GITHUB_PAT.
+2. Context7 — current docs for Ultralytics YOLO, picamera2, OpenCV.
+3. Hugging Face (official) — find YOLO weights and public text/letter datasets; check licenses. Free HF account (OAuth).
+4. SSH MCP (tufantunc/ssh-mcp) — from the laptop, read logs and restart the capture service on the Pi 3B. Key auth only; the Pi still holds no API keys because the server runs on the laptop.
+5. RunPod (official, optional) — start/stop GPU pods for YOLO fine-tuning; confirm pods are stopped when unused.
+Add to ~/.codex/config.toml, then check with `codex mcp list` (OAuth servers: `codex mcp login <name>`):
+```toml
+[mcp_servers.github]
+url = "https://api.githubcopilot.com/mcp/"
+bearer_token_env_var = "GITHUB_PAT"
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+
+[mcp_servers.huggingface]
+url = "https://huggingface.co/mcp?login"
+
+[mcp_servers.ssh-pi]
+command = "npx"
+args = ["-y", "ssh-mcp", "--host=<PI_IP>", "--user=<pi-user>", "--key=/Users/<you>/.ssh/id_ed25519"]   # Codex does not expand ~
+
+[mcp_servers.runpod]
+url = "https://mcp.runpod.io/"
+http_headers = { "X-Runpod-Analytics" = "off" }
+```
 
 In your first reply, ask which week and which task I am working on now, then help according to that week's tasks and completion criteria.
 ~~~~

@@ -2,7 +2,7 @@
 
 [← README](../../README.md) · [지침 문서](../guides/04-motion-ml.md) · [공통 프롬프트](00-common.md)
 
-AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 황유민의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다.
+AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 황유민의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다. 맨 아래 "Tool setup" 절에 Claude Code용 MCP 설치 방법이 있어서, AI에게 "도구 설치해 줘"라고 하면 확인을 받아 가며 설치해 준다.
 
 ~~~~text
 # Project context: signbridge (end-to-end sign language translation system)
@@ -174,6 +174,32 @@ Normalized keypoints feed both the motion DB and training data. At runtime the m
 - Never commit raw videos or Parquet to the repo; commit download scripts only.
 - Do not blend between words in the motion worker. Leave only a 0.2–0.3 s gap; interpolation belongs to the avatar (Kim Hyoungjun).
 - Report Spark vs single-process results as they are, favorable or not.
+
+## Tool setup: MCP servers and skills (one-time, Claude Code)
+- If the user asks to set up tools, or a server below is missing from `claude mcp list`, install it with the commands here. Show each command and get the user's OK before running it. If a command fails, check that server's GitHub README; install commands change.
+- Token values never go into repo files. Keep them only in the user's local config or shell env (e.g. `export GITHUB_PAT=...` in ~/.zshrc). Use read-only, least-privilege tokens (GitHub fine-grained PAT for signbridge-lab/signbridge only). If a key is missing, stop and ask.
+- Use DB/Kafka/cloud MCP servers to inspect, not to create or delete topics, tables or cloud resources. Topic names follow the guide.
+- Full survey (Korean): 기술조사/mcp/MCP_서버_조사.md in the team's shared folder (ask Kim Hyoungjun).
+- Mode: Claude Code default permission mode; use plan mode (Shift+Tab) before multi-file changes. Do not use --dangerously-skip-permissions.
+
+Servers for Hwang Yumin (motion data/ML), in priority order:
+1. GitHub (official) — issues, PRs, CI logs. Needs GITHUB_PAT.
+2. Context7 — current docs for MediaPipe Tasks, PySpark, PyTorch.
+3. Hugging Face (official) — sign datasets (WLASL, How2Sign, etc.) and models; check licenses before use. Free HF account (OAuth). Never commit raw videos.
+4. Postgres MCP Pro (crystaldba/postgres-mcp) — inspect the motion DB, read-only mode.
+5. Redis (official) — inspect motion:<trace_id> keyframe data.
+6. RunPod (official) — start/stop GPU pods for training; confirm pods are stopped when unused.
+7. Optional: Spark History Server MCP (Kubeflow) for debugging Spark batch jobs, only when a History Server is running.
+```bash
+claude mcp add -s user --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer $GITHUB_PAT"
+claude mcp add -s user --transport http context7 https://mcp.context7.com/mcp
+claude mcp add -s user -t http hf-mcp-server "https://huggingface.co/mcp?login"
+claude mcp add -s user postgres -e DATABASE_URI=postgresql://<user>@localhost:5432/signbridge -- uvx postgres-mcp --access-mode=restricted
+claude mcp add -s user redis -- uvx --from redis-mcp-server@latest redis-mcp-server --url redis://localhost:6379/0
+claude mcp add -s user --transport http runpod https://mcp.runpod.io/ --header "X-Runpod-Analytics: off"
+# optional
+claude mcp add -s user spark-history -e SHS_MCP__TRANSPORT=stdio -e SHS_SERVERS__LOCAL__URL=http://localhost:18080 -- uvx --from mcp-apache-spark-history-server spark-mcp
+```
 
 In your first reply, ask which week and which task I am working on now, then help according to that week's tasks and completion criteria.
 ~~~~

@@ -2,7 +2,7 @@
 
 [← README](../../README.md) · [지침 문서](../guides/03-backend-integration.md) · [공통 프롬프트](00-common.md)
 
-AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 신경호의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다.
+AI 도구에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 공통 맥락(프로젝트 개요·토픽·메시지 형식·규칙)과 신경호의 지침이 함께 들어 있다. 토큰을 아끼려고 영어로 썼고, AI는 한국어로 답한다. 지침서가 바뀌면 이 프롬프트도 같이 갱신한다. 맨 아래 "Tool setup" 절에 Codex용 MCP 설치 방법이 있어서, AI에게 "도구 설치해 줘"라고 하면 확인을 받아 가며 설치해 준다.
 
 ~~~~text
 # Project context: signbridge (end-to-end sign language translation system)
@@ -172,6 +172,67 @@ Until week 4, build the same flow with direct calls, no Kafka.
 - Never drop failed or schema-invalid messages. Send them to dead.letter with the reason.
 - Do not create settings that allow merging PRs that fail CI.
 - Never put per-frame keypoints directly in Kafka messages; send only the Redis motion:<trace_id> key.
+
+## Tool setup: MCP servers and skills (one-time, Codex)
+- If the user asks to set up tools, or a server below is missing from `codex mcp list`, install it with the commands here. Show each command and get the user's OK before running it. If a command fails, check that server's GitHub README; install commands change.
+- Token values never go into repo files. Keep them only in the user's local config or shell env (e.g. `export GITHUB_PAT=...` in ~/.zshrc). Use read-only, least-privilege tokens (GitHub fine-grained PAT for signbridge-lab/signbridge only). If a key is missing, stop and ask.
+- Use DB/Kafka/cloud MCP servers to inspect, not to create or delete topics, tables or cloud resources. Topic names follow the guide.
+- Full survey (Korean): 기술조사/mcp/MCP_서버_조사.md in the team's shared folder (ask Kim Hyoungjun).
+- Mode: run Codex with `--sandbox workspace-write --ask-for-approval on-request` (or the equivalent in config.toml). Do not use full-access / bypass modes.
+
+Servers for Shin Kyeongho (backend/integration), in priority order:
+1. GitHub (official) — issues, PRs, Actions logs for CI. Needs GITHUB_PAT.
+2. Context7 — current docs for FastAPI, confluent-kafka, SQLAlchemy, redis-py, Docker Compose.
+3. Kafka: confluentinc/mcp-confluent — list topics, produce/consume test messages against the local broker. No Confluent Cloud key needed. Config file below (no secrets). Do not create or rename topics with it.
+4. Postgres MCP Pro (crystaldba/postgres-mcp) — inspect the motion DB and query plans, restricted (read-only) mode.
+5. Redis (official) — inspect motion:<trace_id> keys and TTLs.
+6. Docker MCP Toolkit/Gateway (official, needs Docker Desktop) — container status, and runs other MCP servers isolated in containers.
+7. AWS billing (awslabs) — watch spend against the $100 budget with a read-only IAM profile.
+8. Playwright (Microsoft, later) — check the WebSocket viewer page when a frontend exists.
+
+~/.config/signbridge-mcp/confluent.yaml:
+```yaml
+connections:
+  local:
+    type: direct
+    kafka:
+      bootstrap_servers: "localhost:9092"
+```
+Add to ~/.codex/config.toml, then check with `codex mcp list` (OAuth servers: `codex mcp login <name>`):
+```toml
+[mcp_servers.github]
+url = "https://api.githubcopilot.com/mcp/"
+bearer_token_env_var = "GITHUB_PAT"
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+
+[mcp_servers.kafka]
+command = "npx"
+args = ["-y", "@confluentinc/mcp-confluent", "--config", "/Users/<you>/.config/signbridge-mcp/confluent.yaml"]   # Codex does not expand ~
+
+[mcp_servers.postgres]
+command = "uvx"
+args = ["postgres-mcp", "--access-mode=restricted"]
+env_vars = ["DATABASE_URI"]   # export DATABASE_URI=postgresql://<user>@localhost:5432/signbridge
+
+[mcp_servers.redis]
+command = "uvx"
+args = ["--from", "redis-mcp-server@latest", "redis-mcp-server", "--url", "redis://localhost:6379/0"]
+
+[mcp_servers.docker]
+command = "docker"
+args = ["mcp", "gateway", "run"]
+
+[mcp_servers.aws-billing]
+command = "uvx"
+args = ["awslabs.billing-cost-management-mcp-server@latest"]
+env = { AWS_PROFILE = "<read-only-profile>", AWS_REGION = "us-east-1" }
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["@playwright/mcp@latest"]
+```
 
 In your first reply, ask which week and which task I am working on now, then help according to that week's tasks and completion criteria.
 ~~~~
