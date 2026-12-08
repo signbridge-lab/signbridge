@@ -237,9 +237,37 @@ signbridge/   (github.com/signbridge-lab/signbridge)
 └─ docker-compose.yml
 ```
 
-### 보안
+### 보안·비밀값
 
-- API 키·AWS 자격 증명은 `.env`(`.gitignore` 등록)와 GitHub Secrets에만 둔다. `.env.example`만 공유한다
+비밀값은 API 키(LLM·Whisper), AWS 자격 증명, DB 비밀번호, GitHub 토큰(`GITHUB_PAT` 등), SSH 키처럼 남이 알면 안 되는 값이다. 저장소는 공개를 전제로 다룬다.
+
+**어디에 두나**
+
+| 환경 | 위치 | 비고 |
+| --- | --- | --- |
+| 로컬 개발 | 저장소 루트의 `.env` | `cp .env.example .env` 후 값 채우기. 커밋 금지 |
+| CI (GitHub Actions) | GitHub Secrets | 워크플로에서 `${{ secrets.이름 }}`으로만 읽는다 |
+| AWS 서버(시연) | SSM Parameter Store(SecureString) 또는 Secrets Manager | 추천안. 배포 때 신경호가 정한다. EC2에는 IAM 역할로 권한 부여 |
+| 라즈베리파이 | 두지 않음 | Kafka 주소 같은 접속 정보만 둔다. API 키 절대 금지 |
+| MCP 설정 | 환경 변수 | `.mcp.json`·`~/.claude.json`·`~/.codex/config.toml`에 토큰 직접 쓰기 금지 |
+
+**규칙**
+
+- `.gitignore`가 `.env`, `.env.*`, `*.pem`, `*.key`, `.mcp.json`을 막는다. 커밋되는 것은 [`.env.example`](../.env.example)(이름과 설명만, 값 없음)뿐이다
+- 새 변수가 생기면 `.env.example`에 이름과 한 줄 설명만 추가한다
+- 코드·문서·이슈·PR·커밋 메시지·로그·스크린샷·단톡방에 실제 값을 쓰지 않는다. 코드는 환경 변수로만 읽는다
+- API 키는 사람마다 따로 발급하고 사용 한도를 건다. 꼭 나눠야 하면 메신저 말고 비밀번호 관리자 공유 기능을 쓴다
+- push protection이 push를 막으면 우회하지 말고 값을 빼고 다시 커밋한다
+
+**키가 새었을 때 (커밋·채팅·스크린샷 모두)**
+
+1. 발급처에서 그 키를 바로 폐기하고 새로 발급한다. 커밋을 지우는 것으로는 해결되지 않는다(기록과 포크에 남는다)
+2. 김형준·신경호에게 바로 알린다
+3. 새 키를 `.env`와 GitHub Secrets(서버면 SSM)에 바꿔 넣는다
+4. 사용량·청구 내역에 이상한 호출이 없는지 확인한다
+
+**공통**
+
 - 라즈베리파이와 레포에는 API 키를 절대 두지 않는다
 - Secret scanning, push protection, Dependabot을 켠다
 - 데이터셋 원본 영상은 레포에 올리지 않는다(용량·라이선스). 다운로드 스크립트만 올린다
