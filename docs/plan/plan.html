@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>SignBridge 프로젝트 기획서</title>
+<style>
+@page { size: A4; margin: 0; }
+:root{
+  --bg:#f5f2ec; --paper:#fbfaf7; --ink:#1c1b19; --sub:#5d5a54; --mute:#8f8a80;
+  --line:#e2ddd3; --red:#e4472c; --redsoft:#fbe7e2; --green:#2f6b4f; --dark:#1f1e1c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#fff}
+body{font-family:"Pretendard",sans-serif;color:var(--ink);font-size:10.2pt;line-height:1.62;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.page{width:210mm;height:297mm;padding:20mm 18mm 16mm;position:relative;overflow:hidden;page-break-after:always;background:var(--paper)}
+.page:last-child{page-break-after:auto}
+.foot{position:absolute;left:18mm;right:18mm;bottom:9mm;display:flex;justify-content:space-between;font-size:7.5pt;color:var(--mute);border-top:1px solid var(--line);padding-top:2.5mm}
+.logo{display:inline-flex;align-items:center;gap:6px;font-weight:700;letter-spacing:-.01em}
+.logo i{display:inline-block;width:11px;height:11px;border:2px solid var(--ink);border-radius:2px;position:relative}
+.logo i:after{content:"";position:absolute;right:-6px;bottom:-6px;width:9px;height:9px;background:var(--red);border-radius:2px}
+.kicker{font-size:8pt;font-weight:600;color:var(--red);letter-spacing:.12em;text-transform:uppercase;margin-bottom:2mm}
+h1{font-size:23pt;line-height:1.25;letter-spacing:-.025em;font-weight:800}
+h2{font-size:18pt;letter-spacing:-.02em;font-weight:800;line-height:1.3;margin-bottom:2mm}
+h3{font-size:11.5pt;font-weight:700;letter-spacing:-.01em;margin:6mm 0 2mm}
+p{margin-bottom:2.4mm}
+.lead{font-size:11pt;color:var(--sub);margin-bottom:6mm}
+.small{font-size:8.6pt;color:var(--sub)}
+b{font-weight:700}
+.hl{color:var(--red);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:9pt;margin:2mm 0 3mm}
+th{text-align:left;font-weight:600;color:var(--sub);font-size:8.2pt;border-bottom:1.5px solid var(--ink);padding:2mm 2.5mm}
+td{border-bottom:1px solid var(--line);padding:2.2mm 2.5mm;vertical-align:top}
+td:first-child{font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:3.5mm}
+.card{background:#fff;border:1px solid var(--line);border-radius:3mm;padding:4.5mm}
+.card h4{font-size:10.5pt;font-weight:700;margin-bottom:1.2mm}
+.card p{font-size:9pt;color:var(--sub);margin:0}
+.card .no{font-size:8pt;font-weight:700;color:var(--red);margin-bottom:1.5mm;letter-spacing:.06em}
+.stat{background:#fff;border:1px solid var(--line);border-radius:3mm;padding:4.5mm}
+.stat .n{font-size:22pt;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.stat .n small{font-size:11pt;font-weight:700}
+.stat .t{font-size:8.8pt;color:var(--sub);margin-top:1.5mm;line-height:1.5}
+.stat .s{font-size:7.2pt;color:var(--mute);margin-top:2mm}
+.dark{background:var(--dark);color:#f3efe7;border-radius:3mm;padding:6mm}
+.dark .kicker{color:#ff8a72}
+.dark p{color:#d9d3c8}
+.flow{display:flex;align-items:stretch;gap:2mm;margin:3mm 0}
+.flow div{flex:1;background:#fff;border:1px solid var(--line);border-radius:2.5mm;padding:3mm;font-size:8.6pt;text-align:center}
+.flow div b{display:block;font-size:9.4pt}
+.flow span{align-self:center;color:var(--red);font-weight:700}
+code,.mono{font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-size:8.4pt;background:#efebe3;padding:.3mm 1.3mm;border-radius:1mm}
+.shot{width:100%;border-radius:2.5mm;border:1px solid var(--line);display:block}
+.cap{font-size:8pt;color:var(--mute);margin-top:1.5mm}
+ul.clean{list-style:none}
+ul.clean li{position:relative;padding-left:4.5mm;margin-bottom:1.6mm}
+ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;height:1.8mm;background:var(--red);border-radius:50%}
+.tag{display:inline-block;font-size:7.5pt;font-weight:600;padding:.4mm 2mm;border-radius:10mm;background:#efebe3;color:var(--sub);margin-right:1mm}
+.tag.r{background:var(--redsoft);color:var(--red)}
+/* gantt */
+.gantt{width:100%;font-size:8.6pt;margin-top:3mm}
+.gantt .row{display:grid;grid-template-columns:34mm repeat(8,1fr);align-items:center;border-bottom:1px solid var(--line);min-height:8.5mm}
+.gantt .head{font-weight:600;color:var(--sub);font-size:8pt;border-bottom:1.5px solid var(--ink)}
+.gantt .head div{text-align:center}
+.gantt .lab{font-weight:600;padding-right:2mm}
+.bar{height:4.2mm;border-radius:2mm;background:var(--ink);margin:0 .6mm}
+.bar.r{background:var(--red)}
+.bar.g{background:#b9b2a5}
+.bar.gr{background:var(--green)}
+.ms{display:grid;grid-template-columns:34mm repeat(8,1fr);font-size:7.6pt;color:var(--sub);margin-top:1mm}
+.ms div{text-align:center;padding:1mm .5mm}
+/* cover */
+.cover{background:var(--bg);padding:24mm 20mm}
+.cover .big{font-size:40pt;font-weight:800;letter-spacing:-.04em;line-height:1.08;margin-top:40mm}
+.cover .big em{font-style:normal;color:var(--red)}
+.cover .subt{font-size:13pt;color:var(--sub);margin-top:6mm;max-width:150mm;line-height:1.55}
+.cover .meta{position:absolute;left:20mm;right:20mm;bottom:22mm;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6mm;font-size:9pt;border-top:1.5px solid var(--ink);padding-top:5mm}
+.cover .meta b{display:block;font-size:7.6pt;color:var(--mute);font-weight:600;letter-spacing:.08em;margin-bottom:1mm}
+.badge{display:inline-block;border:1.5px solid var(--ink);border-radius:10mm;padding:1mm 4mm;font-size:8.5pt;font-weight:600;margin-top:10mm}
+.src{font-size:8.6pt}
+.src li{margin-bottom:2.2mm;padding-left:1mm}
+.src a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.note{border-left:3px solid var(--red);padding:2mm 0 2mm 4mm;font-size:9pt;color:var(--sub);margin:3mm 0}
+.toc{margin-top:8mm}
+.tight td{padding:1.4mm 2.3mm;font-size:8.6pt}.tight th{padding:1.4mm 2.3mm}.tightc .card{padding:3.5mm}.tightc .card p{font-size:8.6pt}
+.toc{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm}.toc div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:2mm 0;font-size:9.6pt}
+.toc span{color:var(--mute);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<!-- 1. COVER -->
+<section class="page cover">
+  <div class="logo"><i></i>&nbsp;signbridge</div>
+  <div class="big">동화와 동요를<br><em>수어</em>로 읽어 주는<br>3D 아바타 앱</div>
+  <div class="subt">영어 동화책과 동요를 LLM이 ASL 글로스로 옮기고, 3D 아바타가 표정과 손으로 수어를 보여 주는 모바일 앱과 엔드투엔드 번역 시스템</div>
+  <div class="badge">프로젝트 기획서 · v1.0</div>
+  <div class="meta">
+    <div><b>팀</b>signbridge-lab (5명)<br>김형준 · 이종연 · 박은서 · 신경호 · 황유민</div>
+    <div><b>기간</b>8주<br>2026-12-07(1주차) 시작</div>
+    <div><b>작성</b>김형준 (PM)<br>2026-12-08</div>
+  </div>
+</section>
+
+<!-- 2. SUMMARY -->
+<section class="page">
+  <div class="kicker">Summary</div>
+  <h2>한 장 요약</h2>
+  <p class="lead">농아동이 그림책을 펼치면, 화면 속 아바타가 그 페이지를 수어로 읽어 준다. 사람 통역사가 없어도, 수어 영상이 없는 책이라도.</p>
+
+  <div class="grid2" style="margin-bottom:5mm">
+    <div class="card"><div class="no">WHY · 왜</div><h4>농아동은 '읽어 줄 사람'이 없다</h4><p>농아동의 90~95%는 수어를 모르는 청인 부모에게서 태어난다. 모국어(수어)로 이야기를 들을 기회가 적어 언어·읽기 발달이 늦어지고, 수어로 된 동화 영상은 사람이 직접 찍어야 해서 수가 적다.</p></div>
+    <div class="card"><div class="no">WHAT · 무엇을</div><h4>책장을 넘기면 수어가 나오는 앱</h4><p>저작권 없는 동화 라이브러리, 카메라로 스캔해 만드는 '나만의 책', 유튜브 동요의 소리에서 가사를 알아듣는 수어 동요, 자막·오디오 파일 변환까지 하나의 앱에서 제공한다.</p></div>
+    <div class="card"><div class="no">HOW · 어떻게</div><h4>글 → 글로스 → 모션 → 아바타</h4><p>YOLO·Whisper로 글자와 가사를 얻고, LLM이 ASL 글로스로 번역한다. 모션 DB에서 단어별 동작을 찾아 이어 붙이고, Blender 3D 아바타가 표정·손을 살려 영상으로 렌더링한다.</p></div>
+    <div class="card"><div class="no">GOAL · 목표</div><h4>8주 안에 시연 가능한 E2E</h4><p>입력 3종(라이브러리·카메라·동요/파일)이 모두 수어 영상까지 이어지고, 새 입력은 60초 안에 재생 시작 후 끊김 없이 재생. 안드로이드 폰에서 앱으로 시연한다.</p></div>
+  </div>
+
+  <h3>핵심 숫자</h3>
+  <div class="grid4">
+    <div class="stat"><div class="n">60<small>초</small></div><div class="t">새 입력 후 재생 시작까지 목표(이후 끊김 없음)</div></div>
+    <div class="stat"><div class="n">100<small>개</small></div><div class="t">ASL 어휘. 사전에 없는 이름은 지문자</div></div>
+    <div class="stat"><div class="n">4<small>가지</small></div><div class="t">입력: 라이브러리·책 스캔·유튜브 동요·파일</div></div>
+    <div class="stat"><div class="n">$100</div><div class="t">LLM·Whisper API 총 예산(캐시·목업 활용)</div></div>
+  </div>
+
+  <h3>목차</h3>
+  <div class="toc" style="margin-top:2mm">
+    <div>1. 왜 만들어야 하는가 — 문제와 필요성<span>3</span></div>
+    <div>2. 무엇을 만드는가 — 제품 정의와 사용자<span>4</span></div>
+    <div>&nbsp;&nbsp;&nbsp;왜 영어·ASL인가, 그리고 한계<span>5</span></div>
+    <div>3. 서비스 흐름과 앱 화면<span>6</span></div>
+    <div>4. 시스템 구성<span>8</span></div>
+    <div>5. 목표와 성공 기준<span>9</span></div>
+    <div>6. 팀 구성과 역할<span>10</span></div>
+    <div>7. 8주 일정<span>11</span></div>
+    <div>8. 기대 효과 · 9. 리스크와 대응<span>12</span></div>
+    <div>부록. 미결정 사항 · 출처<span>13</span></div>
+  </div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>2</span></div>
+</section>
+
+<!-- 3. WHY -->
+<section class="page">
+  <div class="kicker">01 · Why</div>
+  <h2>왜 만들어야 하는가</h2>
+  <p class="lead">청각장애 아동에게 문제는 '듣지 못하는 것'보다 <span class="hl">자기 언어로 이야기를 접할 기회가 부족한 것</span>이다.</p>
+
+  <div class="grid4" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stat"><div class="n">3,400<small>만 명</small></div><div class="t">재활이 필요한 청력 손실을 가진 전 세계 아동</div><div class="s">WHO, 2026</div></div>
+    <div class="stat"><div class="n">90~95<small>%</small></div><div class="t">수어를 모르는 경우가 많은 청인 부모에게서 태어나는 농아동 비율</div><div class="s">Boston University, 2017</div></div>
+    <div class="stat"><div class="n">최대 70<small>%</small></div><div class="t">언어 박탈(language deprivation)을 겪을 수 있는 농아동 비율 추정</div><div class="s">Boston University, 2017</div></div>
+    <div class="stat"><div class="n">4<small>학년</small></div><div class="t">미국 농인 고교 졸업생 읽기 수준의 중앙값(수십 년째 비슷)</div><div class="s">미국 교육부 IES</div></div>
+  </div>
+
+  <h3>문제 1. 모국어로 이야기를 들을 기회가 없다</h3>
+  <p>대부분의 농아동은 수어를 모르는 청인 가정에서 자란다. 부모가 그림책을 소리 내어 읽어 주는 경험, 즉 아이가 처음 언어와 이야기를 만나는 통로가 막힌다. 연구들은 어릴 때 수어를 접하는 것이 이후 언어 발달과 음성 언어 학습에도 도움이 된다고 보고한다.</p>
+
+  <h3>문제 2. 읽기 격차가 오래 남는다</h3>
+  <p>미국 교육부 산하 IES 자료에 따르면 농인 고교 졸업생의 읽기 수준 중앙값은 오랫동안 4학년 수준에 머물러 있고, 약 다섯 명 중 한 명은 2학년 이하 수준이다. 수어와 글을 함께 보여 주는 이중 언어 그림책 읽기(shared reading)가 대안으로 연구되고 있다.</p>
+
+  <h3>문제 3. 수어 동화 콘텐츠는 만들기 어렵고 적다</h3>
+  <p>수어 그림책 앱(예: 갈로뎃 대학교 VL2 Storybook)처럼 좋은 사례는 있지만, 대부분 사람 수어 통역사를 섭외해 한 권씩 촬영·편집해야 한다. 그래서 아이가 가진 바로 그 책, 오늘 듣고 싶은 바로 그 노래를 수어로 볼 방법은 거의 없다.</p>
+
+  <div class="dark" style="margin-top:5mm">
+    <div class="kicker">Opportunity · 우리가 푸는 방식</div>
+    <p style="margin:0;font-size:10.5pt;color:#f3efe7"><b>LLM 번역 + 모션 DB + 3D 아바타</b>로 수어 영상 제작을 자동화하면, 촬영 없이도 <b>어떤 책이든 스캔해서</b>, <b>어떤 동요든 링크만으로</b> 수어로 볼 수 있다. 사람 통역을 대신한다기보다, 통역사가 닿지 않는 일상의 읽기 시간을 채우는 것이 목표다.</p>
+  </div>
+  <p class="small" style="margin-top:3mm">※ 통계는 주로 미국·전 세계 자료다. 우리 프로젝트는 ASL(미국 수어)부터 만들고, 국내 농인이 쓰는 KSL(한국 수어)로 넓힐 수 있는 구조로 설계한다. 이 선택의 이유와 한계는 5쪽, 출처는 13쪽.</p>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>3</span></div>
+</section>
+
+<!-- 4. WHAT -->
+<section class="page">
+  <div class="kicker">02 · What</div>
+  <h2>무엇을 만드는가</h2>
+  <p class="lead">영어 동화책과 동요를 ASL 수어 영상으로 바꿔 주는 <b>모바일 앱</b>, 그리고 그 뒤에서 글·소리·사진을 수어 아바타 영상으로 바꾸는 <b>엔드투엔드 번역 시스템</b>.</p>
+
+  <h3>주요 사용자</h3>
+  <div class="grid3">
+    <div class="card"><h4>농아동 (5~10세)</h4><p>그림책과 노래를 수어로 보고 싶은 아이. 큰 글씨·버튼, 글과 수어를 함께 보는 화면이 필요하다.</p></div>
+    <div class="card"><h4>청인 부모·교사</h4><p>수어를 잘 모르지만 아이와 함께 책을 읽고 싶은 어른. 글로스 표시로 함께 배울 수 있다.</p></div>
+    <div class="card"><h4>ASL 학습자</h4><p>쉬운 문장으로 수어를 익히고 싶은 사람. 재생 속도 조절과 단어 표시를 쓴다.</p></div>
+  </div>
+
+  <h3>왜 동화책과 동요인가</h3>
+  <ul class="clean">
+    <li><b>어휘 100개로 충분하다.</b> 동화 문장은 짧고 쉬워 제한된 수어 어휘로 대부분 표현된다.</li>
+    <li><b>표정이 살아난다.</b> 기쁨·슬픔·놀람 같은 감정이 많아, 아바타의 핵심 품질인 표정을 잘 보여 준다.</li>
+    <li><b>카메라 시연이 자연스럽다.</b> 라즈베리파이 카메라로 책 페이지를 찍어 읽는 장면이 직관적이다.</li>
+    <li><b>속보성이 없다.</b> 뉴스와 달리 몇십 초 늦게 시작해도 괜찮아 지연 스트리밍과 잘 맞는다.</li>
+    <li><b>동요로 소리 처리까지.</b> 노래는 반주 제거(Demucs)·가사 인식(Whisper)·LLM 풀어쓰기가 필요한 좋은 과제다.</li>
+  </ul>
+
+  <h3>제공 기능</h3>
+  <table>
+    <tr><th style="width:24%">기능</th><th style="width:30%">사용자 동작</th><th>처리 방식</th></tr>
+    <tr><td>① 동화 라이브러리</td><td>앱에서 동화를 누른다</td><td>저작권 없는 전래·명작 동화를 미리 넣고, 페이지별 수어 영상을 미리 만들어 둔다(사전 렌더링). 책장을 넘기면 바로 재생</td></tr>
+    <tr><td>② 나만의 책</td><td>없는 책을 Pi 카메라로 한 쪽씩 스캔</td><td>글자 영역 → LLM → 글로스 → 모션 → 수어. 처음엔 지연 스트리밍으로 보여 주고, 페이지 순서대로 저장해 다음부터 바로 재생</td></tr>
+    <tr><td>③ 동요</td><td>유튜브 링크를 붙여 넣는다</td><td>오디오만 받아 Demucs로 반주 제거, Whisper로 가사 인식(영상 자막 미사용). LLM이 쉬운 문장으로 풀어 글로스로 변환</td></tr>
+    <tr><td>④ 파일 올리기</td><td>자막(SRT/VTT)·오디오 파일 업로드</td><td>자막은 문장 단위로 바로 LLM, 오디오는 동요와 같은 흐름. 유튜브가 막힐 때의 대안이기도 하다</td></tr>
+  </table>
+
+  <div class="note"><b>지연 스트리밍</b>: 방송 수어 통역처럼 조금 늦게 시작하되 시작한 뒤에는 끊기지 않게 재생한다. 앞 문장을 보여 주는 동안 다음 문장을 만든다. 목표는 입력 후 60초 안 재생 시작(7주차 측정 후 단축).</div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>4</span></div>
+</section>
+
+<!-- 4b. WHY ASL -->
+<section class="page">
+  <div class="kicker">02 · Why English &amp; ASL</div>
+  <h2>왜 영어·ASL로 하는가, 그리고 한계</h2>
+  <p class="lead" style="margin-bottom:3mm;font-size:10.4pt">8주 안에 끝까지 동작하는 시스템을 만들려면 <b>데이터와 콘텐츠가 이미 있는 언어</b>에서 시작해야 한다. 그래서 영어 → ASL(미국 수어)을 먼저 만들고, 구조는 KSL(한국 수어)로 넓힐 수 있게 설계한다.</p>
+
+  <h3 style="margin:4mm 0 1.5mm">선택 이유</h3>
+  <div class="grid3 tightc">
+    <div class="card"><div class="no">01 · DATA</div><h4>공개 수어 데이터가 많다</h4><p>모션 DB와 인식 모델을 만들 단어·문장 영상을 바로 구할 수 있다(아래 표).</p></div>
+    <div class="card"><div class="no">02 · LLM</div><h4>영어 → 글로스 변환이 수월하다</h4><p>영어 대본과 ASL 글로스가 짝지어진 자료와 연구가 많아, LLM에 줄 예시와 규칙을 만들기 쉽다.</p></div>
+    <div class="card"><div class="no">03 · CONTENT</div><h4>쓸 수 있는 동화·동요가 풍부하다</h4><p>이솝·그림·안데르센 영어 원문과 저작권이 끝난 영어 동요가 많아 라이브러리를 저작권 걱정 없이 채울 수 있다.</p></div>
+  </div>
+
+  <table class="tight" style="margin-top:4mm">
+    <tr><th style="width:20%">데이터셋</th><th style="width:34%">규모</th><th>쓰임과 주의점</th></tr>
+    <tr><td>ASL Citizen</td><td>단어 2,731개, 영상 약 8.3만 개, 농인·난청 수어 사용자 52명</td><td>모션 DB·인식 모델의 주 데이터 후보. 연구용 라이선스</td></tr>
+    <tr><td>WLASL</td><td>단어 2,000개, 수어 사용자 100명 이상</td><td>유튜브 링크 기반이라 끊긴 영상이 많다. 학술·비상업 이용(C-UDA)만 허용</td></tr>
+    <tr><td>How2Sign</td><td>연속 문장 수어 80시간 이상, 영어 대본·음성·깊이 정보</td><td>문장 단위 동작·표정 참고용. 일부(3시간)는 다각도 3D 촬영</td></tr>
+  </table>
+
+  <h3 style="margin:4mm 0 1.5mm">한계</h3>
+  <table class="tight">
+    <tr><th style="width:30%">한계</th><th>내용과 대응</th></tr>
+    <tr><td>국내 실사용자가 적다</td><td>국내 농인 대부분은 ASL이 아니라 KSL을 쓴다. 이번 결과물은 국내 농아동이 바로 쓰기보다 <b>기술 검증</b>의 의미가 크다. 대응: 언어를 바꿔 끼울 수 있는 구조로 설계</td></tr>
+    <tr><td>사용자 평가 섭외가 어렵다</td><td>ASL 사용자를 국내에서 찾기 어렵다. 대응: 1주차부터 해외 ASL 커뮤니티에 온라인 영상 평가 요청, 안 되면 ASL 학습자로 대체</td></tr>
+    <tr><td>단어 영상을 이어 붙인 수어다</td><td>데이터 대부분이 단어 단위라 단어 사이 연결 동작과 문법적 표정(의문·부정 등)이 부족하다. 대응: 아바타 블렌딩과 표정 보정, How2Sign 문장 영상 참고</td></tr>
+    <tr><td>어휘 100개 제한</td><td>사전에 없는 단어는 유사어로 바꾸거나 지문자로 쓴다. 이름·고유명사는 지문자라 아이에게 읽기 어려울 수 있다</td></tr>
+    <tr><td>영어 콘텐츠</td><td>국내 아이에게는 원문이 외국어다. 앱의 글 표시는 영어 원문 기준</td></tr>
+  </table>
+
+  <div class="dark" style="margin-top:4mm;padding:5mm 6mm">
+    <div class="kicker">Next · KSL 확장 방향 (8주 범위 밖)</div>
+    <p style="margin:0;font-size:9.4pt">한국 수어 데이터는 AI Hub 수어 영상 데이터(한국지능정보사회진흥원 구축 사업, 한국농아인협회 등 참여)와 국립국어원 한국수어사전이 있다. 모션 DB와 어휘만 바꾸면 같은 파이프라인을 쓸 수 있다. 다만 한국어 → KSL 글로스는 LLM 성능이 아직 약해 예시 문장과 변환 규칙을 따로 쌓아야 하고, 데이터별 이용 조건(비상업·변경 금지 등)도 확인해야 한다.</p>
+  </div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>5</span></div>
+</section>
+
+<!-- 5. FLOW + SCREENS 1 -->
+<section class="page">
+  <div class="kicker">03 · Service</div>
+  <h2>서비스 흐름과 앱 화면</h2>
+  <p class="lead">앱은 서버가 만든 수어 영상을 받아 재생만 한다. 3D 렌더링은 서버(Blender)가 맡아 폰 성능과 상관없이 같은 품질을 낸다.</p>
+
+  <h3>동화 라이브러리: 고르면 책장을 넘기며 바로 수어</h3>
+  <img class="shot" src="../images/design/01-story.png">
+  <div class="cap">A1 서가 · A2 책 읽기(세로: 아바타 위, 책 아래) · A3 책 읽기(가로: 펼친 책과 아바타 나란히). 현재 단어의 글로스를 아바타 아래에 표시한다.</div>
+
+  <h3>나만의 책: 카메라로 스캔해 내 서가에 추가</h3>
+  <img class="shot" src="../images/design/02-my-book.png">
+  <div class="cap">라이브러리에 없는 책을 Pi 카메라로 한 쪽씩 찍으면, 변환 진행 상태를 보여 주고 완성되면 '나만의 책'으로 저장된다.</div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>6</span></div>
+</section>
+
+<!-- 6. SCREENS 2 -->
+<section class="page">
+  <div class="kicker">03 · Service</div>
+  <h3 style="margin-top:0">동요: 링크 하나로 소리에서 가사를 듣고 수어로</h3>
+  <img class="shot" src="../images/design/03-song-settings.png">
+  <div class="cap">C1 링크 넣기 · C2 가사 듣는 중(재생 시작까지 카운트다운) · C3 동요 재생(가사·글로스 동기 표시) · D1 보기 설정(수어 속도, 글자 크기, 글로스, 또렷한 색).</div>
+
+  <h3>한 문장이 수어가 되기까지 (예: 동요 "Mary had a little lamb.")</h3>
+  <div class="flow">
+    <div><b>소리</b>Demucs 반주 제거<br>Whisper 가사 인식</div><span>→</span>
+    <div><b>정규화</b>서버가 문장 정리<br>trace_id 유지</div><span>→</span>
+    <div><b>글로스</b>LLM 번역<br><span class="mono">MARY(지문자) HAVE SMALL LAMB</span></div><span>→</span>
+    <div><b>모션</b>모션 DB에서<br>단어별 동작 연결</div><span>→</span>
+    <div><b>아바타</b>리타기팅·표정<br>Blender 렌더링</div>
+  </div>
+
+  <h3>앱 설계 원칙</h3>
+  <div class="grid2">
+    <div class="card"><h4>접근성 우선</h4><p>큰 글씨와 버튼, 글과 수어 영상을 함께 표시, 수어 속도 0.5~1배 조절, TalkBack·VoiceOver 화면 읽기 라벨, 대비를 높인 '또렷한 색' 모드.</p></div>
+    <div class="card"><h4>단순한 앱, 무거운 일은 서버</h4><p>Expo(React Native, TypeScript)로 한 코드로 안드로이드·아이폰 지원. 안드로이드 APK 직접 설치를 우선하고 스토어 배포는 하지 않는다. 아이폰은 Expo Go로 확인.</p></div>
+    <div class="card"><h4>기다림을 보여 준다</h4><p>새 입력은 '재생 시작까지 00:41'처럼 남은 시간과 진행 상황을 보여 주고, 시작한 뒤에는 다음 문장을 미리 받아 끊김 없이 재생한다.</p></div>
+    <div class="card"><h4>저작권을 지킨다</h4><p>퍼블릭 도메인 동화 원문(이솝·그림·안데르센)과 저작권 만료 동요만 사용. 유튜브 오디오는 연구·시연용으로만, 처리 후 바로 삭제한다.</p></div>
+  </div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>7</span></div>
+</section>
+
+<!-- 7. SYSTEM -->
+<section class="page">
+  <div class="kicker">04 · System</div>
+  <h2>시스템 구성</h2>
+  <p class="lead">입력 모듈 → Kafka 이벤트 버스 → LLM 워커 → 모션 워커 → 3D 아바타. 모든 메시지는 문장마다 같은 <span class="mono">trace_id</span>를 끝까지 들고 간다.</p>
+  <img class="shot" src="../images/architecture.png" style="width:92%;margin:0 auto">
+  <div class="cap">전체 아키텍처. 실선은 실시간 경로, 점선은 오프라인(미리 만들어 둠), 빨간 선은 최종 출력.</div>
+
+  <h3>구성 요소와 기술</h3>
+  <table>
+    <tr><th style="width:22%">구성 요소</th><th style="width:30%">기술</th><th>하는 일</th></tr>
+    <tr><td>엣지 입력</td><td>Raspberry Pi 3B, 카메라, YOLO</td><td>책 페이지의 글자 영역을 검출·잘라 페이지 순서와 함께 전송</td></tr>
+    <tr><td>오디오·자막 입력</td><td>Whisper API, Demucs, SRT/VTT 파서</td><td>동요 반주 제거 후 가사·단어 타임스탬프 생성</td></tr>
+    <tr><td>서버·이벤트 버스</td><td>FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS</td><td>정규화, 토픽 연결, 책·페이지 저장 API, WebSocket, 지표·실패 메시지 관리</td></tr>
+    <tr><td>LLM 워커</td><td>LLM API, 어휘 100개 제한</td><td>문장 → ASL 글로스. 없는 단어는 유사어 대체 → 지문자</td></tr>
+    <tr><td>모션 데이터·워커</td><td>MediaPipe, PySpark, PyTorch</td><td>공개 수어 영상에서 키포인트 추출(Spark 배치) → 모션 DB, 수어 인식 모델</td></tr>
+    <tr><td>3D 아바타</td><td>Blender, VRM, Python(bpy)</td><td>리타기팅·떨림 필터·블렌딩·표정 → 수어 영상 렌더링</td></tr>
+    <tr><td>모바일 앱</td><td>Expo(React Native)</td><td>라이브러리·책 읽기·동요·파일·나만의 책 화면, 영상 재생</td></tr>
+  </table>
+  <p class="small">Kafka 토픽: <span class="mono">input.raw</span> → <span class="mono">text.clean</span> → <span class="mono">sign.gloss</span> → <span class="mono">sign.motion</span>, 그리고 <span class="mono">metrics</span>(처리 시간), <span class="mono">dead.letter</span>(3회 재시도 실패·스키마 오류). 4주차 1차 통합은 HTTP 직접 호출, 5주차에 Kafka로 전환한다.</p>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>8</span></div>
+</section>
+
+<!-- 8. GOALS -->
+<section class="page">
+  <div class="kicker">05 · Goals</div>
+  <h2>목표와 성공 기준</h2>
+  <p class="lead">필수 항목을 6주차 말까지 모두 끝내고, 점검을 통과한 경우에만 7주차에 선택 항목을 진행한다.</p>
+
+  <h3>아바타 품질 기준 (최우선)</h3>
+  <div class="grid2">
+    <div class="card"><div class="no">01</div><h4>원본에 가까운 표정</h4><p>수어에서 표정은 문법이다. 원본 영상의 표정을 재현하고 원본 대비 수치 차이로 확인한다.</p></div>
+    <div class="card"><div class="no">02</div><h4>자유로운 손</h4><p>손가락 벌림, 엄지 맞섬, 손목 회전, 손바닥 방향까지. 단어가 바뀔 때 튀는 동작이 없어야 한다.</p></div>
+  </div>
+
+  <h3>필수 항목과 완료 기준</h3>
+  <table>
+    <tr><th style="width:27%">항목</th><th style="width:20%">담당</th><th>완료 기준</th></tr>
+    <tr><td>핵심 파이프라인</td><td>전체</td><td>라이브러리 동화가 페이지 순서대로, 스캔한 책이 나만의 책으로, 동요·자막·오디오가 수어로 출력. 새 입력은 60초 안 재생 시작·끊김 없음</td></tr>
+    <tr><td>동화 라이브러리·나만의 책</td><td>신경호·박은서·김형준</td><td>라이브러리 사전 렌더링 완료, 스캔한 책을 다시 열면 바로 재생</td></tr>
+    <tr><td>Kafka 이벤트 버스</td><td>신경호</td><td>모든 모듈 토픽 연결, 워커 재시작 후 메시지 재처리 시연</td></tr>
+    <tr><td>Spark 배치 전처리</td><td>황유민</td><td>어휘 100개 키포인트 추출, 단일 프로세스 대비 처리 시간 비교</td></tr>
+    <tr><td>수어 인식 모델 + 자동 채점</td><td>황유민·박은서</td><td>Top-1 정확도와 아바타 동작 인식률 수치</td></tr>
+    <tr><td>YOLO 파인튜닝</td><td>이종연</td><td>기본 모델 대비 mAP 비교</td></tr>
+    <tr><td>아바타 표정·손</td><td>김형준</td><td>원본 대비 손가락 각도·표정 수치 차이 표</td></tr>
+    <tr><td>모바일 앱</td><td>김형준</td><td>안드로이드 폰에서 라이브러리·동요·파일·나만의 책 동작</td></tr>
+    <tr><td>성능 평가</td><td>박은서·신경호</td><td>글로스 정확도, 단계별 처리 시간, 재생 시작 지연</td></tr>
+    <tr><td>사용자 평가</td><td>김형준·전체</td><td>ASL 사용자 3~5명(온라인 가능)의 이해도, 손 모양·표정 점수</td></tr>
+  </table>
+
+  <h3>선택 항목 (우선순위 순)</h3>
+  <p><span class="tag r">1</span>노래 박자 동기화 &nbsp; <span class="tag">2</span>Spark 스트리밍 지표 &nbsp; <span class="tag">3</span>프롬프트 인젝션 방어·공격 테스트</p>
+  <p class="small">8주 범위 밖 후속 과제: 소형 LLM 파인튜닝 비교, 양방향 번역(수어 → 텍스트), 방향 동사, KSL 확장.</p>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>9</span></div>
+</section>
+
+<!-- 9. TEAM -->
+<section class="page">
+  <div class="kicker">06 · Team</div>
+  <h2>팀 구성과 역할</h2>
+  <p class="lead">5명이 파이프라인의 한 구간씩 맡고, 모듈 사이는 PM이 관리하는 JSON 스키마로 약속한다.</p>
+
+  <div class="grid2" style="gap:4mm">
+    <div class="card" style="grid-column:1 / span 2;border-color:var(--ink)"><div class="no">PM · TECH LEAD</div><h4>김형준 — 3D 아바타 · PM · 기술 리드 · 모바일 앱</h4><p>Blender/VRM 리타기팅과 렌더링, 표정·손 품질, 라이브러리 사전 렌더링. JSON 스키마(<span class="mono">shared/schemas</span>) 관리, 일정·예산·평가 관리, 사용자 평가 섭외. Expo 모바일 앱 개발(겸임).</p></div>
+    <div class="card"><div class="no">EDGE · VISION</div><h4>이종연 — 엣지 · 비전</h4><p>Raspberry Pi 3B + 카메라로 책 페이지 스캔, YOLO 글자 영역 검출 파인튜닝. '나만의 책' 입력 모듈. 3~5주차 모션 데이터 작업 지원.</p></div>
+    <div class="card"><div class="no">AUDIO · LLM</div><h4>박은서 — 오디오 · LLM</h4><p>유튜브 동요·파일 입력(Whisper, Demucs, 자막 파서), LLM 글로스 워커와 라이브러리 사전 변환, 평가 데이터 100문장, 자동 채점.</p></div>
+    <div class="card"><div class="no">BACKEND · INTEGRATION</div><h4>신경호 — 백엔드 · 통합</h4><p>FastAPI 서버, 라이브러리·나만의 책 저장 API, Kafka 파이프라인, PostgreSQL·Redis, Docker·AWS 배포, CI, 처리 시간 측정.</p></div>
+    <div class="card"><div class="no">MOTION · ML</div><h4>황유민 — 모션 데이터 · ML</h4><p>MediaPipe 키포인트 추출, Spark 배치 전처리, 모션 DB와 모션 워커, PyTorch 수어 단어 인식 모델.</p></div>
+  </div>
+
+  <h3>협업 방식</h3>
+  <ul class="clean">
+    <li>모노레포 <span class="mono">signbridge-lab/signbridge</span>, 파트별 폴더. <span class="mono">main</span> ← <span class="mono">develop</span> ← <span class="mono">feat/*</span> 브랜치.</li>
+    <li>이슈 하나에 작은 PR 하나, 김형준 또는 신경호 승인 + CI(ruff, pytest, 스키마 검증, Docker 빌드) 통과 후 병합.</li>
+    <li>칸반(Backlog → Todo → In progress → Review → Done), 마일스톤은 주차. <span class="mono">docker compose up</span> 한 번으로 전체 실행.</li>
+    <li>API 키는 <span class="mono">.env</span>와 GitHub Secrets에만. 원본 데이터셋 영상·음원·책 스캔본은 저장소에 올리지 않는다.</li>
+  </ul>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>10</span></div>
+</section>
+
+<!-- 10. SCHEDULE -->
+<section class="page">
+  <div class="kicker">07 · Schedule</div>
+  <h2>8주 일정</h2>
+  <p class="lead">2026-12-07이 1주차. 4주차에 첫 통합(<span class="mono">v0.4</span>), 7주차에 코드 확정(<span class="mono">v1.0</span>).</p>
+
+  <div class="gantt">
+    <div class="row head"><div class="lab"></div><div>1주</div><div>2주</div><div>3주</div><div>4주</div><div>5주</div><div>6주</div><div>7주</div><div>8주</div></div>
+    <div class="row"><div class="lab">기획·UR/SR·스키마</div><div style="grid-column:2 / span 1"><div class="bar"></div></div></div>
+    <div class="row"><div class="lab">기술 조사·PoC</div><div style="grid-column:3 / span 1"><div class="bar g"></div></div></div>
+    <div class="row"><div class="lab">모듈별 1차 개발</div><div style="grid-column:4 / span 1"><div class="bar g"></div></div></div>
+    <div class="row"><div class="lab">1차 통합 (자막 경로)</div><div style="grid-column:5 / span 1"><div class="bar r"></div></div></div>
+    <div class="row"><div class="lab">Kafka·입력 3종 연결</div><div style="grid-column:6 / span 1"><div class="bar g"></div></div></div>
+    <div class="row"><div class="lab">필수 기능 완성·점검</div><div style="grid-column:7 / span 1"><div class="bar g"></div></div></div>
+    <div class="row"><div class="lab">안정화·평가·확정</div><div style="grid-column:8 / span 1"><div class="bar r"></div></div></div>
+    <div class="row"><div class="lab">시연·발표</div><div style="grid-column:9 / span 1"><div class="bar"></div></div></div>
+    <div class="row"><div class="lab">모바일 앱</div><div style="grid-column:3 / span 7"><div class="bar gr"></div></div></div>
+  </div>
+
+  <table style="margin-top:6mm">
+    <tr><th style="width:12%">주차</th><th style="width:44%">마일스톤</th><th>완료 확인</th></tr>
+    <tr><td>1주차</td><td>기획 확정, UR·SR, JSON 스키마 초안, 어휘 100개</td><td>문서 3종 <span class="mono">docs/</span> 업로드</td></tr>
+    <tr><td>2주차</td><td>기술 조사 + 파트별 PoC, 3D/2D 결정</td><td>파트별 PoC 데모</td></tr>
+    <tr><td>3주차</td><td>목업 데이터로 모듈별 1차 개발, 스키마 확정</td><td>모듈별 단독 실행</td></tr>
+    <tr><td>4주차</td><td>1차 통합: 자막 → LLM → 서버 → 아바타 (직접 호출)</td><td><span class="mono">v0.4</span> 태그</td></tr>
+    <tr><td>5주차</td><td>Kafka 전환, 유튜브 동요·카메라 책 스캔 연결, 모델 학습</td><td>입력 3종 동작</td></tr>
+    <tr><td>6주차</td><td>필수 기능 완성(사전 렌더링·나만의 책 포함), 자동 채점</td><td>필수 항목 점검표 통과</td></tr>
+    <tr><td>7주차</td><td>안정화, 성능 측정, 사용자 평가, 코드 확정</td><td><span class="mono">v1.0</span> 태그</td></tr>
+    <tr><td>8주차</td><td>시연 리허설, 발표 자료</td><td>시연 영상</td></tr>
+  </table>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>11</span></div>
+</section>
+
+<!-- 11. IMPACT + RISK -->
+<section class="page">
+  <div class="kicker">08 · Impact</div>
+  <h2>기대 효과</h2>
+  <div class="grid3" style="margin-top:3mm">
+    <div class="card"><h4>아이에게</h4><p>가진 책, 좋아하는 노래를 자기 언어(수어)로 본다. 글과 수어를 함께 보며 읽기와 수어를 같이 익힌다.</p></div>
+    <div class="card"><h4>부모·교사에게</h4><p>수어를 몰라도 아이와 같은 책을 함께 읽을 수 있다. 글로스 표시로 어른도 수어를 배운다.</p></div>
+    <div class="card"><h4>기술적으로</h4><p>촬영 없이 수어 콘텐츠를 만드는 E2E 파이프라인을 검증한다. 이벤트 기반 구조라 KSL 등 다른 수어로 확장할 수 있다.</p></div>
+  </div>
+
+  <div class="kicker" style="margin-top:9mm">09 · Risks</div>
+  <h2>리스크와 대응</h2>
+  <table>
+    <tr><th style="width:30%">리스크</th><th>대응</th></tr>
+    <tr><td>3D 리타기팅 난이도로 일정 지연</td><td>2주차 PoC 후 결정. 실패 시 2D 키포인트 스켈레톤으로 대체</td></tr>
+    <tr><td>LLM이 사전에 없는 단어 출력</td><td>어휘 JSON enum 제한 → 임베딩 유사도 대체 → 지문자</td></tr>
+    <tr><td>렌더링·API 지연 누적</td><td>지연 스트리밍(60초 여유), 앞 문장 재생 중 다음 문장 렌더링, Redis 캐싱, 워커 병렬화</td></tr>
+    <tr><td>Pi 3B 추론 속도 부족</td><td>초당 1장 미만이면 페이지가 바뀔 때만 사진 전송, 검출은 서버에서. 필요하면 Pi 4 구매</td></tr>
+    <tr><td>동요 반주로 가사 인식 저하</td><td>Demucs 보컬 분리 기본 적용, 2주차에 분리 유무별 인식률 비교</td></tr>
+    <tr><td>유튜브 약관·저작권</td><td>연구·시연용으로만, 처리 후 바로 삭제, 저작권 만료 동요·팀 녹음 영상으로 시연. 막히면 오디오 파일 올리기</td></tr>
+    <tr><td>동화 저작권</td><td>퍼블릭 도메인 원문만 사용, 최근 번역·각색본·삽화는 확인. 원본 음원·스캔본은 저장소 미업로드</td></tr>
+    <tr><td>데이터셋 확보(WLASL 링크 끊김)</td><td>ASL Citizen으로 대체·보충, 좌우 반전·속도 변형 증강</td></tr>
+    <tr><td>사용자 평가 섭외 실패</td><td>1주차부터 해외 ASL 커뮤니티에 온라인 평가 요청, 안 되면 ASL 학습자로 대체</td></tr>
+    <tr><td>예산 초과($100)</td><td>API 사용 한도, 개발 중 캐시·목업, AWS·RunPod 미사용 시 중지, PM 주간 점검</td></tr>
+    <tr><td>PM의 업무 집중(아바타·PM·앱)</td><td>아바타 품질을 먼저 지키고, 앱은 영상 재생 위주로 단순하게. 안드로이드만 확실히</td></tr>
+  </table>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>12</span></div>
+</section>
+
+<!-- 12. APPENDIX -->
+<section class="page">
+  <div class="kicker">Appendix</div>
+  <h2>미결정 사항</h2>
+  <p class="lead">아래 항목은 아직 확정되지 않았다. 정해지는 대로 이 기획서와 지침서를 함께 고친다.</p>
+  <table>
+    <tr><th style="width:36%">항목</th><th style="width:20%">결정 시점·담당</th><th>현재 안</th></tr>
+    <tr><td>라이브러리 동화 편수와 목록</td><td>1주차 · 김형준</td><td>어휘 100개로 80% 이상 표현되는 동화 위주</td></tr>
+    <tr><td>책·페이지 단위 메시지 스키마</td><td>3주차 · 김형준</td><td><span class="mono">source</span>에 <span class="mono">library</span> 추가, payload에 <span class="mono">book_id</span>·<span class="mono">page_no</span> (제안)</td></tr>
+    <tr><td>3D / 2D 아바타</td><td>2주차 PoC 후</td><td>3D(VRM) 우선, 실패 시 2D 스켈레톤</td></tr>
+    <tr><td>앱의 영상 준비 알림 방식</td><td>3주차 · 김형준·신경호</td><td>WebSocket 또는 폴링</td></tr>
+    <tr><td>재생 시작 지연 목표 단축</td><td>7주차 측정 후</td><td>현재 60초</td></tr>
+  </table>
+
+  <h2 style="margin-top:10mm">출처</h2>
+  <ol class="src" style="padding-left:5mm">
+    <li>World Health Organization, "Deafness and hearing loss" fact sheet (2026-03-03). 재활이 필요한 청력 손실 4억 3천만 명, 그중 아동 3,400만 명. <a href="https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss">who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss</a></li>
+    <li>Boston University, "Many deaf children—perhaps as many as 70 percent—are deprived of language" (2017-03-06). 농아동의 약 90~95%가 청인 부모에게서 태어남, 조기 ASL 습득의 이점. <a href="https://www.bu.edu/articles/2017/asl-language-acquisition">bu.edu/articles/2017/asl-language-acquisition</a></li>
+    <li>Institute of Education Sciences(미국 교육부), "Special Education Research and Development Center on Reading Instruction for Deaf and Hard of Hearing Students". 농인 고교 졸업생 읽기 수준 중앙값 약 4학년, 약 5명 중 1명은 2학년 이하. <a href="https://ies.ed.gov/use-work/awards/special-education-research-and-development-center-reading-instruction-deaf-and-hard-hearing-students">ies.ed.gov/…/reading-instruction-deaf-and-hard-hearing-students</a></li>
+    <li>Andrews, J. F. 외 (2017). "Increasing early reading skills in young signing deaf children using shared book reading: a feasibility study." <i>Early Child Development and Care</i>, 187(3-4), 583–599. <a href="https://scholar.lib.ntnu.edu.tw/en/publications/increasing-early-reading-skills-in-young-signing-deaf-children-us-2/">scholar.lib.ntnu.edu.tw/…</a></li>
+    <li>Gallaudet University VL2, "VL2 Storybook Apps and Storybook Creator". 농아동용 ASL·영어 이중 언어 그림책 앱. <a href="https://gallaudet.edu/visual-language-visual-learning/ml2/ml2-vl2-storybook-apps-and-storybook-creator/">gallaudet.edu/…/ml2-vl2-storybook-apps-and-storybook-creator</a></li>
+    <li>Microsoft Research, "ASL Citizen" 데이터셋 설명. 단어 2,731개, 영상 약 8.3만 개, 수어 사용자 52명. <a href="https://www.microsoft.com/en-us/research/project/asl-citizen/dataset-description/">microsoft.com/…/asl-citizen/dataset-description</a></li>
+    <li>Li, D. 외 (2020). "Word-level Deep Sign Language Recognition from Video" (WLASL), WACV. <a href="https://arxiv.org/abs/1910.11006">arxiv.org/abs/1910.11006</a> · 라이선스(C-UDA, 비상업) <a href="https://huggingface.co/datasets/Voxel51/WLASL">huggingface.co/datasets/Voxel51/WLASL</a></li>
+    <li>Duarte, A. 외 (2021). "How2Sign: A Large-scale Multimodal Dataset for Continuous American Sign Language", CVPR. <a href="https://arxiv.org/abs/2008.08143">arxiv.org/abs/2008.08143</a></li>
+    <li>지디넷코리아 (2020-07-01). 한국지능정보사회진흥원(NIA) 인공지능 학습용 데이터 구축 사업 '수어 영상 AI 데이터' 과제(테스트웍스 주관, 한국농아인협회 등 참여). <a href="https://zdnet.co.kr/view/?no=20200701141052">zdnet.co.kr/view/?no=20200701141052</a> · 국립국어원 한국수어사전 데이터(공공누리 4유형) <a href="https://www.data.go.kr/data/15152310/fileData.do">data.go.kr/data/15152310</a></li>
+    <li>signbridge 팀 지침서(<span class="mono">docs/수어프로젝트_지침서.md</span>), README, 앱 화면 시안(<span class="mono">docs/design</span>). 서비스·시스템·일정·리스크 내용의 기준 문서.</li>
+  </ol>
+  <p class="small" style="margin-top:4mm">※ 문제 3의 '수어 동화는 대부분 사람이 촬영해 만든다'는 기존 앱 사례를 바탕으로 한 팀의 판단이며, 정량 통계는 아니다.</p>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>13</span></div>
+</section>
+
+</body>
+</html>

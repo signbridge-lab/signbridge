@@ -1,9 +1,9 @@
 # 신경호 — 백엔드·통합 지침
 
-[← README](../../README.md) · [AI 프롬프트](../prompts/03-backend-integration.md) · [이전: 박은서](02-audio-llm.md) · [다음: 황유민](04-motion-ml.md)
+[← 팀 지침](../GUIDE.md) · [AI 프롬프트](../prompts/03-backend-integration.md) · [이전: 박은서](02-audio-llm.md) · [다음: 황유민](04-motion-ml.md)
 
 > 원본: [수어프로젝트 지침서](../수어프로젝트_지침서.md) 4장. 이 문서는 원본을 바로 따라 할 수 있게 옮긴 것이고, 내용이 다르면 원본이 기준이다.
-> 시작 전에 README의 [공통 규칙](../../README.md#공통-규칙)(메시지 형식·토픽·GitHub·보안)을 먼저 읽는다.
+> 시작 전에 팀 지침의 [공통 규칙](../GUIDE.md#공통-규칙)(메시지 형식·토픽·GitHub·보안)을 먼저 읽는다.
 
 ## 한눈에 보기
 
@@ -124,4 +124,4 @@ flowchart LR
 
 ---
 
-[← README](../../README.md) · [AI 프롬프트](../prompts/03-backend-integration.md) · [이전: 박은서](02-audio-llm.md) · [다음: 황유민](04-motion-ml.md)
+[← 팀 지침](../GUIDE.md) · [AI 프롬프트](../prompts/03-backend-integration.md) · [이전: 박은서](02-audio-llm.md) · [다음: 황유민](04-motion-ml.md)
