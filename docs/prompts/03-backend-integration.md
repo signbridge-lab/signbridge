@@ -18,8 +18,10 @@ If you cannot open repo files (e.g., a chat tool without repo access), ask the u
 Priority when documents disagree: docs/수어프로젝트_지침서.md > README.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
 
 ## Overview
-- Content: English children's storybooks (public-domain fairy tales) and songs (children's songs). Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
-- Input: storybook narration and song audio, subtitle files (SRT/VTT), and storybook-page text captured by a Raspberry Pi camera. An LLM translates it into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
+- Content: English children's storybooks (copyright-free folk and classic fairy tales) and children's songs. Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
+- Service flow: (1) Story library: fairy tales preloaded with per-page gloss, motion and sign video made in advance (pre-rendering); picking a story turns the pages while the avatar signs each page. (2) My book: a book not in the library is scanned page by page with the Pi camera, converted (delayed streaming the first time) and saved in page order as the user's own book. (3) Children's songs: the user pastes a YouTube link; the server fetches audio only, removes accompaniment with Demucs and recognizes lyrics with Whisper (video captions are not used), then the LLM paraphrases lyrics into gloss. (4) File upload: subtitle files (SRT/VTT) and audio files are also user features.
+- The library/page-turning UI belongs to the web viewer (out of 8-week scope); the 8 weeks deliver per-page sign video, page order data and server APIs. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized in week 3.
+- An LLM translates text into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
 - 5 people, 8 weeks. Reference date 2026-12-07 = week 1. Frontend (web viewer) is out of scope (later: React + Three.js + three-vrm).
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after week-7 measurement).
@@ -74,6 +76,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - Never put API keys on the Raspberry Pi or in the repo.
 - Never commit raw dataset videos (size, license). Commit download scripts only.
 - Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
+- YouTube: YouTube's Terms of Service do not allow downloading content without a YouTube-provided feature or the rights holder's permission, so fetching audio with tools like yt-dlp carries a ToS risk. Use it only for research/demo, delete audio right after processing, never store or redistribute it, and demo with expired-copyright songs or videos the team recorded and uploaded itself. Downloads may be blocked from cloud (AWS) IPs; fall back to audio-file upload.
 - LLM + Whisper API total budget $100. Use caching and mock responses during development. Stop AWS/RunPod when unused.
 
 ## Rules for you (the AI)
@@ -98,7 +101,7 @@ You are now helping Shin Kyeongho. Fit all code, explanations and schedule sugge
 - Required items (done by end of week 6): Kafka event bus — all modules connected via topics, demo of message reprocessing after worker restart; performance evaluation (with Park Eunseo) — per-stage latency table (rendering time separate), playback-start delay; server/Kafka wiring in the core pipeline.
 
 ## Role
-Build and run the server and Kafka pipeline that connect all modules. Own weekly integration (develop → main), code review (split by weekday with Kim Hyoungjun), AWS deployment, latency measurement, error handling and security.
+Build and run the server and Kafka pipeline that connect all modules, plus the story library / my-book storage and YouTube-link input APIs. Own weekly integration (develop → main), code review (split by weekday with Kim Hyoungjun), AWS deployment, latency measurement, error handling and security.
 
 ## Hardware
 - Personal laptop: local Docker Compose dev (Kafka + DB together, needs spare memory)
@@ -122,7 +125,7 @@ Until week 4, build the same flow with direct calls, no Kafka.
 - [ ] Week 2: FastAPI skeleton, local Kafka/PostgreSQL/Redis via Docker Compose, CI workflow
 - [ ] Week 3: create 6 Kafka topics (incl. dead.letter), mock-data API (for each part's tests), sentence normalization logic
 - [ ] Week 4: lead first integration (subtitle → LLM → server → avatar, direct calls), tag v0.4
-- [ ] Week 5: switch direct calls to Kafka, WebSocket gateway (sign.motion → avatar), first AWS deploy
+- [ ] Week 5: switch direct calls to Kafka, library/my-book storage API, WebSocket gateway (sign.motion → avatar), first AWS deploy
 - [ ] Week 6: prepare demo of reprocessing after worker restart, metrics collection, Redis caching
 - [ ] Week 7: per-stage latency table, stabilization, tag v1.0, (optional) prompt-injection defense
 - [ ] Week 8: check AWS demo environment, local backup environment for failures
@@ -130,7 +133,7 @@ Until week 4, build the same flow with direct calls, no Kafka.
 ## I/O
 - Input: input.raw (camera, audio, subtitles), sign.motion, metrics
 - Output: text.clean (normalized sentence), motion to avatar over WebSocket
-- API (examples): POST /subtitles (upload), GET /health, WS /ws/motion
+- API (examples): GET /books (library and my books), GET /books/{id}/pages (per-page sign video), POST /songs (YouTube link), POST /subtitles (upload), POST /audio (audio file upload), GET /health, WS /ws/motion
 
 ## Implementation guide
 1. Docker Compose: services kafka (KRaft, no Zookeeper), postgres (image with pgvector), redis, server, and each worker; one `docker compose up` starts everything.
@@ -152,9 +155,12 @@ Until week 4, build the same flow with direct calls, no Kafka.
     - Worker failure: check each worker's GET /health; auto-restart with Docker `restart: unless-stopped`.
     - WebSocket disconnect: when the avatar reconnects, resend missed sentences by trace_id.
     - Error logging: log every error with trace_id so you can find which sentence failed.
+14. Library/my-book storage: PostgreSQL tables for books, pages and per-sentence results (gloss, motion key, video path). Store pre-rendered results for library books and first-conversion results for my books in page order. Keep video files on server disk or S3 with only paths in the DB. Reopening a book must not rerun the pipeline.
+15. YouTube link input: accept only YouTube URL formats and pass them to Park Eunseo's audio module; delete fetched audio after processing.
 
 ## Completion criteria
 - One `docker compose up` starts all services; README has run instructions
+- Reopening a library book or my book plays from stored results immediately
 - All modules connected via Kafka topics; no message loss when a worker restarts
 - Per-sentence, per-stage latency table exists
 - PRs merge only after CI passes

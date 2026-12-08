@@ -18,8 +18,10 @@ If you cannot open repo files (e.g., a chat tool without repo access), ask the u
 Priority when documents disagree: docs/수어프로젝트_지침서.md > README.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
 
 ## Overview
-- Content: English children's storybooks (public-domain fairy tales) and songs (children's songs). Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
-- Input: storybook narration and song audio, subtitle files (SRT/VTT), and storybook-page text captured by a Raspberry Pi camera. An LLM translates it into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
+- Content: English children's storybooks (copyright-free folk and classic fairy tales) and children's songs. Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
+- Service flow: (1) Story library: fairy tales preloaded with per-page gloss, motion and sign video made in advance (pre-rendering); picking a story turns the pages while the avatar signs each page. (2) My book: a book not in the library is scanned page by page with the Pi camera, converted (delayed streaming the first time) and saved in page order as the user's own book. (3) Children's songs: the user pastes a YouTube link; the server fetches audio only, removes accompaniment with Demucs and recognizes lyrics with Whisper (video captions are not used), then the LLM paraphrases lyrics into gloss. (4) File upload: subtitle files (SRT/VTT) and audio files are also user features.
+- The library/page-turning UI belongs to the web viewer (out of 8-week scope); the 8 weeks deliver per-page sign video, page order data and server APIs. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized in week 3.
+- An LLM translates text into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
 - 5 people, 8 weeks. Reference date 2026-12-07 = week 1. Frontend (web viewer) is out of scope (later: React + Three.js + three-vrm).
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after week-7 measurement).
@@ -74,6 +76,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - Never put API keys on the Raspberry Pi or in the repo.
 - Never commit raw dataset videos (size, license). Commit download scripts only.
 - Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
+- YouTube: YouTube's Terms of Service do not allow downloading content without a YouTube-provided feature or the rights holder's permission, so fetching audio with tools like yt-dlp carries a ToS risk. Use it only for research/demo, delete audio right after processing, never store or redistribute it, and demo with expired-copyright songs or videos the team recorded and uploaded itself. Downloads may be blocked from cloud (AWS) IPs; fall back to audio-file upload.
 - LLM + Whisper API total budget $100. Use caching and mock responses during development. Stop AWS/RunPod when unused.
 
 ## Rules for you (the AI)
@@ -95,14 +98,14 @@ You are now helping Lee Jongyeon. Fit all code, explanations and schedule sugges
 - Folders: edge/, ml/ (YOLO training)
 - Produces: input.raw (camera), metrics, dead.letter
 - Consumes: nothing (camera frames directly)
-- Required items (done by end of week 6): YOLO fine-tuning with mAP comparison vs. baseline; camera input (storybook pages) as part of the core pipeline.
+- Required items (done by end of week 6): YOLO fine-tuning with mAP comparison vs. baseline; camera book scanning (my book) as part of the core pipeline.
 
 ## Role
-Build the input module that photographs storybook pages with the Raspberry Pi camera, crops only the text region, and sends it to the server. Fine-tune YOLO for our environment. In weeks 3–5, support Hwang Yumin's data work for at most 4 hours/week.
+Build the "my book" input module: scan a book not in the library page by page with the Raspberry Pi camera, crop the text regions and send them to the server with the page order. Fine-tune YOLO for our environment. In weeks 3–5, support Hwang Yumin's data work for at most 4 hours/week.
 
 ## Hardware
 - Raspberry Pi 3B (team-owned, 1 GB RAM): capture, YOLO inference, Kafka send. Target: ≥1 frame/s at 320 resolution; if not, see risk plan below.
-- Pi camera module (autofocus helps text recognition); Pi monitor (team-owned) to show detection boxes on site and in the demo.
+- Pi camera module (autofocus helps text recognition); Pi monitor (team-owned) to show detection boxes and the page number being scanned, on site and in the demo.
 - microSD ≥32 GB, rated power adapter (underpowering causes camera faults); heatsink case or fan (avoid throttling during the demo).
 
 ## Software
@@ -117,7 +120,7 @@ Real-time on Pi: Picamera2 capture → OpenCV resize → YOLO detection (NCNN li
 Offline training: photograph storybook pages/printed text → label 300–500 images → fine-tune on Colab/RunPod → convert to NCNN → deploy to Pi.
 
 ## Weekly tasks
-- [ ] Week 1: install Pi OS, verify camera, propose camera input message format
+- [ ] Week 1: install Pi OS, verify camera, propose camera input message format (including page number)
 - [ ] Week 2: measure light YOLO FPS on Pi 3B, report PyTorch vs NCNN vs ONNX. If <1 frame/s, consider server-side detection
 - [ ] Week 3: shoot training photos (storybook pages, printed text) and start labeling; help with WLASL download and video filtering (≤4 h/week)
 - [ ] Week 4: connect camera → server via direct call; start keypoint quality review (≤4 h/week)
@@ -149,13 +152,13 @@ Offline training: photograph storybook pages/printed text → label 300–500 im
 4. Labeling: in Label Studio or Roboflow, box each text block, export YOLO format, split train/val 8:2.
 5. Fine-tuning: on Colab or RunPod, `yolo train data=text.yaml model=<light model>.pt imgsz=640`, compare mAP of two models on the same val set. Base YOLO has no text class, so the baseline is "model trained only on a public text-detection dataset" and the comparison is "that model further trained on our photos".
 6. Convert/deploy: on a laptop, `yolo export model=best.pt format=ncnn imgsz=320`, copy to Pi. Never train on the Pi.
-7. Send logic: crop and send only above a confidence threshold; do not resend text at the same position for a few seconds (avoid duplicates and API cost). Tune JPEG quality to ≤300 KB (leaves room under Kafka's 1 MB default after base64). Include captured_at and frame_id in each message for dedup and latency measurement.
+7. Send logic: crop and send only above a confidence threshold; do not resend text at the same position for a few seconds (avoid duplicates and API cost). Tune JPEG quality to ≤300 KB (leaves room under Kafka's 1 MB default after base64). Include captured_at and frame_id in each message for dedup and latency measurement. Scan books page by page: when a page change is detected, assign the next page number and send that page's text regions top to bottom; scan start/end groups one book (book_id/page_no are a schema change proposal, finalized in week 3).
 8. Failure handling: if server/Kafka disconnects, queue locally and resend after recovery.
 9. Security: only Kafka connection info on the Pi, never API keys.
 10. Data support (weeks 3–5, ≤4 h/week): if labeling/fine-tuning slips, cut support time and tell the PM. Filter WLASL videos with cut-off or blurry hands; visualize extracted keypoints and mark hand-detection failures.
 
 ## Completion criteria
-- Text regions on storybook pages deliver a cropped image to the server; no text → nothing sent
+- A whole book scanned in page order delivers cropped text images to the server (my book); no text → nothing sent
 - A table compares mAP of the model further trained on our photos vs. the public-data-only model
 - No API key stored on the Pi
 
