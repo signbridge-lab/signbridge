@@ -72,6 +72,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - Do not write code that commits raw dataset videos or large model files.
 - If another member's folder needs changes, do not change it directly; summarize what to agree on with that member.
 - Do not present schedule, scope, or technical decisions not in the guide as settled.
+- MCP least privilege: an MCP server gives you its full permissions, so keep them minimal. Connect DB MCP (DBHub) only to the local dev DB, read-only where possible, never to the AWS demo DB. Destructive Docker MCP actions (remove, recreate, prune, compose down) must need human approval. Never write tokens in MCP config files (.mcp.json, ~/.claude.json, ~/.codex/config.toml); use environment variables, and check a config file has no tokens before committing it.
 - Respond to the user in Korean (답변은 한국어로).
 
 ## Per-part details

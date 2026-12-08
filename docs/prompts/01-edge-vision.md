@@ -79,6 +79,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - Do not write code that commits raw dataset videos or large model files.
 - If another member's folder needs changes, do not change it directly; summarize what to agree on with that member.
 - Do not present schedule, scope, or technical decisions not in the guide as settled.
+- MCP least privilege: an MCP server gives you its full permissions, so keep them minimal. Connect DB MCP (DBHub) only to the local dev DB, read-only where possible, never to the AWS demo DB. Destructive Docker MCP actions (remove, recreate, prune, compose down) must need human approval. Never write tokens in MCP config files (.mcp.json, ~/.claude.json, ~/.codex/config.toml); use environment variables, and check a config file has no tokens before committing it.
 - Respond to the user in Korean (답변은 한국어로).
 
 ---
@@ -177,8 +178,8 @@ If Pi 3B is <1 frame/s after week-2 measurement, the Pi sends photos only when t
 
 ## Tool setup: MCP servers and skills (one-time, Codex)
 - If the user asks to set up tools, or a server below is missing from `codex mcp list`, install it with the commands here. Show each command and get the user's OK before running it. If a command fails, check that server's GitHub README; install commands change.
-- Token values never go into repo files. Keep them only in the user's local config or shell env (e.g. `export GITHUB_PAT=...` in ~/.zshrc). Use read-only, least-privilege tokens (GitHub fine-grained PAT for signbridge-lab/signbridge only). If a key is missing, stop and ask.
-- Use DB/Kafka/cloud MCP servers to inspect, not to create or delete topics, tables or cloud resources. Topic names follow the guide.
+- Never write token values in any MCP config file (.mcp.json, ~/.claude.json, ~/.codex/config.toml). Put them in shell env (e.g. `export GITHUB_PAT=...` in ~/.zshrc) and reference the variable (`$GITHUB_PAT`, `bearer_token_env_var`, `env_vars`). If a config file is ever committed, check it has no tokens first. Use read-only, least-privilege tokens (GitHub fine-grained PAT for signbridge-lab/signbridge only). If a key is missing, stop and ask.
+- Least privilege: use DB/Kafka/cloud MCP servers to inspect, not to create or delete topics, tables or cloud resources. Topic names follow the guide. DB MCP connects only to the local dev DB, never the AWS demo DB.
 - Full survey (Korean): 기술조사/mcp/MCP_서버_조사.md in the team's shared folder (ask Kim Hyoungjun).
 - Mode: run Codex with `--sandbox workspace-write --ask-for-approval on-request` (or the equivalent in config.toml). Do not use full-access / bypass modes.
 

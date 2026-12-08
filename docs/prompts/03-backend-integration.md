@@ -79,6 +79,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - Do not write code that commits raw dataset videos or large model files.
 - If another member's folder needs changes, do not change it directly; summarize what to agree on with that member.
 - Do not present schedule, scope, or technical decisions not in the guide as settled.
+- MCP least privilege: an MCP server gives you its full permissions, so keep them minimal. Connect DB MCP (DBHub) only to the local dev DB, read-only where possible, never to the AWS demo DB. Destructive Docker MCP actions (remove, recreate, prune, compose down) must need human approval. Never write tokens in MCP config files (.mcp.json, ~/.claude.json, ~/.codex/config.toml); use environment variables, and check a config file has no tokens before committing it.
 - Respond to the user in Korean (답변은 한국어로).
 
 ---
@@ -175,8 +176,8 @@ Until week 4, build the same flow with direct calls, no Kafka.
 
 ## Tool setup: MCP servers and skills (one-time, Codex)
 - If the user asks to set up tools, or a server below is missing from `codex mcp list`, install it with the commands here. Show each command and get the user's OK before running it. If a command fails, check that server's GitHub README; install commands change.
-- Token values never go into repo files. Keep them only in the user's local config or shell env (e.g. `export GITHUB_PAT=...` in ~/.zshrc). Use read-only, least-privilege tokens (GitHub fine-grained PAT for signbridge-lab/signbridge only). If a key is missing, stop and ask.
-- Use DB/Kafka/cloud MCP servers to inspect, not to create or delete topics, tables or cloud resources. Topic names follow the guide.
+- Never write token values in any MCP config file (.mcp.json, ~/.claude.json, ~/.codex/config.toml). Put them in shell env (e.g. `export GITHUB_PAT=...` in ~/.zshrc) and reference the variable (`$GITHUB_PAT`, `bearer_token_env_var`, `env_vars`). If a config file is ever committed, check it has no tokens first. Use read-only, least-privilege tokens (GitHub fine-grained PAT for signbridge-lab/signbridge only). If a key is missing, stop and ask.
+- Least privilege: use DB/Kafka/cloud MCP servers to inspect, not to create or delete topics, tables or cloud resources. Topic names follow the guide. DB MCP connects only to the local dev DB, never the AWS demo DB.
 - Full survey (Korean): 기술조사/mcp/MCP_서버_조사.md in the team's shared folder (ask Kim Hyoungjun).
 - Mode: run Codex with `--sandbox workspace-write --ask-for-approval on-request` (or the equivalent in config.toml). Do not use full-access / bypass modes.
 
@@ -184,9 +185,9 @@ Servers for Shin Kyeongho (backend/integration), in priority order:
 1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, Actions logs for CI. Needs GITHUB_PAT.
 2. Context7 — current docs for FastAPI, confluent-kafka, SQLAlchemy, redis-py, Docker Compose.
 3. Kafka: confluentinc/mcp-confluent — list topics, produce/consume test messages against the local broker. No Confluent Cloud key needed. Config file below (no secrets). Do not create or rename topics with it.
-4. Postgres: DBHub (bytebase/dbhub) — inspect the motion DB and query plans. Connect with a read-only DB user, and set `readonly = true` in a DBHub TOML config (dbhub.ai/config/read-only-mode). (Postgres MCP Pro is not installable as of 2026-12-08: a dependency was pulled from PyPI.)
+4. Postgres: DBHub (bytebase/dbhub) — inspect the motion DB and query plans. Local dev DB only (never the AWS demo DB); connect with a read-only DB user and set `readonly = true` in a DBHub TOML config (dbhub.ai/config/read-only-mode). (Postgres MCP Pro is not installable as of 2026-12-08: a dependency was pulled from PyPI.)
 5. Redis (official) — inspect motion:<trace_id> keys and TTLs.
-6. Docker MCP Toolkit/Gateway (official, needs Docker Desktop) — container status, and runs other MCP servers isolated in containers.
+6. Docker MCP Toolkit/Gateway (official, needs Docker Desktop) — container status, and runs other MCP servers isolated in containers. It can remove or recreate containers, so every Docker MCP tool call must ask for approval (`default_tools_approval_mode = "prompt"` below).
 7. AWS billing (awslabs) — watch spend against the $100 budget with a read-only IAM profile.
 8. Playwright (Microsoft, later) — check the WebSocket viewer page when a frontend exists.
 
@@ -209,11 +210,13 @@ url = "https://mcp.context7.com/mcp"
 
 [mcp_servers.kafka]
 command = "npx"
+default_tools_approval_mode = "writes"
 args = ["-y", "@confluentinc/mcp-confluent", "--config", "/Users/<you>/.config/signbridge-mcp/confluent.yaml"]   # Codex does not expand ~
 
 [mcp_servers.postgres]
 command = "npx"
 args = ["-y", "@bytebase/dbhub@latest", "--dsn", "postgresql://<readonly-user>@localhost:5432/signbridge"]
+default_tools_approval_mode = "writes"   # prompt for anything not read-only
 
 [mcp_servers.redis]
 command = "uvx"
@@ -222,6 +225,7 @@ args = ["--from", "redis-mcp-server@latest", "redis-mcp-server", "--url", "redis
 [mcp_servers.docker]
 command = "docker"
 args = ["mcp", "gateway", "run"]
+default_tools_approval_mode = "prompt"   # human approves every Docker action
 
 [mcp_servers.aws-billing]
 command = "uvx"
