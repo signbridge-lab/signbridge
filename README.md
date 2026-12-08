@@ -35,6 +35,7 @@ AI 도구를 쓸 때는 같은 맥락에서 시작하도록 [AI 프롬프트](do
 - [프로젝트 한눈에 보기](#프로젝트-한눈에-보기)
 - [전체 아키텍처](#전체-아키텍처)
 - [문장 하나가 처리되는 과정](#문장-하나가-처리되는-과정)
+- [웹 화면 디자인 (시안)](#웹-화면-디자인-시안)
 - [공통 규칙](#공통-규칙)
 - [인프라와 예산](#인프라와-예산)
 - [주차별 마일스톤](#주차별-마일스톤)
@@ -56,6 +57,11 @@ AI 도구를 쓸 때는 같은 맥락에서 시작하도록 [AI 프롬프트](do
 | 제외 | 프론트엔드(웹 뷰어). 추후 React + Three.js + three-vrm 웹으로 추가 예정 |
 
 ## 전체 아키텍처
+
+![signbridge 전체 아키텍처](docs/images/architecture.png)
+
+<details>
+<summary>같은 구조의 텍스트 버전(Mermaid)</summary>
 
 ```mermaid
 flowchart TB
@@ -84,6 +90,10 @@ flowchart TB
     AVA -. "자동 채점 (박은서)" .-> ML
 ```
 
+</details>
+
+> 그림 원본: [docs/design/architecture.html](docs/design/architecture.html). 고친 뒤 브라우저로 열어 캡처해 `docs/images/architecture.png`를 바꾼다.
+
 문장 하나는 입력 → `input.raw` → 서버 정규화 → `text.clean` → LLM 워커 → `sign.gloss` → 모션 워커 → `sign.motion` → 아바타 순서로 흐른다. 오프라인 영역은 실시간 경로가 쓸 모션 DB와 모델을 미리 만들고, 아바타 품질을 자동으로 채점한다.
 
 ## 문장 하나가 처리되는 과정
@@ -99,6 +109,25 @@ flowchart TB
 7. **평가**: 모든 단계가 `metrics`에 시각을 남겨 처리 시간을 재고, 아바타 키포인트는 수어 인식 모델로 자동 채점한다.
 
 카메라 입력은 1단계만 다르다. 이종연의 파이가 글자 영역 이미지를 보내고, LLM 워커가 이미지에서 글자를 읽는다.
+
+## 웹 화면 디자인 (시안)
+
+프론트엔드는 이번 범위에서 빠져 있지만, 나중에 만들 웹 뷰어의 모습을 미리 정해 둔 시안이다. 한 화면 웹앱이고 PC는 좌우 2단, 폰은 위아래로 쌓는다. 왼쪽은 입력(파일 올리기·링크·자막 텍스트·카메라 글자)과 인식된 문장·ASL 글로스, 오른쪽은 아바타 수어 영상과 처리 단계다. 실시간 소리·마이크 입력은 넣지 않는다.
+
+![재생 화면](docs/images/design/04-playing.png)
+
+| 처리 중 (재생 시작 전) | 원본과 나란히 보기 |
+| --- | --- |
+| ![처리 중](docs/images/design/03-processing.png) | ![원본과 나란히](docs/images/design/05-side-by-side.png) |
+| **대기** | **업로드 중** |
+| ![대기](docs/images/design/01-idle.png) | ![업로드 중](docs/images/design/02-uploading.png) |
+| **오류 (번역 실패)** | **모바일 (재생 · 처리 중 · 카메라 글자)** |
+| ![오류](docs/images/design/06-error.png) | ![모바일](docs/images/design/07-mobile.png) |
+
+- 아바타가 주인공이라 무대만 어둡게 하고 나머지는 밝게 둔다. 빨간 강조색은 지금 재생 중인 단어, 진행 중인 단계, 오류에만 쓴다.
+- 지연 스트리밍을 숨기지 않고 "입력보다 38초 늦게", "+34초 준비됨"처럼 보여 준다. 오류가 나도 앞부분 재생은 계속하고 어디서 멈출지 알려 준다.
+- 글꼴은 IBM Plex Sans KR, 글로스·시간·수치는 IBM Plex Mono. 아바타 그림은 자리만 잡은 임시 그림이다.
+- 원본: [docs/design/web-viewer.html](docs/design/web-viewer.html) (브라우저로 열면 모든 화면과 색·글자 기준이 나온다)
 
 ## 공통 규칙
 
