@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignBridge — 수어 그림책 앱 화면</title>
+<meta name="claude:search" content="SignBridge 수어 그림책 모바일 앱의 화면 디자인 보드입니다. 동화 서가, 책장을 넘기며 3D 아바타가 수어로 읽어 주는 화면(세로·가로), 라즈베리파이 카메라로 책을 찍어 나만의 책을 만드는 화면, 유튜브 동요 링크의 노래 소리에서 가사를 수어로 바꾸는 화면, 보기 설정 화면을 휴대폰 크기로 보여 줍니다. 종이색 바탕과 그림책 표지 같은 색면의 앱 목업입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE  농아동과 부모가 함께 쓰는 그림책 앱. 다정하고 또렷하게.
+IDEA   그림책: 표지는 색면과 도형 하나, 읽기 화면은 위 수어 무대 + 아래 책장.
+PICTURE 어두운 아바타 무대가 화면 위쪽 절반, 손과 얼굴이 가장 크게 보이게.
+COLOUR 종이 #F4F1EA, 먹 #17160F, 강조 #E0482A는 '지금'에만. 표지만 각자 색.
+TYPE   IBM Plex Sans KR(앱) · Plex Serif(책 본문) · Plex Mono(글로스).
+*/
+:root{
+  --paper:#F4F1EA; --paper-2:#EBE7DD; --card:#FBFAF6;
+  --ink:#17160F; --ink-2:#4F4C44; --ink-3:#7F7B71;
+  --line:#DCD6C9; --line-2:#C9C2B2;
+  --stage:#1C1B18; --stage-line:#3A372F; --stage-ink:#EDE9DF; --stage-ink-2:#A8A396;
+  --accent:#E0482A; --accent-soft:#F6D9CF; --ok:#2E6A4E;
+  --sans:"IBM Plex Sans KR",system-ui,sans-serif; --serif:"IBM Plex Serif","IBM Plex Sans KR",serif; --mono:"IBM Plex Mono","IBM Plex Sans KR",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#D9D4C8;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;padding:64px}
+.board-title{font-size:13px;color:var(--ink-2);margin-bottom:8px}
+.board-h{font-size:30px;font-weight:600;letter-spacing:-.01em;margin-bottom:12px}
+.board-p{font-size:15px;color:var(--ink-2);margin-bottom:48px;max-width:900px;line-height:1.65}
+.grp{margin-bottom:72px;padding:14px}
+.grp-h{font-size:18px;font-weight:600;margin-bottom:6px}
+.grp-p{font-size:14px;color:var(--ink-2);margin-bottom:24px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.label{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin:0 0 12px}
+.label b{color:var(--ink);font-weight:500}
+
+.ph{width:390px;height:844px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;border-radius:44px;box-shadow:0 0 0 10px #1a1916,0 30px 60px -20px rgba(40,30,10,.45);position:relative}
+.ph.land{width:844px;height:390px}
+.sb{height:50px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;font-size:15px;font-weight:600}
+.sb.dark{background:var(--stage);color:var(--stage-ink)}
+.hd{padding:10px 20px 0;display:flex;align-items:center;justify-content:space-between}
+.hd h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.ibtn{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;color:var(--ink)}
+.ibtn.bd{border:1px solid var(--line-2);background:var(--card)}
+.nav{height:56px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px}
+.nav .tt{flex:1;font-size:17px;font-weight:600;text-align:center}
+.nav .tt small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.body{flex:1;overflow:hidden;padding:0 20px;min-height:0}
+.tab{height:84px;flex:none;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);padding-bottom:22px;position:relative}
+.tab span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--ink-3);font-weight:500}
+.tab span.on{color:var(--ink)}
+.tab span.on svg{color:var(--accent)}
+.tab:after,.hi:after{content:"";position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink)}
+.hi{height:30px;flex:none;position:relative}
+.hi.dark{background:var(--stage)}.hi.dark:after{background:var(--stage-ink)}
+
+.btn{height:56px;border-radius:14px;background:var(--ink);color:var(--paper);font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line-2)}
+.btn.dis{background:var(--line);color:var(--ink-3)}
+.btn.sm{height:48px;font-size:15px;border-radius:12px;padding:0 16px}
+.chip{height:40px;padding:0 14px;border:1.5px solid var(--line-2);border-radius:20px;font-size:15px;display:inline-flex;align-items:center;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.hint{font-size:14px;color:var(--ink-3);line-height:1.55}
+.sec{font-size:19px;font-weight:600;margin:24px 0 12px;display:flex;justify-content:space-between;align-items:baseline}
+.sec span{font-size:14px;color:var(--ink-3);font-weight:400}
+
+.cover{position:relative;border-radius:4px 10px 10px 4px;overflow:hidden;aspect-ratio:3/4;box-shadow:inset 6px 0 0 rgba(0,0,0,.08),0 10px 18px -12px rgba(40,30,10,.45)}
+.cover svg{position:absolute;inset:0;width:100%;height:100%}
+.cover .ct{position:absolute;left:9%;right:9%;bottom:7%;font-family:var(--serif);font-size:12px;line-height:1.2;color:#fff;font-weight:500}
+.cover .bdg{position:absolute;right:6px;top:6px;font-size:11px;font-weight:600;background:rgba(255,255,255,.94);padding:3px 7px;border-radius:4px}
+.prog{height:4px;background:var(--paper-2);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink)}
+.card{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px}
+
+.stage{background:radial-gradient(60% 70% at 50% 55%,#2E2B25 0%,var(--stage) 72%);position:relative;overflow:hidden;color:var(--stage-ink);flex:none}
+.stage svg.av{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:92%}
+.cap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;font-family:var(--mono);font-size:15px;letter-spacing:.04em}
+.cap span{white-space:nowrap;padding:6px 10px;border-radius:6px;background:rgba(20,19,16,.75);color:var(--stage-ink-2)}
+.cap span.cur{background:var(--stage-ink);color:var(--stage)}
+.stage .tl{position:absolute;left:12px;top:8px;display:flex;gap:8px;align-items:center}
+.stage .tl .ibtn{color:var(--stage-ink);background:rgba(255,255,255,.08)}
+.stage .tr{position:absolute;right:12px;top:8px;display:flex;gap:8px}
+.stage .tr .ibtn{color:var(--stage-ink);background:rgba(255,255,255,.08)}
+.stage .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px}
+.stage .ctr p{font-size:15px;color:var(--stage-ink-2);line-height:1.55}
+.count{font-family:var(--mono);font-size:64px;letter-spacing:-.02em;line-height:1}
+.pbar{width:240px;height:4px;background:var(--stage-line);border-radius:2px;margin-top:6px}
+.pbar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+
+.page{background:var(--card);border-radius:14px;box-shadow:0 14px 30px -18px rgba(40,30,10,.5);overflow:hidden;display:flex;flex-direction:column}
+.page .ill{height:120px;position:relative;flex:none}
+.page .ill svg{position:absolute;inset:0;width:100%;height:100%}
+.page .tx{padding:16px 18px}
+.page .tx p{font-family:var(--serif);font-size:19px;line-height:1.6;color:var(--ink-3)}
+.page .tx p+p{margin-top:8px}
+.page .tx p.now{color:var(--ink)}
+.page .tx mark{background:linear-gradient(transparent 60%,var(--accent-soft) 60%);color:inherit}
+.dots{display:flex;gap:5px;align-items:center;justify-content:center}
+.dots i{width:7px;height:7px;border-radius:4px;background:var(--line-2)}
+.dots i.done{background:var(--ink)}
+.dots i.cur{width:22px;background:var(--accent)}
+.ctlrow{display:flex;gap:10px;align-items:center}
+.play{width:60px;height:60px;border-radius:30px;background:var(--ink);display:grid;place-items:center;flex:none;color:var(--paper)}
+.play.dis{background:var(--line);color:var(--ink-3)}
+.pg-btn{flex:1;height:56px;border-radius:14px;border:1.5px solid var(--line-2);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;gap:6px}
+
+.cam{background:#2A2A27;border-radius:18px;position:relative;overflow:hidden}
+.cam .pg{position:absolute;left:50%;top:50%;height:80%;aspect-ratio:3/4;transform:translate(-50%,-50%) rotate(-2.5deg);background:#F2EEE3;border-radius:3px;box-shadow:0 18px 30px -10px rgba(0,0,0,.6);padding:8%}
+.cam .pg .i{height:44%;background:#C9D8C2;border-radius:2px}
+.cam .pg .t{font-family:var(--serif);font-size:11px;line-height:1.5;color:#4a463e;margin-top:10px}
+.cam .pg .l{height:6px;background:#BDB6A6;border-radius:2px;margin-top:8px}
+.cam .frm{position:absolute;left:50%;top:50%;height:88%;aspect-ratio:3.3/4;transform:translate(-50%,-50%);border:3px solid var(--accent);border-radius:8px}
+.cam .lb{position:absolute;left:14px;top:12px;font-size:13px;color:#e4dfd3;display:flex;gap:7px;align-items:center;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:14px}
+.cam .lb i{width:8px;height:8px;border-radius:50%;background:#4FB37F}
+.shots{display:flex;gap:10px;align-items:flex-end}
+.shot{width:58px;height:76px;border-radius:4px;background:#F2EEE3;border:1px solid var(--line);padding:6px;position:relative;flex:none}
+.shot .i{height:40%;background:#C9D8C2}
+.shot .l{height:3px;background:#CFC8B8;margin-top:5px}
+.shot .n{position:absolute;left:0;right:0;bottom:-20px;text-align:center;font-size:12px;color:var(--ink-3)}
+.shot.warn{outline:3px solid var(--accent);outline-offset:2px}
+.shot.add{background:transparent;border:1.5px dashed var(--line-2);display:grid;place-items:center;font-size:22px;color:var(--ink-3)}
+
+.list .it{display:grid;grid-template-columns:44px 1fr;gap:6px;padding:14px 0;border-bottom:1px solid var(--line);position:relative}
+.list .it .n{font-size:13px;color:var(--ink-3);padding-top:3px;font-family:var(--mono)}
+.list .it .t{font-family:var(--serif);font-size:17px;line-height:1.5}
+.list .it .t.sans{font-family:var(--sans)}
+.list .it .s{font-size:13px;color:var(--ink-3);margin-top:4px}
+.list .it .s.err{color:var(--accent);font-weight:500}
+.list .it .g{font-family:var(--mono);font-size:13px;letter-spacing:.04em;color:var(--ink-2);margin-top:6px;display:flex;gap:12px;flex-wrap:wrap}
+.list .it .g span.cur{background:var(--ink);color:var(--paper);padding:1px 6px;border-radius:4px;margin:-1px -6px}
+.list .it.now{background:var(--card);margin:0 -20px;padding:14px 20px;grid-template-columns:44px 1fr}
+.list .it.now:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+.list .it.err{background:#FBEFE9;margin:0 -20px;padding:14px 20px}
+.list .it.wait .t{color:var(--ink-3)}
+.skel{height:10px;width:60%;background:var(--paper-2);border-radius:3px;margin-top:8px}
+.field{height:56px;border:1.5px solid var(--line-2);border-radius:14px;background:#fff;display:flex;align-items:center;padding:0 16px;font-size:16px;color:var(--ink-3);overflow:hidden;white-space:nowrap}
+.field.val{color:var(--ink);font-family:var(--mono);font-size:14px}
+.note{padding:12px 14px;background:var(--paper-2);border-radius:12px;font-size:14px;color:var(--ink-2);line-height:1.55}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:500;color:var(--ok)}
+.status i{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.set .it{display:flex;align-items:center;justify-content:space-between;min-height:64px;border-bottom:1px solid var(--line);gap:12px}
+.set .it b{font-size:17px;font-weight:500;display:block}
+.set .it small{font-size:13px;color:var(--ink-3);display:block;margin-top:2px}
+.tog{width:52px;height:32px;border-radius:16px;background:var(--line-2);position:relative;flex:none}
+.tog:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tog.on{background:var(--ok)}.tog.on:after{left:23px}
+.seg{display:flex;border:1.5px solid var(--line-2);border-radius:12px;overflow:hidden;flex:none}
+.seg span{padding:10px 9px;font-size:15px;color:var(--ink-2)}
+.seg span+span{border-left:1.5px solid var(--line-2)}
+.seg span.on{background:var(--ink);color:var(--paper)}
+
+.sheet{width:100%;max-width:1680px;background:var(--paper);padding:48px;display:grid;grid-template-columns:auto 1.1fr 1fr 1.1fr;gap:48px;border-radius:12px}
+.sheet h3{font-size:14px;font-weight:600;margin-bottom:16px}
+.appicon{width:120px;height:120px;border-radius:28px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 14px 30px -14px rgba(40,30,10,.5);position:relative}
+.appicon i{position:absolute;width:56px;height:56px;border:7px solid var(--ink);border-radius:12px}
+.appicon i:first-child{left:22px;top:22px}.appicon i:last-child{right:22px;bottom:22px;background:var(--accent);border-color:var(--accent)}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.sw div{font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+.sw div i{display:block;height:48px;border-radius:8px;margin-bottom:6px;border:1px solid rgba(0,0,0,.06)}
+.ty p{margin-bottom:14px}.ty small{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:2px}
+.notes li{font-size:14px;color:var(--ink-2);line-height:1.7;margin-left:16px}
+</style>
+</head>
+<body>
+<div class="board-title">SignBridge · 앱 화면 디자인 v0.3 · 2026-12-08</div>
+<div class="board-h">수어 그림책 앱 — 동화를 고르면 책장을 넘기며 아바타가 수어로 읽어 줘요</div>
+<div class="board-p">휴대폰 앱 기준이에요. 아래 탭은 동화 · 동요 · 나만의 책 세 개예요. ① 저작권이 끝난 동화를 미리 넣어 둔 서가에서 고르면 바로 수어로 읽어 줌 ② 서가에 없는 책은 라즈베리파이 카메라로 찍어 나만의 책으로 만듦 ③ 동요는 유튜브 링크(유튜브 앱에서 공유하기로 바로 보내기 가능)를 받아 영상 자막이 아니라 노래 소리에서 가사를 듣고 수어로 바꿈. 화면 크기 390 × 844.</div>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9BBA6"/><stop offset="1" stop-color="#A89780"/></linearGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E4A57"/><stop offset="1" stop-color="#2C343D"/></linearGradient>
+    <symbol id="avatar" viewBox="0 0 600 560">
+      <path d="M150 560 C150 430 190 372 300 362 C410 372 450 430 450 560 Z" fill="url(#cloth)"/>
+      <path d="M268 352 h64 v26 c-10 14 -54 14 -64 0z" fill="#B3A28A"/>
+      <ellipse cx="300" cy="262" rx="70" ry="86" fill="url(#skin)"/>
+      <path d="M228 246 C226 180 262 160 300 160 C346 160 376 186 372 246 C362 214 336 200 300 202 C262 202 238 216 228 246Z" fill="#2B2620"/>
+      <path d="M262 236 q14 -10 28 -2" stroke="#3a322a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M310 234 q14 -8 28 2" stroke="#3a322a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="277" cy="258" rx="6" ry="7" fill="#2a241e"/><ellipse cx="323" cy="258" rx="6" ry="7" fill="#2a241e"/>
+      <path d="M282 304 q18 16 36 0" stroke="#7a5a4a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M182 420 C150 400 140 360 168 330 L196 306" stroke="url(#cloth)" stroke-width="46" fill="none" stroke-linecap="round"/>
+      <g transform="translate(206 262) rotate(-12)">
+        <rect x="-20" y="10" width="44" height="50" rx="16" fill="url(#skin)"/>
+        <rect x="-18" y="-34" width="9" height="50" rx="4.5" fill="url(#skin)"/>
+        <rect x="-6" y="-46" width="9" height="60" rx="4.5" fill="url(#skin)"/>
+        <rect x="6" y="-42" width="9" height="56" rx="4.5" fill="url(#skin)"/>
+        <rect x="18" y="-30" width="8" height="46" rx="4" fill="url(#skin)"/>
+        <rect x="22" y="22" width="9" height="34" rx="4.5" transform="rotate(-48 26 38)" fill="url(#skin)"/>
+      </g>
+      <path d="M420 430 C452 420 470 400 462 378 L430 360" stroke="url(#cloth)" stroke-width="46" fill="none" stroke-linecap="round"/>
+      <g transform="translate(398 346) rotate(-8)">
+        <rect x="-30" y="-14" width="52" height="34" rx="14" fill="url(#skin)"/>
+        <rect x="-74" y="-12" width="52" height="9" rx="4.5" fill="url(#skin)"/>
+        <rect x="-80" y="-2" width="58" height="9" rx="4.5" fill="url(#skin)"/>
+        <rect x="-76" y="8" width="54" height="9" rx="4.5" fill="url(#skin)"/>
+        <rect x="-66" y="17" width="44" height="8" rx="4" fill="url(#skin)"/>
+        <rect x="-40" y="-26" width="30" height="10" rx="5" transform="rotate(20 -25 -21)" fill="url(#skin)"/>
+      </g>
+    </symbol>
+    <!-- cover art: 300x400 -->
+    <symbol id="art-tortoise" viewBox="0 0 300 400"><rect width="300" height="400" fill="#7E9C77"/><rect y="290" width="300" height="110" fill="#5F7D58"/><circle cx="235" cy="95" r="34" fill="#F1D27A"/><path d="M60 300 a58 46 0 0 1 116 0z" fill="#3E5A3A"/><circle cx="186" cy="288" r="13" fill="#3E5A3A"/><ellipse cx="236" cy="226" rx="30" ry="20" fill="#EFE8D8"/><ellipse cx="226" cy="190" rx="7" ry="26" fill="#EFE8D8" transform="rotate(-14 226 190)"/><ellipse cx="244" cy="188" rx="7" ry="26" fill="#EFE8D8" transform="rotate(8 244 188)"/></symbol>
+    <symbol id="art-star" viewBox="0 0 300 400"><rect width="300" height="400" fill="#22304A"/><circle cx="60" cy="300" r="2" fill="#E9E2CF"/><circle cx="240" cy="330" r="2.5" fill="#E9E2CF"/><circle cx="210" cy="250" r="1.6" fill="#E9E2CF"/><circle cx="90" cy="360" r="1.8" fill="#E9E2CF"/><path d="M150 168 l18 38 42 5 -31 28 8 41 -37 -21 -37 21 8 -41 -31 -28 42 -5z" fill="#F1D27A"/><path d="M0 370 q75 -40 150 -10 t150 -12 V400 H0z" fill="#17213A"/></symbol>
+    <symbol id="art-pigs" viewBox="0 0 300 400"><rect width="300" height="400" fill="#D98C7A"/><rect y="300" width="300" height="100" fill="#B96F5E"/><path d="M30 300 v-50 l30 -26 30 26 v50z" fill="#F1D27A"/><path d="M110 300 v-62 l40 -34 40 34 v62z" fill="#8C5A3C"/><path d="M200 300 v-78 l40 -30 40 30 v78z" fill="#EFE8D8"/><rect x="226" y="262" width="22" height="38" fill="#B96F5E"/></symbol>
+    <symbol id="art-duck" viewBox="0 0 300 400"><rect width="300" height="400" fill="#8FB3C9"/><rect y="270" width="300" height="130" fill="#6E98B2"/><path d="M110 270 q-10 -50 30 -60 q34 -6 30 -46 q-2 -24 -22 -24 q-16 0 -18 14 l-14 4 14 6 q6 30 -14 44 q-50 22 -30 62z" fill="#F6F3EA"/><ellipse cx="200" cy="300" rx="34" ry="8" fill="#5C869F"/></symbol>
+    <symbol id="art-red" viewBox="0 0 300 400"><rect width="300" height="400" fill="#E9E2CF"/><path d="M40 330 l40 -120 40 120z M190 330 l40 -140 40 140z M120 340 l30 -90 30 90z" fill="#5F7D58"/><path d="M150 330 l-34 0 18 -76 q16 -14 32 0 l18 76z" fill="#C8432B"/><circle cx="150" cy="262" r="12" fill="#C9BBA6"/><rect y="330" width="300" height="70" fill="#CFC5AC"/></symbol>
+    <symbol id="art-bean" viewBox="0 0 300 400"><rect width="300" height="400" fill="#A9C4B4"/><ellipse cx="200" cy="90" rx="70" ry="26" fill="#F6F3EA"/><ellipse cx="160" cy="104" rx="50" ry="20" fill="#F6F3EA"/><path d="M240 400 C210 320 270 280 236 210 C210 160 260 130 236 96" stroke="#3E5A3A" stroke-width="10" fill="none"/><ellipse cx="210" cy="300" rx="22" ry="10" fill="#5F7D58" transform="rotate(-30 210 300)"/><ellipse cx="268" cy="240" rx="22" ry="10" fill="#5F7D58" transform="rotate(25 268 240)"/><ellipse cx="212" cy="176" rx="18" ry="8" fill="#5F7D58" transform="rotate(-25 212 176)"/></symbol>
+    <symbol id="art-sunmoon" viewBox="0 0 300 400"><rect width="300" height="200" fill="#E6A84A"/><rect y="200" width="300" height="200" fill="#2B3A5C"/><circle cx="150" cy="200" r="54" fill="#F6E3A8"/><path d="M150 200 m-54 0 a54 54 0 0 0 108 0z" fill="#E9E2CF"/><path d="M150 20 V146" stroke="#8C5A3C" stroke-width="4" stroke-dasharray="8 5"/></symbol>
+    <symbol id="art-bears" viewBox="0 0 300 400"><rect width="300" height="400" fill="#D9A441"/><rect y="280" width="300" height="120" fill="#B98734"/><path d="M40 270 q40 34 80 0z" fill="#EFE8D8"/><path d="M130 270 q30 26 60 0z" fill="#EFE8D8"/><path d="M200 270 q22 20 44 0z" fill="#EFE8D8"/><rect x="36" y="266" width="88" height="6" rx="3" fill="#8C5A3C"/><rect x="126" y="266" width="68" height="6" rx="3" fill="#8C5A3C"/><rect x="196" y="266" width="52" height="6" rx="3" fill="#8C5A3C"/></symbol>
+    <symbol id="art-mine" viewBox="0 0 300 400"><rect width="300" height="400" fill="#F2EEE3"/><rect x="40" y="70" width="220" height="150" fill="#C9D8C2"/><circle cx="210" cy="110" r="18" fill="#F1D27A"/><path d="M40 220 l70 -70 50 46 30 -24 70 48z" fill="#7E9C77"/><rect x="40" y="250" width="200" height="8" fill="#CFC8B8"/><rect x="40" y="270" width="170" height="8" fill="#CFC8B8"/><rect x="40" y="290" width="190" height="8" fill="#CFC8B8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 16 16"><rect x="4" y="3" width="3" height="10" fill="currentColor"/><rect x="9" y="3" width="3" height="10" fill="currentColor"/></symbol>
+  <symbol id="t-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5-.7 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="t-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="t-cam" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 7l1.5-2.5h4L15.5 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="t-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="t-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="t-rot" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 14a9 9 0 0 0 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  </defs>
+</svg><div id="board"></div>
+<div class="grp"><div class="grp-h">디자인 기준</div><div class="grp-p">접근성 기준과 색·글자</div><div class="sheet" id="sheet"></div></div>
+<script>
+{
+const ic=(id,s=24)=>`<svg width="${s}" height="${s}"><use href="#${id}"/></svg>`;
+const B={tortoise:['The Tortoise and the Hare','토끼와 거북이',12],pigs:['The Three Little Pigs','아기 돼지 삼 형제',14],sunmoon:['The Sun and the Moon','해님 달님',16],duck:['The Ugly Duckling','미운 아기 오리',18],red:['Little Red Riding Hood','빨간 모자',14],bean:['Jack and the Beanstalk','잭과 콩나무',16],bears:['Goldilocks and the Three Bears','골디락스와 곰 세 마리',12]};
+const cover=(id,w,{t=true,bdg=''}={})=>`<div class="cover" style="${w?`width:${w}px;flex:none`:''}"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice"><use href="#art-${id}" width="300" height="400"/></svg>${t&&B[id]?`<div class="ct" style="${id==='red'?'color:#17160F;top:7%;bottom:auto':''}">${B[id][0]}</div>`:''}${bdg?`<div class="bdg">${bdg}</div>`:''}</div>`;
+const sb=(dark)=>`<div class="sb ${dark?'dark':''}"><span>9:41</span><span style="font-family:var(--mono);font-size:12px">●●● ▮</span></div>`;
+const tab=(on)=>`<div class="tab">${[['t-book','동화'],['t-note','동요'],['t-cam','나만의 책']].map(([i,n],k)=>`<span class="${k===on?'on':''}">${ic(i,26)}${n}</span>`).join('')}</div>`;
+const hi=(d)=>`<div class="hi ${d?'dark':''}"></div>`;
+const stage=(h,cap,cur,tl,tr,extra='')=>`<div class="stage" style="height:${h}px"><svg class="av" viewBox="0 0 600 560"><use href="#avatar"/></svg>${tl?`<div class="tl">${tl}</div>`:''}${tr?`<div class="tr">${tr}</div>`:''}${cap?`<div class="cap">${cap.map((w,i)=>`<span class="${i===cur?'cur':''}">${w}</span>`).join('')}</div>`:''}${extra}</div>`;
+const dark=(h,inner,tl='')=>`<div class="stage" style="height:${h}px">${tl?`<div class="tl">${tl}</div>`:''}<div class="ctr">${inner}</div></div>`;
+const back=`<div class="ibtn">${ic('t-back')}</div>`;
+const dots=(n,c)=>`<div class="dots">${Array.from({length:n},(_,i)=>`<i class="${i<c?'done':i===c?'cur':''}"></i>`).join('')}</div>`;
+const P=(id,name,html,land)=>`<div><p class="label"><b>${id}</b> — ${name}</p><div class="ph ${land?'land':''}">${html}</div></div>`;
+
+const G=[];
+/* ---------- 동화 ---------- */
+G.push({h:'동화',p:'서가의 동화는 미리 만들어 두어 누르면 바로 재생돼요. 아바타가 위, 책장이 아래. 폰을 눕히면 펼친 책과 아바타가 나란히 보여요.',s:[
+P('A1','서가',sb()+`<div class="hd"><h1>동화</h1><div class="ibtn bd">${ic('t-gear',22)}</div></div>
+ <div class="body">
+  <div class="card" style="display:flex;gap:14px;align-items:center;margin-top:16px">${cover('tortoise',62,{t:false})}<div style="flex:1"><div style="font-size:17px;font-weight:600">토끼와 거북이</div><div style="font-size:14px;color:var(--ink-3);margin:3px 0 10px">이어 보기 · 5 / 12쪽</div><div class="prog"><i style="width:40%"></i></div></div><div class="play" style="width:48px;height:48px">${ic('i-play',20)}</div></div>
+  <div style="display:flex;gap:8px;margin:18px 0 16px"><span class="chip on">전체</span><span class="chip">세계 명작</span><span class="chip">전래동화</span></div>
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:20px 16px">${['pigs','sunmoon','duck','red'].map(id=>`<div>${cover(id)}<div style="font-size:16px;font-weight:600;margin-top:10px">${B[id][1]}</div><div style="font-size:13px;color:var(--ink-3);margin-top:2px">${B[id][2]}쪽 · 바로 재생</div></div>`).join('')}</div>
+ </div>`+tab(0)),
+P('A2','동화 읽기 (세로)',sb(true)+stage(330,['RABBIT','LAUGH-AT','TURTLE','SLOW'],1,back,`<div class="ibtn">${ic('t-rot',22)}</div>`)+`
+ <div class="body" style="padding-top:16px;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:17px;font-weight:600">토끼와 거북이</div><div style="font-size:14px;color:var(--ink-3)">5 / 12쪽</div></div>
+  <div class="page"><div class="ill"><svg viewBox="0 160 300 140" preserveAspectRatio="xMidYMid slice"><use href="#art-tortoise" width="300" height="400"/></svg></div><div class="tx"><p class="now"><mark>The hare laughed at the slow tortoise.</mark></p><p>“Let’s have a race,” said the tortoise.</p></div></div>
+  ${dots(12,4)}
+  <div class="ctlrow"><div class="pg-btn">${ic('t-back',20)}이전 쪽</div><div class="play">${ic('i-pause',22)}</div><div class="pg-btn">다음 쪽<span style="transform:scaleX(-1);display:flex">${ic('t-back',20)}</span></div></div>
+ </div>`+hi()),
+P('A3','동화 읽기 (가로)',`<div style="display:flex;flex:1;min-height:0">
+  <div style="flex:1;display:flex;flex-direction:column;padding:18px 18px 12px 44px;gap:10px;min-width:0">
+   <div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;align-items:center;gap:4px">${back}<b style="font-size:16px">토끼와 거북이</b></div><span style="font-size:13px;color:var(--ink-3)">5 / 12쪽</span></div>
+   <div class="page" style="flex-direction:row;flex:1"><div class="ill" style="width:42%;height:auto"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice"><use href="#art-tortoise" width="300" height="400"/></svg></div><div class="tx" style="flex:1;padding:14px 16px"><p class="now" style="font-size:17px"><mark>The hare laughed at the slow tortoise.</mark></p><p style="font-size:17px">“Let’s have a race,” said the tortoise.</p></div></div>
+   ${dots(12,4)}
+  </div>
+  ${stage(390,['LAUGH-AT','TURTLE'],0,'','').replace('style="height:390px"','style="height:390px;width:400px"')}
+ </div>`,true),
+]});
+
+/* ---------- 나만의 책 ---------- */
+G.push({h:'나만의 책',p:'서가에 없는 책은 라즈베리파이 카메라에 한 쪽씩 펼쳐 보여 주면 앱에 찍힌 화면이 바로 보여요. 처음 만들 때만 기다리고, 다음부터는 바로 재생돼요.',s:[
+P('B1','나만의 책 목록',sb()+`<div class="hd"><h1>나만의 책</h1><div class="ibtn bd">${ic('t-gear',22)}</div></div>
+ <div class="body">
+  <div class="card" style="margin-top:16px;background:var(--stage);border-color:var(--stage);color:var(--stage-ink);padding:18px">
+   <div style="font-size:19px;font-weight:600">서가에 없는 책이 있나요?</div><div style="font-size:15px;color:var(--stage-ink-2);margin:6px 0 14px;line-height:1.55">카메라에 책을 한 쪽씩 펼쳐 보여 주면 글자를 읽어 수어 그림책으로 만들어 드려요.</div>
+   <div style="display:flex;align-items:center;justify-content:space-between"><span class="status" style="color:#7FD3A6"><i style="background:#7FD3A6"></i>카메라 연결됨</span><span class="btn sm" style="background:var(--stage-ink);color:var(--stage)">새 책 찍기</span></div></div>
+  <div class="sec">내가 만든 책<span>2권</span></div>
+  ${[['작은 새의 노래','4쪽 · 12월 8일'],['우리 동네 산책','6쪽 · 12월 6일']].map(([t,s])=>`<div style="display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)">${cover('mine',56,{t:false})}<div style="flex:1"><div style="font-size:17px;font-weight:600">${t}</div><div style="font-size:14px;color:var(--ink-3);margin-top:3px">${s} · 바로 재생</div></div><div class="ibtn bd">${ic('i-play',18)}</div></div>`).join('')}
+ </div>`+tab(2)),
+P('B2','카메라로 찍기',sb()+`<div class="nav">${back}<div class="tt">새 책 찍기<small>1단계 · 쪽마다 찍기</small></div><div style="width:48px"></div></div>
+ <div class="body" style="display:flex;flex-direction:column;gap:16px">
+  <div class="cam" style="height:430px"><div class="pg"><div class="i"></div><div class="t">The little bird flew over the green hill and sang a happy song.</div><div class="l" style="width:80%"></div></div><div class="frm"></div><div class="lb"><i></i>라즈베리파이 카메라</div></div>
+  <div class="note" style="text-align:center">책을 빨간 틀 안에 맞추면 <b>자동으로 찍혀요</b></div>
+  <div class="shots">${[1,2,3,4].map(n=>`<div class="shot"><div class="i"></div><div class="l"></div><div class="l" style="width:70%"></div><div class="n">${n}쪽</div></div>`).join('')}<div class="shot add">＋<div class="n">5쪽</div></div></div>
+ </div><div style="padding:30px 20px 0"><div class="btn">다 찍었어요 · 4쪽</div></div>`+hi()),
+P('B3','찍기 오류 — 흐린 쪽',sb()+`<div class="nav">${back}<div class="tt">새 책 찍기<small>2쪽을 다시 찍어 주세요</small></div><div style="width:48px"></div></div>
+ <div class="body" style="display:flex;flex-direction:column;gap:16px">
+  <div class="cam" style="height:430px;background:#1E1D1A"><div class="pg" style="filter:blur(2.4px);transform:translate(-50%,-50%) rotate(-8deg)"><div class="i"></div><div class="t">Every morning, the bird looked at the sky.</div><div class="l" style="width:80%"></div></div><div class="lb" style="color:#F7E3DC"><i style="background:var(--accent)"></i>2쪽 · 사진이 흐려요</div></div>
+  <div class="note" style="background:#FBEFE9;color:#7A2E1C"><b>빛이 비치거나 흔들렸어요.</b><br>책을 평평하게 펴고 카메라를 가만히 두면 돼요.</div>
+  <div class="shots">${[1,2,3,4].map(n=>`<div class="shot ${n===2?'warn':''}"><div class="i"></div><div class="l"></div><div class="l" style="width:70%"></div><div class="n" style="${n===2?'color:var(--accent);font-weight:600':''}">${n}쪽</div></div>`).join('')}</div>
+ </div><div style="padding:30px 20px 0;display:flex;gap:10px"><div class="btn ghost" style="flex:1">직접 입력</div><div class="btn" style="flex:1.4">2쪽 다시 찍기</div></div>`+hi()),
+P('B4','글자 확인과 책 이름',sb()+`<div class="nav">${back}<div class="tt">글자 확인<small>2단계 · 고칠 곳을 눌러요</small></div><div style="width:48px"></div></div>
+ <div class="body">
+  <div style="display:flex;gap:12px;align-items:center;margin:4px 0 6px">${cover('mine',52,{t:false})}<div class="field" style="flex:1;color:var(--ink);font-weight:500">작은 새의 노래</div></div>
+  <div class="list">
+   <div class="it"><div class="n">1쪽</div><div><div class="t">A little bird lived in a tall tree.</div></div></div>
+   <div class="it"><div class="n">2쪽</div><div><div class="t">Every morning, the bird looked at the sky.</div></div></div>
+   <div class="it err"><div class="n" style="color:var(--accent)">3쪽</div><div><div class="t">One day, the wind was very <span style="background:var(--accent-soft);padding:0 3px">strnog</span>.</div><div class="s err">철자가 이상한 단어가 있어요 · 눌러서 고치기</div></div></div>
+   <div class="it"><div class="n">4쪽</div><div><div class="t">The little bird flew over the green hill and sang a happy song.</div></div></div>
+  </div>
+ </div><div style="padding:16px 20px 0"><div class="btn">수어 그림책 만들기</div></div>`+hi()),
+P('B5','수어 만드는 중',sb(true)+dark(330,`<p>첫 쪽 시작까지</p><div class="count">00:32</div><p>앞쪽부터 차례로 만들고 있어요.<br>시작하면 끝까지 멈추지 않고 읽어요.</p><div class="pbar"><i style="width:30%"></i></div>`,back)+`
+ <div class="body" style="padding-top:16px;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:17px;font-weight:600">작은 새의 노래</div><div style="font-size:14px;color:var(--ink-3)">1 / 4쪽</div></div>
+  <div class="page"><div class="ill"><svg viewBox="0 60 300 170" preserveAspectRatio="xMidYMid slice"><use href="#art-mine" width="300" height="400"/></svg></div><div class="tx"><p class="now">A little bird lived in a tall tree.</p></div></div>
+  <div class="note">다 만들면 진동으로 알려 드려요. 앱을 닫아도 계속 만들어요.</div>
+ </div>`+hi()),
+]});
+
+/* ---------- 동요 ---------- */
+G.push({h:'동요',p:'유튜브 앱에서 공유하기 → SignBridge를 누르거나 링크를 붙여 넣어요. 영상 자막은 쓰지 않고 노래 소리에서 가사를 들어요.',s:[
+P('C1','동요 — 링크 넣기',sb()+`<div class="hd"><h1>동요</h1><div class="ibtn bd">${ic('t-gear',22)}</div></div>
+ <div class="body">
+  <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px"><div class="field">유튜브 동요 링크 붙여넣기</div><div class="btn dis">수어로 바꾸기</div></div>
+  <div class="note" style="margin-top:12px">유튜브 앱에서 <b>공유 → SignBridge</b>를 눌러도 바로 열려요. 노래 소리에서 가사를 들어서, 영상에 자막이 없어도 돼요.</div>
+  <div class="sec">최근 본 동요<span>3곡</span></div>
+  ${[['반짝반짝 작은 별','Twinkle, Twinkle, Little Star · 2:14','#22304A'],['노 젓기 노래','Row, Row, Row Your Boat · 1:48','#8FB3C9'],['맥도널드 할아버지','Old MacDonald Had a Farm · 2:40','#D9A441']].map(([k,t,c])=>`<div style="display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><div style="width:96px;aspect-ratio:16/9;border-radius:8px;background:${c};display:grid;place-items:center;color:#fff;flex:none">${ic('i-play',20)}</div><div style="min-width:0"><div style="font-size:17px;font-weight:600">${k}</div><div style="font-size:13px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</div></div></div>`).join('')}
+  <div style="margin-top:14px;font-size:14px;color:var(--ink-2)">링크가 안 열리면 <u style="text-decoration:none;border-bottom:1px solid">오디오·자막 파일 올리기</u></div>
+ </div>`+tab(1)),
+P('C2','가사 듣는 중',sb(true)+dark(330,`<p>재생 시작까지</p><div class="count">00:41</div><p>노래 소리에서 가사를 듣고<br>앞부분을 수어로 만들고 있어요.</p><div class="pbar"><i style="width:22%"></i></div>`,back)+`
+ <div class="body" style="padding-top:10px">
+  <div class="sec" style="margin-top:6px">들은 가사<span>계속 듣는 중</span></div>
+  <div class="list">
+   <div class="it"><div class="n">00:07</div><div><div class="t sans">Twinkle, twinkle, little star</div><div class="g"><span>STAR</span><span>TWINKLE</span><span>SMALL</span></div></div></div>
+   <div class="it"><div class="n">00:12</div><div><div class="t sans">How I wonder what you are</div><div class="g"><span>WONDER</span><span>YOU</span><span>WHAT</span></div></div></div>
+   <div class="it wait"><div class="n">00:17</div><div><div class="t sans">Up above the world so high</div><div class="skel"></div></div></div>
+  </div>
+ </div>`+hi()),
+P('C3','동요 재생',sb(true)+stage(330,['WONDER','YOU','WHAT'],1,back,'',`<div style="position:absolute;right:12px;top:12px;width:120px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;border:1.5px solid rgba(255,255,255,.25)"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%"><use href="#art-star" width="300" height="400"/></svg></div>`)+`
+ <div style="display:flex;align-items:center;gap:12px;padding:14px 20px 6px"><div class="play">${ic('i-pause',22)}</div><div style="flex:1"><div style="font-size:16px;font-weight:600">반짝반짝 작은 별</div><div style="height:4px;background:var(--paper-2);border-radius:2px;margin-top:10px;position:relative"><i style="position:absolute;left:0;width:38%;height:100%;background:var(--line-2);border-radius:2px"></i><i style="position:absolute;left:0;width:9%;height:100%;background:var(--ink);border-radius:2px"></i></div><div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--ink-3);margin-top:6px"><span>00:12</span><span>02:14</span></div></div></div>
+ <div class="body">
+  <div class="list">
+   <div class="it now"><div class="n">00:12</div><div><div class="t sans">How I wonder what you are</div><div class="g"><span>WONDER</span><span class="cur">YOU</span><span>WHAT</span></div></div></div>
+   <div class="it"><div class="n">00:17</div><div><div class="t sans">Up above the world so high</div><div class="g"><span>WORLD</span><span>ABOVE</span><span>HIGH</span></div></div></div>
+   <div class="it"><div class="n">00:22</div><div><div class="t sans">Like a diamond in the sky</div><div class="g"><span>SKY</span><span>fs-DIAMOND</span></div></div></div>
+  </div>
+ </div>`+hi()),
+P('D1','보기 설정',sb()+`<div class="nav">${back}<div class="tt">보기 설정</div><div style="width:48px"></div></div>
+ <div class="body set">
+  <div class="it"><div><b>수어 속도</b><small>천천히 보면 더 잘 보여요</small></div><div class="seg"><span>0.5×</span><span class="on">0.75×</span><span>1×</span></div></div>
+  <div class="it"><div><b>글자 크기</b><small>책 글자와 가사 크기</small></div><div class="seg"><span>가</span><span class="on" style="font-size:18px">가</span><span style="font-size:21px">가</span></div></div>
+  <div class="it"><div><b>글로스 보기</b><small>수어 단어를 영어 대문자로 보여 줘요</small></div><div class="tog on"></div></div>
+  <div class="it"><div><b>책장 자동 넘김</b><small>한 쪽을 다 읽으면 다음 쪽으로</small></div><div class="tog on"></div></div>
+  <div class="it"><div><b>진동 알림</b><small>책을 다 만들었을 때, 쪽이 넘어갈 때</small></div><div class="tog on"></div></div>
+  <div class="it"><div><b>아바타 크게 보기</b><small>책을 작게 하고 손과 얼굴을 크게</small></div><div class="tog"></div></div>
+  <div class="it"><div><b>또렷한 색</b><small>글자와 배경 대비를 더 높여요</small></div><div class="tog"></div></div>
+  <div class="it" style="border:0"><div><b>라즈베리파이 카메라</b><small>연결됨 · 거실</small></div><span class="status"><i></i>켜짐</span></div>
+ </div>`+hi()),
+]});
+
+document.getElementById('board').innerHTML=G.map(g=>`<div class="grp"><div class="grp-h">${g.h}</div><div class="grp-p">${g.p}</div><div class="row">${g.s.join('')}</div></div>`).join('');
+
+const C=[['Paper','#F4F1EA'],['Ink','#17160F'],['Stage','#1C1B18'],['Signal','#E0482A'],['Done','#2E6A4E'],['Sage','#7E9C77'],['Night','#22304A'],['Rose','#D98C7A'],['Sky','#8FB3C9'],['Mustard','#D9A441']];
+document.getElementById('sheet').innerHTML=`<div><h3>앱 아이콘</h3><div class="appicon"><i></i><i></i></div></div>
+<div><h3>색 · 위 5개 앱, 아래 5개 표지 전용</h3><div class="sw">${C.map(([n,h])=>`<div><i style="background:${h}"></i>${n}<br>${h}</div>`).join('')}</div></div>
+<div class="ty"><h3>글자</h3>
+ <p style="font-size:30px;font-weight:700;letter-spacing:-.02em">동화<small>Plex Sans KR 700 · 30 (화면 제목)</small></p>
+ <p style="font-family:var(--serif);font-size:19px">The hare laughed at the slow tortoise.<small>Plex Serif 400 · 19 (책 본문, 최소 17)</small></p>
+ <p style="font-family:var(--mono);font-size:15px;letter-spacing:.04em">RABBIT · LAUGH-AT<small>Plex Mono 400 · 13–15 (글로스)</small></p></div>
+<div><h3>접근성 기준 (농아동·부모)</h3><ul class="notes">
+ <li>소리에 기대지 않기: 모든 알림은 화면 표시 + 진동.</li>
+ <li>누르는 곳은 48px 이상, 주요 버튼은 56px.</li>
+ <li>본문 17px 이상, 글자 크기 3단계, 대비 강화 모드.</li>
+ <li>아바타 무대는 화면 위쪽 40% 이상, 손과 얼굴이 잘리지 않게.</li>
+ <li>수어 속도 조절(0.5×–1×), 지금 문장은 책 형광펜 + 글로스 칩으로 함께 표시.</li>
+ <li>강조색 빨강은 지금·진행 중·오류에만. 표지 그림은 평면 도형만(실제 삽화 금지).</li></ul></div>`;
+}
+</script>
+</body>
+</html>
