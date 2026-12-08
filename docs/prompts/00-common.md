@@ -20,7 +20,8 @@ If you cannot open repo files (e.g., a chat tool without repo access), ask the u
 Priority when documents disagree: docs/수어프로젝트_지침서.md > README.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
 
 ## Overview
-- Input: news/song audio, subtitle files (SRT/VTT), and text captured by a Raspberry Pi camera. An LLM translates it into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
+- Content: English children's storybooks (public-domain fairy tales) and songs (children's songs). Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
+- Input: storybook narration and song audio, subtitle files (SRT/VTT), and storybook-page text captured by a Raspberry Pi camera. An LLM translates it into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
 - 5 people, 8 weeks. Reference date 2026-12-07 = week 1. Frontend (web viewer) is out of scope (later: React + Three.js + three-vrm).
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after week-7 measurement).
@@ -74,6 +75,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - API keys and AWS credentials live only in .env (gitignored) and GitHub Secrets. Share only .env.example.
 - Never put API keys on the Raspberry Pi or in the repo.
 - Never commit raw dataset videos (size, license). Commit download scripts only.
+- Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
 - LLM + Whisper API total budget $100. Use caching and mock responses during development. Stop AWS/RunPod when unused.
 
 ## Rules for you (the AI)

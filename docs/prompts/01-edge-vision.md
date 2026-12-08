@@ -18,7 +18,8 @@ If you cannot open repo files (e.g., a chat tool without repo access), ask the u
 Priority when documents disagree: docs/수어프로젝트_지침서.md > README.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
 
 ## Overview
-- Input: news/song audio, subtitle files (SRT/VTT), and text captured by a Raspberry Pi camera. An LLM translates it into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
+- Content: English children's storybooks (public-domain fairy tales) and songs (children's songs). Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
+- Input: storybook narration and song audio, subtitle files (SRT/VTT), and storybook-page text captured by a Raspberry Pi camera. An LLM translates it into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
 - 5 people, 8 weeks. Reference date 2026-12-07 = week 1. Frontend (web viewer) is out of scope (later: React + Three.js + three-vrm).
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after week-7 measurement).
@@ -72,6 +73,7 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 - API keys and AWS credentials live only in .env (gitignored) and GitHub Secrets. Share only .env.example.
 - Never put API keys on the Raspberry Pi or in the repo.
 - Never commit raw dataset videos (size, license). Commit download scripts only.
+- Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
 - LLM + Whisper API total budget $100. Use caching and mock responses during development. Stop AWS/RunPod when unused.
 
 ## Rules for you (the AI)
@@ -93,10 +95,10 @@ You are now helping Lee Jongyeon. Fit all code, explanations and schedule sugges
 - Folders: edge/, ml/ (YOLO training)
 - Produces: input.raw (camera), metrics, dead.letter
 - Consumes: nothing (camera frames directly)
-- Required items (done by end of week 6): YOLO fine-tuning with mAP comparison vs. baseline; camera input as part of the core pipeline.
+- Required items (done by end of week 6): YOLO fine-tuning with mAP comparison vs. baseline; camera input (storybook pages) as part of the core pipeline.
 
 ## Role
-Build the input module that finds scenes with text using the Raspberry Pi camera, crops only the text region, and sends it to the server. Fine-tune YOLO for our environment. In weeks 3–5, support Hwang Yumin's data work for at most 4 hours/week.
+Build the input module that photographs storybook pages with the Raspberry Pi camera, crops only the text region, and sends it to the server. Fine-tune YOLO for our environment. In weeks 3–5, support Hwang Yumin's data work for at most 4 hours/week.
 
 ## Hardware
 - Raspberry Pi 3B (team-owned, 1 GB RAM): capture, YOLO inference, Kafka send. Target: ≥1 frame/s at 320 resolution; if not, see risk plan below.
@@ -112,17 +114,17 @@ Build the input module that finds scenes with text using the Raspberry Pi camera
 
 ## Pipeline
 Real-time on Pi: Picamera2 capture → OpenCV resize → YOLO detection (NCNN light model) → crop & publish to input.raw.
-Offline training: photograph signs/documents/screens → label 300–500 images → fine-tune on Colab/RunPod → convert to NCNN → deploy to Pi.
+Offline training: photograph storybook pages/printed text → label 300–500 images → fine-tune on Colab/RunPod → convert to NCNN → deploy to Pi.
 
 ## Weekly tasks
 - [ ] Week 1: install Pi OS, verify camera, propose camera input message format
 - [ ] Week 2: measure light YOLO FPS on Pi 3B, report PyTorch vs NCNN vs ONNX. If <1 frame/s, consider server-side detection
-- [ ] Week 3: shoot training photos (signs, documents, screens) and start labeling; help with WLASL download and video filtering (≤4 h/week)
+- [ ] Week 3: shoot training photos (storybook pages, printed text) and start labeling; help with WLASL download and video filtering (≤4 h/week)
 - [ ] Week 4: connect camera → server via direct call; start keypoint quality review (≤4 h/week)
 - [ ] Week 5: deploy fine-tuned YOLO to Pi, switch to Kafka producer, finish keypoint review
-- [ ] Week 6: real-environment tests (lighting, distance, angle), send only when text detected, write mAP comparison table
+- [ ] Week 6: real-environment tests (lighting, distance, angle, page curl), send only when text detected, write mAP comparison table
 - [ ] Week 7: stabilize, summarize evaluation results
-- [ ] Week 8: set up demo camera on site, rehearsal
+- [ ] Week 8: set up demo camera on site (book stand, lighting), rehearsal
 
 ## I/O
 - Input: Pi camera frames
@@ -143,7 +145,7 @@ Offline training: photograph signs/documents/screens → label 300–500 images 
 ## Implementation guide
 1. Pi setup: install Raspberry Pi OS 64-bit, `sudo apt install python3-picamera2`, check camera with `rpicam-hello`. Picamera2 is a system package, so create the venv with `python3 -m venv --system-site-packages`.
 2. Speed test: on Pi 3B, record FPS for the light YOLO model (n size) at input 320 and 640 and formats PyTorch/NCNN/ONNX in a table. Use it to choose demo resolution. Text is static, so ≥1 frame/s is enough.
-3. Data collection: photograph signs, documents and monitor screens varying lighting (bright/dark), distance (near/far) and angle. Single class `text`.
+3. Data collection: photograph storybook/picture-book pages (including pages mixing pictures and text) and printed text, varying lighting (bright/dark), distance (near/far), angle and page curl. Single class `text`. For copyrighted books, use photos for training only and do not publish them.
 4. Labeling: in Label Studio or Roboflow, box each text block, export YOLO format, split train/val 8:2.
 5. Fine-tuning: on Colab or RunPod, `yolo train data=text.yaml model=<light model>.pt imgsz=640`, compare mAP of two models on the same val set. Base YOLO has no text class, so the baseline is "model trained only on a public text-detection dataset" and the comparison is "that model further trained on our photos".
 6. Convert/deploy: on a laptop, `yolo export model=best.pt format=ncnn imgsz=320`, copy to Pi. Never train on the Pi.
@@ -153,7 +155,7 @@ Offline training: photograph signs/documents/screens → label 300–500 images 
 10. Data support (weeks 3–5, ≤4 h/week): if labeling/fine-tuning slips, cut support time and tell the PM. Filter WLASL videos with cut-off or blurry hands; visualize extracted keypoints and mark hand-detection failures.
 
 ## Completion criteria
-- Scenes with text deliver a cropped image to the server; no text → nothing sent
+- Text regions on storybook pages deliver a cropped image to the server; no text → nothing sent
 - A table compares mAP of the model further trained on our photos vs. the public-data-only model
 - No API key stored on the Pi
 
@@ -169,7 +171,7 @@ Offline training: photograph signs/documents/screens → label 300–500 images 
 - Hwang Yumin: agree on dataset filtering and keypoint review criteria
 
 ## Risk plan
-If Pi 3B is <1 frame/s after week-2 measurement, the Pi sends photos only when the scene changes and detection runs on the server. If edge inference must be demoed, buy a Pi 4 (~100,000 KRW). If labeling time is short, start with 300 images and supplement with a public text-detection dataset.
+If Pi 3B is <1 frame/s after week-2 measurement, the Pi sends photos only when the page changes and detection runs on the server. If edge inference must be demoed, buy a Pi 4 (~100,000 KRW). If labeling time is short, start with 300 images and supplement with a public text-detection dataset.
 
 ## Especially avoid in this part
 - Never put API keys in Raspberry Pi code or config. Only Kafka connection info goes on the Pi.
