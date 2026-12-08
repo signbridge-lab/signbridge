@@ -1,0 +1,41 @@
+# PR이 열리거나 병합·닫히면 디스코드 채널에 짧은 알림을 보낸다.
+# 웹훅 주소는 저장소 Secret DISCORD_WEBHOOK_URL에서만 읽는다 (코드에 절대 쓰지 않는다).
+name: Discord PR 알림
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    # 포크에서 온 PR은 Secret을 받을 수 없으므로 건너뛴다
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: 디스코드로 보내기
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ACTION: ${{ github.event.action }}
+          MERGED: ${{ github.event.pull_request.merged }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_WEBHOOK_URL Secret이 없어서 건너뜀"
+            exit 0
+          fi
+          case "$ACTION" in
+            opened)           STATUS="🔵 PR OPENED" ;;
+            reopened)         STATUS="🔵 PR REOPENED" ;;
+            ready_for_review) STATUS="🔵 PR READY FOR REVIEW" ;;
+            closed)
+              if [ "$MERGED" = "true" ]; then STATUS="🟢 PR MERGED"; else STATUS="🔴 PR CLOSED"; fi ;;
+            *) exit 0 ;;
+          esac
+          CONTENT=$(printf '%s\n#%s %s\n작성자: %s\n%s' "$STATUS" "$NUMBER" "$TITLE" "$AUTHOR" "$URL")
+          jq -n --arg c "$CONTENT" '{content: $c, allowed_mentions: {parse: []}}' \
+            | curl -fsS -H "Content-Type: application/json" -d @- "$WEBHOOK"
