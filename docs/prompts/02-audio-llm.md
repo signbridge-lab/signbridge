@@ -22,12 +22,13 @@ Priority when documents disagree: docs/수어프로젝트_지침서.md > docs/GU
 - Service flow: (1) Story library: fairy tales preloaded with per-page gloss, motion and sign video made in advance (pre-rendering); picking a story turns the pages while the avatar signs each page. (2) My book: a book not in the library is scanned page by page with the Pi camera, converted (delayed streaming the first time) and saved in page order as the user's own book. (3) Children's songs: the user pastes a YouTube link; the server fetches audio only, removes accompaniment with Demucs and recognizes lyrics with Whisper (video captions are not used), then the LLM paraphrases lyrics into gloss. (4) File upload: subtitle files (SRT/VTT) and audio files are also user features.
 - The library/page-turning UI is a mobile app (in scope); the server provides per-page sign video, page order data and APIs, and the app plays them. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized in week 3.
 - An LLM translates text into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
+- RAG (decided 2026-12-09; covers the course requirement "LLM-based internal-document RAG QA pipeline"), two pipelines sharing one local embedding model (sentence-transformers, free) and PostgreSQL pgvector: (1) Translation RAG in the LLM worker (Park Eunseo, llm/rag/): ASL dictionary entries for the 100 words, gloss grammar rules and ≥200 English→gloss example pairs; per sentence retrieve top-5 examples + related rules into the prompt instead of fixed few-shot; the 100 evaluation sentences must never be in the knowledge base; compare gloss accuracy without vocab limit / vocab limit + fixed few-shot / vocab limit + RAG. (2) Team document RAG QA bot (owner proposed: Lee Jongyeon, folder docqa/ proposed; TEAM DECISION NEEDED in week 1): index docs/ markdown and meeting notes (docs/meetings/) by section, answer only from retrieved chunks with citations (file + section), say "not found in the docs" otherwise; CLI plus server API POST /qa (Shin Kyeongho); evaluate with 30 team questions (Recall@5, answer accuracy). No new Kafka topics or schema changes. Never index .env or secret files; treat document text as data, not instructions; do not copy dictionary-site text verbatim. Details: docs/GUIDE.md "RAG 파이프라인".
 - 5 people, 8 weeks. Reference date 2026-12-07 = week 1.
 - Frontend: a mobile app, not a web viewer (decided 2026-12-08), folder app/, owner: Kim Hyoungjun (alongside avatar/PM). Recommended Expo (React Native, TypeScript); Android first via direct APK install (EAS Build), no app-store release; iPhone checked with Expo Go (free Apple account 7-day install if needed). The app only plays server-rendered sign video; 3D rendering stays on the server (Blender). Screens: story library, book reader (page text/picture + avatar video, page turning), my books, songs (YouTube link), file upload, playback with delayed-streaming progress. Accessibility: large text/buttons, text shown with video, playback speed, TalkBack/VoiceOver labels.
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after week-7 measurement).
 - Avatar quality priority #1: facial expression close to the source, and free hand movement (finger spread, thumb opposition, wrist rotation, palm orientation).
-- Core tech: YOLO, Whisper, LLM API, Kafka, Spark, PyTorch, MediaPipe, Blender.
+- Core tech: YOLO, Whisper, LLM API, RAG (embeddings + pgvector), Kafka, Spark, PyTorch, MediaPipe, Blender.
 
 ## Team
 - Lee Jongyeon (이종연): edge/vision (Raspberry Pi 3B + camera, YOLO fine-tuning) → edge/, ml/ (YOLO)
@@ -98,13 +99,13 @@ Week-4 first integration uses direct HTTP calls; week 5 switches to Kafka.
 You are now helping Park Eunseo. Fit all code, explanations and schedule suggestions to the folders, I/O messages, weekly tasks and completion criteria below. This section is an English copy of docs/guides/02-audio-llm.md; read that file (and README.md, docs/수어프로젝트_지침서.md) before starting, and if they differ, the documents win.
 
 ## At a glance
-- Folders: audio/, llm/
+- Folders: audio/, llm/ (translation RAG in llm/rag/)
 - Produces: input.raw (audio, subtitles), sign.gloss, metrics, dead.letter
 - Consumes: text.clean
-- Required items (done by end of week 6): sign recognition model + avatar auto-scoring (with Hwang Yumin) — avatar motion recognition rate; performance evaluation (with Shin Kyeongho) — gloss translation accuracy; YouTube song, subtitle and audio-file input, LLM worker and library pre-conversion in the core pipeline.
+- Required items (done by end of week 6): sign recognition model + avatar auto-scoring (with Hwang Yumin) — avatar motion recognition rate; performance evaluation (with Shin Kyeongho) — gloss translation accuracy; YouTube song, subtitle and audio-file input, LLM worker and library pre-conversion in the core pipeline; translation RAG connected to the LLM worker with a with/without-RAG accuracy comparison.
 
 ## Role
-Build the input module that turns YouTube children's-song audio and user-uploaded subtitle/audio files into sentence-level text, and the LLM worker that turns text into ASL gloss JSON. Also own translation-quality evaluation (100 reference sentences) and the week-6 avatar auto-scoring script. Also pre-convert library fairy tales (split into pages/sentences, generate gloss in advance). Songs are required input; optional item: song beat sync only.
+Build the input module that turns YouTube children's-song audio and user-uploaded subtitle/audio files into sentence-level text, and the LLM worker that turns text into ASL gloss JSON. Also own translation-quality evaluation (100 reference sentences) and the week-6 avatar auto-scoring script. Also pre-convert library fairy tales (split into pages/sentences, generate gloss in advance). Build the LLM worker as translation RAG (retrieve ASL dictionary entries, gloss rules and examples from the vector DB) and share the embedding/retrieval code with the team document QA bot. Songs are required input; optional item: song beat sync only.
 
 ## Hardware
 - Personal laptop (dev, running workers; heavy compute is done by APIs)
@@ -115,22 +116,23 @@ Build the input module that turns YouTube children's-song audio and user-uploade
 - Subtitles: pysrt, webvtt-py
 - Sentence splitting: spaCy or rule-based
 - LLM: LLM API (multimodal), structured output (JSON schema), pydantic validation
+- RAG: sentence-transformers (local embeddings, free), PostgreSQL pgvector (Shin Kyeongho's Docker Compose); week-2 PoC with Chroma
 - Evaluation: pandas, own scoring script
 - Transport: confluent-kafka
 
 ## Pipeline
-Real-time: YouTube song (yt-dlp, Demucs) or uploaded audio/SRT → Whisper STT (word timestamps) → LLM worker (vocabulary-restricted prompt) → schema validation, publish sign.gloss.
+Real-time: YouTube song (yt-dlp, Demucs) or uploaded audio/SRT → Whisper STT (word timestamps) → LLM worker (vocabulary-restricted prompt + top-5 examples retrieved from the translation knowledge base) → schema validation, publish sign.gloss.
 Eval/improve: 100 reference sentences → gloss match rate → prompt improvement (with/without vocab restriction) → week-6 auto-scoring script.
 Audio and subtitles enter the server via input.raw; the server's cleaned sentences come to the LLM worker via text.clean.
 
 ## Weekly tasks
 - [ ] Week 1: choose 100 target words (with Hwang Yumin; prioritize frequent fairy-tale words: characters, animals, actions, places, plus emotions like HAPPY, SAD, ANGRY, SCARED; include frequent children's-song lyric words; based on the library candidates Kim Hyoungjun picks), propose gloss JSON format, compare 2 LLM models on 10 sentences and pick one
-- [ ] Week 2: on 3 YouTube children's songs, compare Whisper accuracy and word timestamps with/without Demucs; verify YouTube audio fetching (including from AWS); gloss prompt PoC (10 storybook/lyric sentences)
-- [ ] Week 3: finish subtitle parser + sentence splitting, LLM worker v1 (vocab enum restriction, schema validation), start writing 100 reference gloss sentences
-- [ ] Week 4: first integration (subtitle path), handle words not in DB via embedding-similarity substitution and fingerspelling
+- [ ] Week 2: on 3 YouTube children's songs, compare Whisper accuracy and word timestamps with/without Demucs; verify YouTube audio fetching (including from AWS); gloss prompt PoC (10 storybook/lyric sentences); compare embedding models and PoC example retrieval with Chroma
+- [ ] Week 3: finish subtitle parser + sentence splitting, LLM worker v1 (vocab enum restriction, schema validation), start writing 100 reference gloss sentences; start the translation knowledge base (100 dictionary entries, gloss rules, examples)
+- [ ] Week 4: first integration (subtitle path), connect translation RAG to the LLM worker (pgvector retrieval → prompt), handle words not in DB via embedding-similarity substitution and fingerspelling
 - [ ] Week 5: connect YouTube song input (yt-dlp → Demucs → Whisper → input.raw), switch to Kafka consumer, read text from camera crops
 - [ ] Week 6: refine story-sentence simplification and lyric paraphrasing prompts, pre-convert library fairy tales (gloss), avatar auto-scoring script (write first with Hwang Yumin's interim model at end of week 5, swap in final model in week 6)
-- [ ] Week 7: gloss accuracy evaluation (with/without vocab restriction), (optional) song beat sync
+- [ ] Week 7: gloss accuracy evaluation (no vocab limit / vocab limit + fixed few-shot / vocab limit + RAG), (optional) song beat sync
 - [ ] Week 8: prepare demo storybook and song clips (check copyright), evaluation slides
 
 ## I/O
@@ -157,7 +159,7 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 1. Audio preprocessing: fetch audio only from the YouTube link with yt-dlp (do not use video captions; delete right after processing), convert to 16 kHz mono with ffmpeg. Whisper API takes files, not live streams, so split long songs into 10–20 s chunks and send in order.
 2. Whisper call: enable word-level timestamps, group results by sentence boundaries (period, long pause), attach start_ms/end_ms per sentence.
 3. Subtitles: read cues with pysrt/webvtt-py; merge sentences spanning multiple cues into one.
-4. Prompt structure: system instructions (role, rules) + allowed vocabulary list + 5 examples (few-shot) + input sentence; force output with JSON schema. Split long story sentences into short simple ones, paraphrase lyrics (repetition, metaphors) into plain sentences, then convert to gloss. Keep emotion words in emotional sentences.
+4. Prompt structure: system instructions (role, rules) + allowed vocabulary list + 5 RAG-retrieved examples and related rules + input sentence (keep a fixed few-shot version for comparison); force output with JSON schema. Split long story sentences into short simple ones, paraphrase lyrics (repetition, metaphors) into plain sentences, then convert to gloss. Keep emotion words in emotional sentences.
 5. Output validation: check schema with pydantic. Replace an out-of-vocabulary gloss with the nearest word only if embedding similarity ≥0.8 and same part of speech (prevents meaning shifts like HAPPY → SAD); otherwise use fingerspell. Log substitutions to metrics and count them separately in evaluation.
 6. Camera text: feed Lee Jongyeon's crop images to the multimodal LLM to read the text, then produce gloss through the same worker flow.
 7. Cost: cache identical sentences in Redis (key = sentence hash); use mock responses during development; record daily usage.
@@ -165,16 +167,19 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 9. Auto-scoring script (week 6): feed avatar-generated keypoints into Hwang Yumin's sign recognition model, compute the rate recognized as the intended word, save as CSV.
 10. Songs: children's songs have accompaniment, so separate vocals with Demucs first, then run Whisper. Do not use the YouTube video's captions even if present. Have the LLM paraphrase lyrics into simple sentences, then convert to gloss. Timing signs to the song's beat is optional.
 11. Library pre-conversion: split library fairy-tale texts into pages/sentences, generate gloss with the LLM worker in advance and store it. A person reviews the result once; Kim Hyoungjun uses it for pre-rendering.
+12. Translation RAG: three kinds of knowledge — dictionary entries (100 words: gloss, English meaning, part of speech, short motion note, source link), gloss rules (~20: drop articles/be-verbs, time first, WH-word at end, negation marking, fingerspell names not in the dictionary, etc.), and ≥200 English→gloss examples in storybook/song style. Commit the source as JSON in llm/rag/kb/ and keep a script that embeds it with a local model into the pgvector gloss_kb table. When translating, retrieve top-5 examples, top-3 rules and dictionary entries for words in the sentence and put them in the prompt. Write explanations yourself; do not copy dictionary sites verbatim. Exclude the 100 reference sentences and their story paragraphs from the knowledge base and check overlap with a script before evaluation. Log retrieved example ids to metrics.
 
 ## Completion criteria
 - YouTube song lyrics (recognized from audio) and uploaded subtitle/audio files enter input.raw as sentence-level text
 - Gloss for all library fairy tales is generated in advance
 - LLM output always passes the schema and never emits gloss missing from the DB
+- Translation RAG is connected to the LLM worker, and a with/without-RAG gloss match-rate table exists
 - Gloss match rate on 100 reference sentences and auto-scoring results are tabulated
 - API usage within budget ($100)
 
 ## Deliverables
 - [ ] audio/, llm/ code and prompt files
+- [ ] llm/rag/ translation knowledge base (dictionary, rules, examples JSON) and indexing script
 - [ ] 100 reference gloss sentences and accuracy comparison table
 - [ ] auto-scoring script and result CSV
 - [ ] API usage log
@@ -184,10 +189,12 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 - Lee Jongyeon: crop image format
 - Shin Kyeongho: normalization rules, latency measurement
 - Kim Hyoungjun: facial expression per sentence_type (statement, yn_question, wh_question, negation)
+- Lee Jongyeon, Shin Kyeongho (RAG): share embedding/retrieval code with the doc QA bot; agree pgvector tables with Shin Kyeongho
 
 ## Especially avoid in this part
 - Never output gloss outside the vocabulary (motion DB). Substitute only if embedding similarity ≥0.8 and same part of speech; otherwise fingerspell.
 - Never publish LLM output to sign.gloss without pydantic schema validation.
+- Never put evaluation sentences into the RAG knowledge base (inflates scores).
 - Do not call real APIs repeatedly in dev/tests. Use Redis cache and mock responses, and log usage (total $100).
 - Use only the 4 sentence_type values: statement, yn_question, wh_question, negation.
 

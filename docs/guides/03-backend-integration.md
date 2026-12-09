@@ -18,12 +18,13 @@
 - Kafka 이벤트 버스: 모든 모듈이 토픽으로 연결, 워커 재시작 후 메시지 재처리 시연
 - 성능 평가(박은서와): 단계별 처리 시간 표(렌더링 시간 별도), 재생 시작 지연
 - 핵심 파이프라인 중 서버·Kafka 연결
+- RAG 파이프라인 중 저장소와 API: pgvector 표(`gloss_kb`, `doc_chunks`), 문서 QA API `POST /qa`. 자세한 내용은 팀 지침의 [RAG 파이프라인](../GUIDE.md#rag-파이프라인)
 
 ---
 
 ## 1. 역할 요약
 
-모든 모듈을 하나로 잇는 서버와 Kafka 파이프라인을 만들고 운영하며, 동화 라이브러리·나만의 책 저장과 유튜브 링크 입력 API를 만든다. 매주 통합(develop → main), 코드 리뷰(김형준과 요일별 분담), AWS 배포, 처리 시간 측정, 예외 처리, 보안을 맡는다.
+모든 모듈을 하나로 잇는 서버와 Kafka 파이프라인을 만들고 운영하며, 동화 라이브러리·나만의 책 저장과 유튜브 링크 입력 API를 만든다. 매주 통합(develop → main), 코드 리뷰(김형준과 요일별 분담), AWS 배포, 처리 시간 측정, 예외 처리, 보안을 맡는다. RAG용 pgvector 표와 문서 QA API(`POST /qa`)도 서버에 둔다(팀 지침 [RAG 파이프라인](../GUIDE.md#rag-파이프라인)).
 
 ## 2. H/W
 
@@ -62,9 +63,9 @@ flowchart LR
 
 - [ ] **1주차**: GitHub 레포 세팅(폴더, 브랜치 보호, CODEOWNERS, PR·이슈 템플릿), JSON 스키마 초안(김형준과)
 - [ ] **2주차**: FastAPI 뼈대, Kafka·PostgreSQL·Redis를 Docker Compose로 로컬 구성, CI 워크플로
-- [ ] **3주차**: Kafka 토픽 6개(`dead.letter` 포함) 생성, 목업 데이터 API(파트별 테스트용), 문장 정규화 로직
+- [ ] **3주차**: Kafka 토픽 6개(`dead.letter` 포함) 생성, 목업 데이터 API(파트별 테스트용), 문장 정규화 로직, pgvector 확장과 RAG 표 2개(`gloss_kb`, `doc_chunks`)
 - [ ] **4주차**: 1차 통합 주도(자막 → LLM → 서버 → 아바타, 직접 호출), `v0.4` 태그
-- [ ] **5주차**: 직접 호출을 Kafka로 전환, 라이브러리·나만의 책 저장 API, WebSocket 게이트웨이(`sign.motion` → 아바타), AWS 최초 배포
+- [ ] **5주차**: 직접 호출을 Kafka로 전환, 라이브러리·나만의 책 저장 API, 문서 QA API(`POST /qa`), WebSocket 게이트웨이(`sign.motion` → 아바타), AWS 최초 배포
 - [ ] **6주차**: 워커 재시작 후 메시지 재처리 시연 준비, `metrics` 수집, Redis 캐싱
 - [ ] **7주차**: 단계별 처리 시간 표 작성, 안정화, `v1.0` 태그, (선택) 프롬프트 인젝션 방어
 - [ ] **8주차**: AWS 시연 환경 점검, 장애 대비 로컬 백업 환경
@@ -73,7 +74,7 @@ flowchart LR
 
 - **입력**: `input.raw` (카메라·음성·자막), `sign.motion`, `metrics`
 - **출력**: `text.clean` (정규화된 문장), WebSocket으로 아바타에 모션 전달
-- **API (예시)**: `GET /books` 라이브러리·나만의 책 목록, `GET /books/{id}/pages` 페이지별 수어 영상, `POST /songs` 유튜브 링크 입력, `POST /subtitles` 자막 업로드, `POST /audio` 오디오 파일 업로드, `GET /health`, `WS /ws/motion`
+- **API (예시)**: `GET /books` 라이브러리·나만의 책 목록, `GET /books/{id}/pages` 페이지별 수어 영상, `POST /songs` 유튜브 링크 입력, `POST /subtitles` 자막 업로드, `POST /audio` 오디오 파일 업로드, `POST /qa` 팀 문서 질문(답변 + 출처), `GET /health`, `WS /ws/motion`
 
 ## 7. 세부 구현 가이드
 
@@ -98,6 +99,7 @@ flowchart LR
     - **오류 기록**: 모든 오류를 `trace_id`와 함께 남겨 어느 문장에서 막혔는지 찾을 수 있게 한다.
 14. **라이브러리·나만의 책 저장**: PostgreSQL에 책·페이지·문장 결과(글로스, 모션 키, 영상 경로) 표를 두고, 라이브러리 책은 사전 렌더링 결과를, 나만의 책은 처음 변환한 결과를 페이지 순서대로 저장한다. 영상 파일은 서버 디스크나 S3에 두고 DB에는 경로만 넣는다. 같은 책을 다시 열면 파이프라인을 다시 돌리지 않는다.
 15. **유튜브 링크 입력**: 링크를 받아 박은서의 오디오 모듈에 넘긴다. 유튜브 주소 형식만 허용하고, 받은 오디오는 처리 후 지운다.
+16. **RAG 저장소와 문서 QA API**: `postgres`는 pgvector 포함 이미지를 쓰고 `CREATE EXTENSION vector`로 켠다. 번역 지식 베이스(`gloss_kb`)와 팀 문서 청크(`doc_chunks`) 표를 따로 두고, 벡터 차원은 고른 임베딩 모델에 맞춘다. `POST /qa`는 이종연의 문서 QA 모듈을 불러 답변과 출처 목록을 돌려준다. 시연 서버에서는 팀 내부용이므로 인증(간단한 토큰, `.env`)을 붙이고, 질문 길이 제한과 호출 횟수 제한을 둔다.
 
 ## 8. 완료 기준
 
@@ -121,6 +123,7 @@ flowchart LR
 - **김형준**: JSON 스키마와 WebSocket 형식, 리뷰가 쌓이면 분담
 - **박은서**: 정규화 규칙, 처리 시간 측정
 - **김형준(앱)**: 앱용 API·영상 주소 형식, 문장별 영상 준비 알림 방식(WebSocket 또는 폴링)
+- **박은서·이종연 (RAG)**: pgvector 표 구조, `POST /qa` 요청·응답 형식
 
 ---
 

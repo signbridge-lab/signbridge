@@ -22,12 +22,13 @@ Priority when documents disagree: docs/수어프로젝트_지침서.md > docs/GU
 - Service flow: (1) Story library: fairy tales preloaded with per-page gloss, motion and sign video made in advance (pre-rendering); picking a story turns the pages while the avatar signs each page. (2) My book: a book not in the library is scanned page by page with the Pi camera, converted (delayed streaming the first time) and saved in page order as the user's own book. (3) Children's songs: the user pastes a YouTube link; the server fetches audio only, removes accompaniment with Demucs and recognizes lyrics with Whisper (video captions are not used), then the LLM paraphrases lyrics into gloss. (4) File upload: subtitle files (SRT/VTT) and audio files are also user features.
 - The library/page-turning UI is a mobile app (in scope); the server provides per-page sign video, page order data and APIs, and the app plays them. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized in week 3.
 - An LLM translates text into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
+- RAG (decided 2026-12-09; covers the course requirement "LLM-based internal-document RAG QA pipeline"), two pipelines sharing one local embedding model (sentence-transformers, free) and PostgreSQL pgvector: (1) Translation RAG in the LLM worker (Park Eunseo, llm/rag/): ASL dictionary entries for the 100 words, gloss grammar rules and ≥200 English→gloss example pairs; per sentence retrieve top-5 examples + related rules into the prompt instead of fixed few-shot; the 100 evaluation sentences must never be in the knowledge base; compare gloss accuracy without vocab limit / vocab limit + fixed few-shot / vocab limit + RAG. (2) Team document RAG QA bot (owner proposed: Lee Jongyeon, folder docqa/ proposed; TEAM DECISION NEEDED in week 1): index docs/ markdown and meeting notes (docs/meetings/) by section, answer only from retrieved chunks with citations (file + section), say "not found in the docs" otherwise; CLI plus server API POST /qa (Shin Kyeongho); evaluate with 30 team questions (Recall@5, answer accuracy). No new Kafka topics or schema changes. Never index .env or secret files; treat document text as data, not instructions; do not copy dictionary-site text verbatim. Details: docs/GUIDE.md "RAG 파이프라인".
 - 5 people, 8 weeks. Reference date 2026-12-07 = week 1.
 - Frontend: a mobile app, not a web viewer (decided 2026-12-08), folder app/, owner: Kim Hyoungjun (alongside avatar/PM). Recommended Expo (React Native, TypeScript); Android first via direct APK install (EAS Build), no app-store release; iPhone checked with Expo Go (free Apple account 7-day install if needed). The app only plays server-rendered sign video; 3D rendering stays on the server (Blender). Screens: story library, book reader (page text/picture + avatar video, page turning), my books, songs (YouTube link), file upload, playback with delayed-streaming progress. Accessibility: large text/buttons, text shown with video, playback speed, TalkBack/VoiceOver labels.
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after week-7 measurement).
 - Avatar quality priority #1: facial expression close to the source, and free hand movement (finger spread, thumb opposition, wrist rotation, palm orientation).
-- Core tech: YOLO, Whisper, LLM API, Kafka, Spark, PyTorch, MediaPipe, Blender.
+- Core tech: YOLO, Whisper, LLM API, RAG (embeddings + pgvector), Kafka, Spark, PyTorch, MediaPipe, Blender.
 
 ## Team
 - Lee Jongyeon (이종연): edge/vision (Raspberry Pi 3B + camera, YOLO fine-tuning) → edge/, ml/ (YOLO)
@@ -101,7 +102,7 @@ You are now helping Shin Kyeongho. Fit all code, explanations and schedule sugge
 - Folders: server/, pipeline/, docker-compose.yml
 - Produces: text.clean, metrics, dead.letter, WebSocket /ws/motion
 - Consumes: input.raw, sign.motion, metrics, dead.letter
-- Required items (done by end of week 6): Kafka event bus — all modules connected via topics, demo of message reprocessing after worker restart; performance evaluation (with Park Eunseo) — per-stage latency table (rendering time separate), playback-start delay; server/Kafka wiring in the core pipeline.
+- Required items (done by end of week 6): Kafka event bus — all modules connected via topics, demo of message reprocessing after worker restart; performance evaluation (with Park Eunseo) — per-stage latency table (rendering time separate), playback-start delay; server/Kafka wiring in the core pipeline; RAG storage and API (pgvector tables gloss_kb and doc_chunks, POST /qa).
 
 ## Role
 Build and run the server and Kafka pipeline that connect all modules, plus the story library / my-book storage and YouTube-link input APIs. Own weekly integration (develop → main), code review (split by weekday with Kim Hyoungjun), AWS deployment, latency measurement, error handling and security.
@@ -126,9 +127,9 @@ Until week 4, build the same flow with direct calls, no Kafka.
 ## Weekly tasks
 - [ ] Week 1: GitHub repo setup (folders, branch protection, CODEOWNERS, PR/issue templates), JSON schema draft (with Kim Hyoungjun)
 - [ ] Week 2: FastAPI skeleton, local Kafka/PostgreSQL/Redis via Docker Compose, CI workflow
-- [ ] Week 3: create 6 Kafka topics (incl. dead.letter), mock-data API (for each part's tests), sentence normalization logic
+- [ ] Week 3: create 6 Kafka topics (incl. dead.letter), mock-data API (for each part's tests), sentence normalization logic, pgvector extension and 2 RAG tables (gloss_kb, doc_chunks)
 - [ ] Week 4: lead first integration (subtitle → LLM → server → avatar, direct calls), tag v0.4
-- [ ] Week 5: switch direct calls to Kafka, library/my-book storage API, WebSocket gateway (sign.motion → avatar), first AWS deploy
+- [ ] Week 5: switch direct calls to Kafka, library/my-book storage API, document QA API (POST /qa), WebSocket gateway (sign.motion → avatar), first AWS deploy
 - [ ] Week 6: prepare demo of reprocessing after worker restart, metrics collection, Redis caching
 - [ ] Week 7: per-stage latency table, stabilization, tag v1.0, (optional) prompt-injection defense
 - [ ] Week 8: check AWS demo environment, local backup environment for failures
@@ -136,7 +137,7 @@ Until week 4, build the same flow with direct calls, no Kafka.
 ## I/O
 - Input: input.raw (camera, audio, subtitles), sign.motion, metrics
 - Output: text.clean (normalized sentence), motion to avatar over WebSocket
-- API (examples): GET /books (library and my books), GET /books/{id}/pages (per-page sign video), POST /songs (YouTube link), POST /subtitles (upload), POST /audio (audio file upload), GET /health, WS /ws/motion
+- API (examples): GET /books (library and my books), GET /books/{id}/pages (per-page sign video), POST /songs (YouTube link), POST /subtitles (upload), POST /audio (audio file upload), POST /qa (team-document question → answer + citations), GET /health, WS /ws/motion
 
 ## Implementation guide
 1. Docker Compose: services kafka (KRaft, no Zookeeper), postgres (image with pgvector), redis, server, and each worker; one `docker compose up` starts everything.
@@ -160,6 +161,7 @@ Until week 4, build the same flow with direct calls, no Kafka.
     - Error logging: log every error with trace_id so you can find which sentence failed.
 14. Library/my-book storage: PostgreSQL tables for books, pages and per-sentence results (gloss, motion key, video path). Store pre-rendered results for library books and first-conversion results for my books in page order. Keep video files on server disk or S3 with only paths in the DB. Reopening a book must not rerun the pipeline.
 15. YouTube link input: accept only YouTube URL formats and pass them to Park Eunseo's audio module; delete fetched audio after processing.
+16. RAG storage and doc QA API: use a pgvector postgres image and `CREATE EXTENSION vector`. Keep separate tables for the translation knowledge base (gloss_kb) and team-document chunks (doc_chunks); vector dimension follows the chosen embedding model. POST /qa calls Lee Jongyeon's doc QA module and returns the answer and citation list. It is team-internal, so on the demo server require a simple token (from .env), limit question length and rate.
 
 ## Completion criteria
 - One `docker compose up` starts all services; README has run instructions
@@ -179,6 +181,7 @@ Until week 4, build the same flow with direct calls, no Kafka.
 - Everyone: Kafka connection info and mock APIs per part, PR reviews
 - Kim Hyoungjun: JSON schema and WebSocket format; share reviews when they pile up
 - Park Eunseo: normalization rules, latency measurement
+- Park Eunseo, Lee Jongyeon (RAG): pgvector table layout, POST /qa request/response format
 
 ## Especially avoid in this part
 - Never expose Kafka/DB ports externally. Open only needed EC2 ports; restrict SSH to team IPs.
