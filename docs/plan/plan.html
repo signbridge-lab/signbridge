@@ -289,8 +289,8 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
   <div class="kicker">04 · System</div>
   <h2>시스템 구성</h2>
   <p class="lead">입력 모듈 → Kafka 이벤트 버스 → LLM 워커 → 모션 워커 → 3D 아바타. 모든 메시지는 문장마다 같은 <span class="mono">trace_id</span>를 끝까지 들고 간다.</p>
-  <img class="shot" src="../images/architecture.png" style="width:92%;margin:0 auto">
-  <div class="cap">전체 아키텍처. 실선은 실시간 경로, 점선은 오프라인(미리 만들어 둠), 빨간 선은 최종 출력.</div>
+  <img class="shot" src="../images/architecture.png" style="width:78%;margin:0 auto">
+  <div class="cap">전체 아키텍처. 실선은 실시간 경로, 점선은 오프라인(미리 만들어 둠), 빨간 선은 최종 출력. 맨 위 줄은 RAG(번역 지식 베이스 · 문서 QA 봇).</div>
 
   <h3>구성 요소와 기술</h3>
   <table>
@@ -323,7 +323,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
 
   <div class="grid2" style="margin-top:4mm">
     <div class="card"><div class="no">① 번역 RAG · 본 서비스</div><h4>비슷한 예문을 찾아 보고 번역</h4><p>어휘 100개의 ASL 사전 항목, 글로스 문법 규칙(관사 생략, 시간 먼저, 의문사 문장 끝 등), 영어 → 글로스 예문 200쌍 이상을 넣는다. 문장마다 비슷한 예문 5개와 관련 규칙을 찾아 고정 예시 대신 프롬프트에 넣는다. 담당: 박은서</p></div>
-    <div class="card"><div class="no">② 팀 문서 QA 봇 · 팀 도구</div><h4>지침서·회의록에 출처와 함께 답</h4><p>지침서, 팀 지침, 회의록, 수어 문법 정리를 절 단위로 나눠 넣는다. 질문하면 관련 조각 5개를 찾아 그 안에서만 답하고 출처(파일·절)를 붙이며, 근거가 없으면 '찾지 못함'이라고 답한다. CLI와 <span class="mono">POST /qa</span>. 담당: 이종연(제안)</p></div>
+    <div class="card"><div class="no">② 팀 문서 QA 봇 · 팀 도구</div><h4>지침서·회의록에 출처와 함께 답</h4><p>지침서, 팀 지침, 회의록, 수어 문법 정리를 절 단위로 나눠 넣는다. 질문하면 관련 조각 5개를 찾아 그 안에서만 답하고 출처(파일·절)를 붙이며, 근거가 없으면 '찾지 못함'이라고 답한다. CLI와 <span class="mono">POST /qa</span>. 담당: 이종연</p></div>
   </div>
 
   <h3>평가</h3>
@@ -385,7 +385,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
 
   <div class="grid2" style="gap:4mm">
     <div class="card" style="grid-column:1 / span 2;border-color:var(--ink)"><div class="no">PM · TECH LEAD</div><h4>김형준 — 3D 아바타 · PM · 기술 리드 · 모바일 앱</h4><p>Blender/VRM 리타기팅과 렌더링, 표정·손 품질, 라이브러리 사전 렌더링. JSON 스키마(<span class="mono">shared/schemas</span>) 관리, 일정·예산·평가 관리, 사용자 평가 섭외. Expo 모바일 앱 개발(겸임).</p></div>
-    <div class="card"><div class="no">EDGE · VISION</div><h4>이종연 — 엣지 · 비전</h4><p>Raspberry Pi 3B + 카메라로 책 페이지 스캔, YOLO 글자 영역 검출 파인튜닝. '나만의 책' 입력 모듈, 팀 문서 RAG QA 봇(제안). 3~5주차 모션 데이터 작업 지원.</p></div>
+    <div class="card"><div class="no">EDGE · VISION</div><h4>이종연 — 엣지 · 비전</h4><p>Raspberry Pi 3B + 카메라로 책 페이지 스캔, YOLO 글자 영역 검출 파인튜닝. '나만의 책' 입력 모듈, 팀 문서 RAG QA 봇. 3~5주차 모션 데이터 작업 지원.</p></div>
     <div class="card"><div class="no">AUDIO · LLM</div><h4>박은서 — 오디오 · LLM</h4><p>유튜브 동요·파일 입력(Whisper, Demucs, 자막 파서), 번역 RAG를 쓰는 LLM 글로스 워커와 라이브러리 사전 변환, 평가 데이터 100문장, 자동 채점.</p></div>
     <div class="card"><div class="no">BACKEND · INTEGRATION</div><h4>신경호 — 백엔드 · 통합</h4><p>FastAPI 서버, 라이브러리·나만의 책 저장 API, Kafka 파이프라인, PostgreSQL(pgvector)·Redis, 문서 QA API, Docker·AWS 배포, CI, 처리 시간 측정.</p></div>
     <div class="card"><div class="no">MOTION · ML</div><h4>황유민 — 모션 데이터 · ML</h4><p>MediaPipe 키포인트 추출, Spark 배치 전처리, 모션 DB와 모션 워커, PyTorch 수어 단어 인식 모델.</p></div>
@@ -476,7 +476,6 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
     <tr><td>책·페이지 단위 메시지 스키마</td><td>3주차 · 김형준</td><td><span class="mono">source</span>에 <span class="mono">library</span> 추가, payload에 <span class="mono">book_id</span>·<span class="mono">page_no</span> (제안)</td></tr>
     <tr><td>3D / 2D 아바타</td><td>2주차 PoC 후</td><td>3D(VRM) 우선, 실패 시 2D 스켈레톤</td></tr>
     <tr><td>앱의 영상 준비 알림 방식</td><td>3주차 · 김형준·신경호</td><td>WebSocket 또는 폴링</td></tr>
-    <tr><td>문서 QA 봇 담당·<span class="mono">docqa/</span> 폴더</td><td>1주차 · 전체</td><td>이종연(제안), 공통 코드는 <span class="mono">llm/rag/</span></td></tr>
     <tr><td>재생 시작 지연 목표 단축</td><td>7주차 측정 후</td><td>현재 60초</td></tr>
   </table>
 

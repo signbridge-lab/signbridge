@@ -6,7 +6,7 @@
 --sans:"IBM Plex Sans KR",sans-serif;--mono:"IBM Plex Mono","IBM Plex Sans KR",monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--paper)}
-#c{position:relative;width:1600px;height:940px;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+#c{position:relative;width:1600px;height:1090px;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
 .hd{position:absolute;left:48px;top:44px}
 .hd h1{font-size:26px;font-weight:600;letter-spacing:-.01em}
 .hd p{font-size:14px;color:var(--ink-2);margin-top:6px}
@@ -33,18 +33,38 @@ body{background:var(--paper)}
 .legend i{display:inline-block;width:28px;height:0;border-top:1.5px solid var(--ink);vertical-align:middle;margin-right:8px}
 .legend i.d{border-top-style:dashed}.legend i.a{border-top:2px solid var(--accent)}
 .legend .sp{flex:1}
+.shift{position:absolute;left:0;top:150px;width:1600px;height:940px}
+.tool{position:absolute;left:840px;top:132px;width:740px;height:166px;border:1.5px dashed var(--line-2);border-radius:10px}
 svg{position:absolute;inset:0;overflow:visible}
 .lbl{font-family:var(--mono);font-size:11px;fill:var(--ink-2)}
 </style></head><body><div id="c">
-<div class="hd"><h1>전체 아키텍처</h1><p>문장 하나가 입력에서 아바타까지 가는 길. 모든 메시지는 같은 trace_id를 끝까지 들고 간다.</p></div>
+<div class="hd"><h1>전체 아키텍처</h1><p>문장 하나가 입력에서 아바타까지 가는 길. 모든 메시지는 같은 trace_id를 끝까지 들고 간다. 번역은 비슷한 예문을 찾아 참고하는 RAG로 한다.</p></div>
 <div class="brand"><div class="mark"><i></i><i></i></div>signbridge</div>
 
+<div class="sec" style="left:48px;top:142px">RAG · 검색 증강 생성</div>
+<div class="box" style="left:48px;top:166px;width:380px;height:118px"><div class="who">박은서 · 신경호 (공통)</div><h3>임베딩 · 벡터 DB</h3><p>로컬 sentence-transformers (무료)<br>PostgreSQL pgvector · 상위 5개 검색</p></div>
+<div class="box" style="left:470px;top:166px;width:300px;height:118px"><div class="who">박은서</div><h3>번역 지식 베이스</h3><p>ASL 사전 · 글로스 규칙 · 예문 200쌍+<br><code>gloss_kb</code> (평가 문장 제외)</p></div>
+<div class="tool"></div>
+<div class="sec" style="left:860px;top:142px">팀 도구 · 문서 RAG QA</div>
+<div class="box" style="left:860px;top:166px;width:300px;height:118px"><div class="who">docs/ · docs/meetings/</div><h3>팀 문서</h3><p>지침서 · 팀 지침 · 회의록 · 수어 문법<br>절 단위 청크 → <code>doc_chunks</code></p></div>
+<div class="box" style="left:1240px;top:166px;width:320px;height:118px"><div class="who">이종연 · API 신경호</div><h3>문서 QA 봇</h3><p>질문 → 검색 → LLM 답변 + 출처<br>CLI · <code>POST /qa</code> · 근거 없으면 "찾지 못함"</p></div>
+<svg width="1600" height="320" style="height:320px">
+ <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9z" fill="#17160F"/></marker></defs>
+ <g fill="none" stroke="#17160F" stroke-width="1.5" stroke-dasharray="5 4">
+  <path d="M428 225 H468" marker-end="url(#ar2)"/>
+  <path d="M1160 225 H1238" marker-end="url(#ar2)"/>
+  <path d="M620 284 V318" marker-end="url(#ar2)"/>
+ </g>
+ <text class="lbl" x="630" y="306">유사 예문 5개 · 규칙</text>
+</svg>
+
+<div class="shift">
 <div class="sec" style="left:48px;top:172px">입력</div>
 <div class="box" style="left:48px;top:196px;width:280px;height:118px"><div class="who">이종연</div><h3>카메라 글자</h3><p>Raspberry Pi 3B + 카메라 모듈<br>YOLO로 글자 영역 검출</p></div>
 <div class="box" style="left:48px;top:332px;width:280px;height:118px"><div class="who">박은서</div><h3>음성</h3><p>Whisper · Demucs<br>문장 + 단어 타임스탬프</p></div>
 <div class="box" style="left:48px;top:468px;width:280px;height:118px"><div class="who">박은서</div><h3>자막</h3><p>SRT / VTT 파서</p></div>
 
-<div class="box" style="left:470px;top:170px;width:300px;height:120px"><div class="who">박은서</div><h3>LLM 워커</h3><p>문장 → ASL 글로스<br>어휘 100개, 없는 이름은 지문자</p></div>
+<div class="box" style="left:470px;top:170px;width:300px;height:120px"><div class="who">박은서</div><h3>LLM 워커</h3><p>문장 + 검색한 예문 → ASL 글로스<br>어휘 100개, 없는 이름은 지문자</p></div>
 <div class="box" style="left:860px;top:170px;width:300px;height:120px"><div class="who">황유민</div><h3>모션 워커</h3><p>글로스 → 모션 DB에서 키포인트 조회·연결<br>프레임은 Redis <code>motion:&lt;trace_id&gt;</code></p></div>
 
 <div class="bus"><div class="t">서버 + Kafka 이벤트 버스</div>
@@ -90,5 +110,6 @@ svg{position:absolute;inset:0;overflow:visible}
  <text class="lbl" x="845" y="322">소비</text><text class="lbl" x="1110" y="322">발행</text>
 </svg>
 
-<div class="legend"><span><i></i>실시간 경로</span><span><i class="d"></i>오프라인 · 미리 만들어 둠</span><span><i class="a"></i>최종 출력</span><span class="sp"></span><span>지연 스트리밍: 입력 후 60초 안에 재생 시작, 이후 끊김 없이 · 4주차 HTTP 직접 호출 → 5주차 Kafka</span></div>
+</div>
+<div class="legend"><span><i></i>실시간 경로</span><span><i class="d"></i>오프라인 · 미리 만들어 둠</span><span><i class="a"></i>최종 출력</span><span>RAG는 Kafka 토픽을 늘리지 않는다</span><span class="sp"></span><span>지연 스트리밍: 입력 후 60초 안에 재생 시작, 이후 끊김 없이 · 4주차 HTTP 직접 호출 → 5주차 Kafka</span></div>
 </div></body></html>
