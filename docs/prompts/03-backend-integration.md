@@ -207,7 +207,7 @@ Notion MCP (every member, Codex; needed for the progress-logging rule): add to ~
 [mcp_servers.notion]
 url = "https://mcp.notion.com/mcp"
 ```
-then run `codex mcp login notion` and allow the "MLO 2기" workspace in the browser. OAuth only: no token goes into config.toml. Source: https://developers.notion.com/docs/get-started-with-mcp
+then run `codex mcp login notion`. On the Notion approval screen, open the workspace menu at the top right and choose **MLO 2기** (the team workspace), not a personal or other workspace. After connecting, ask Codex to call the Notion `notion-get-self` tool and confirm the workspace name is "MLO 2기"; if it is not, run `codex mcp logout notion`, then `codex mcp login notion` again and choose MLO 2기. OAuth only: no token goes into config.toml. Source: https://developers.notion.com/docs/get-started-with-mcp
 
 Servers for Shin Kyeongho (backend/integration), in priority order:
 1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, Actions logs for CI. Needs GITHUB_PAT.

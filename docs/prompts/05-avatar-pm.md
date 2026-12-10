@@ -197,7 +197,7 @@ Notion MCP (every member, Claude Code; needed for the progress-logging rule):
 ```bash
 claude mcp add -s user --transport http notion https://mcp.notion.com/mcp
 ```
-Then run `/mcp` in Claude Code, pick notion, and sign in to the "MLO 2기" workspace in the browser. OAuth only: no token goes into any config file. Source: https://developers.notion.com/docs/get-started-with-mcp
+Then run `/mcp` in Claude Code, pick notion, and authenticate in the browser. On the Notion approval screen, open the workspace menu at the top right and choose **MLO 2기** (the team workspace), not a personal or other workspace. After connecting, call the Notion `notion-get-self` tool and confirm the workspace name is "MLO 2기"; if it is not, run `/mcp` → notion → clear authentication (or `claude mcp remove notion` and add it again) and redo the sign-in choosing MLO 2기. OAuth only: no token goes into any config file. Source: https://developers.notion.com/docs/get-started-with-mcp
 
 Servers for Kim Hyoungjun (avatar/PM), in priority order:
 1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, kanban, CI. Needs GITHUB_PAT.
