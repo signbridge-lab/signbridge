@@ -60,7 +60,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
 .tag.r{background:var(--redsoft);color:var(--red)}
 /* gantt */
 .gantt{width:100%;font-size:8.6pt;margin-top:3mm}
-.gantt .row{display:grid;grid-template-columns:34mm repeat(8,1fr);align-items:center;border-bottom:1px solid var(--line);min-height:8.5mm}
+.gantt .row{display:grid;grid-template-columns:34mm repeat(11,1fr);align-items:center;border-bottom:1px solid var(--line);min-height:8.5mm}
 .gantt .head{font-weight:600;color:var(--sub);font-size:8pt;border-bottom:1.5px solid var(--ink)}
 .gantt .head div{text-align:center}
 .gantt .lab{font-weight:600;padding-right:2mm}
@@ -68,7 +68,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
 .bar.r{background:var(--red)}
 .bar.g{background:#b9b2a5}
 .bar.gr{background:var(--green)}
-.ms{display:grid;grid-template-columns:34mm repeat(8,1fr);font-size:7.6pt;color:var(--sub);margin-top:1mm}
+.ms{display:grid;grid-template-columns:34mm repeat(11,1fr);font-size:7.6pt;color:var(--sub);margin-top:1mm}
 .ms div{text-align:center;padding:1mm .5mm}
 /* cover */
 .cover{background:var(--bg);padding:24mm 20mm}
@@ -98,8 +98,8 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
   <div class="badge">프로젝트 기획서 · v1.0</div>
   <div class="meta">
     <div><b>팀</b>signbridge-lab (5명)<br>김형준 · 이종연 · 박은서 · 신경호 · 황유민</div>
-    <div><b>기간</b>8주<br>2026-12-07(1주차) 시작</div>
-    <div><b>작성</b>김형준 (PM)<br>2026-12-09</div>
+    <div><b>기간</b>2026-12-11 ~ 2027-02-25<br>1차 프로토타입 2027-01-12</div>
+    <div><b>작성</b>김형준 (PM)<br>2026-12-10</div>
   </div>
 </section>
 
@@ -113,7 +113,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
     <div class="card"><div class="no">WHY · 왜</div><h4>농아동은 '읽어 줄 사람'이 없다</h4><p>농아동의 90~95%는 수어를 모르는 청인 부모에게서 태어난다. 모국어(수어)로 이야기를 들을 기회가 적어 언어·읽기 발달이 늦어지고, 수어로 된 동화 영상은 사람이 직접 찍어야 해서 수가 적다.</p></div>
     <div class="card"><div class="no">WHAT · 무엇을</div><h4>책장을 넘기면 수어가 나오는 앱</h4><p>저작권 없는 동화 라이브러리, 카메라로 스캔해 만드는 '나만의 책', 유튜브 동요의 소리에서 가사를 알아듣는 수어 동요, 자막·오디오 파일 변환까지 하나의 앱에서 제공한다.</p></div>
     <div class="card"><div class="no">HOW · 어떻게</div><h4>글 → 글로스 → 모션 → 아바타</h4><p>YOLO·Whisper로 글자와 가사를 얻고, LLM이 ASL 사전·예문을 검색해 참고하며(RAG) ASL 글로스로 번역한다. 모션 DB에서 단어별 동작을 찾아 이어 붙이고, Blender 3D 아바타가 표정·손을 살려 영상으로 렌더링한다.</p></div>
-    <div class="card"><div class="no">GOAL · 목표</div><h4>8주 안에 시연 가능한 E2E</h4><p>입력 3종(라이브러리·카메라·동요/파일)이 모두 수어 영상까지 이어지고, 새 입력은 60초 안에 재생 시작 후 끊김 없이 재생. 안드로이드 폰에서 앱으로 시연한다.</p></div>
+    <div class="card"><div class="no">GOAL · 목표</div><h4>최종본(2027-02-25)까지 시연 가능한 E2E</h4><p>입력 3종(라이브러리·카메라·동요/파일)이 모두 수어 영상까지 이어지고, 새 입력은 60초 안에 재생 시작 후 끊김 없이 재생. 안드로이드 폰에서 앱으로 시연한다.</p></div>
   </div>
 
   <h3>핵심 숫자</h3>
@@ -133,7 +133,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
     <div>4. 시스템 구성 · RAG 파이프라인<span>8</span></div>
     <div>5. 목표와 성공 기준<span>10</span></div>
     <div>6. 팀 구성과 역할<span>11</span></div>
-    <div>7. 8주 일정<span>12</span></div>
+    <div>7. 일정<span>12</span></div>
     <div>8. 기대 효과 · 9. 리스크와 대응<span>13</span></div>
     <div>부록. 미결정 사항 · 출처<span>14</span></div>
   </div>
@@ -201,7 +201,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
     <tr><td>④ 파일 올리기</td><td>자막(SRT/VTT)·오디오 파일 업로드</td><td>자막은 문장 단위로 바로 LLM, 오디오는 동요와 같은 흐름. 유튜브가 막힐 때의 대안이기도 하다</td></tr>
   </table>
 
-  <div class="note"><b>지연 스트리밍</b>: 방송 수어 통역처럼 조금 늦게 시작하되 시작한 뒤에는 끊기지 않게 재생한다. 앞 문장을 보여 주는 동안 다음 문장을 만든다. 목표는 입력 후 60초 안 재생 시작(7주차 측정 후 단축).</div>
+  <div class="note"><b>지연 스트리밍</b>: 방송 수어 통역처럼 조금 늦게 시작하되 시작한 뒤에는 끊기지 않게 재생한다. 앞 문장을 보여 주는 동안 다음 문장을 만든다. 목표는 입력 후 60초 안 재생 시작(2/6~2/19 측정 후 단축).</div>
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>4</span></div>
 </section>
 
@@ -209,7 +209,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
 <section class="page">
   <div class="kicker">02 · Why English &amp; ASL</div>
   <h2>왜 영어·ASL로 하는가, 그리고 한계</h2>
-  <p class="lead" style="margin-bottom:3mm;font-size:10.4pt">8주 안에 끝까지 동작하는 시스템을 만들려면 <b>데이터와 콘텐츠가 이미 있는 언어</b>에서 시작해야 한다. 그래서 영어 → ASL(미국 수어)을 먼저 만들고, 구조는 KSL(한국 수어)로 넓힐 수 있게 설계한다.</p>
+  <p class="lead" style="margin-bottom:3mm;font-size:10.4pt">최종본(2027-02-25)까지 끝까지 동작하는 시스템을 만들려면 <b>데이터와 콘텐츠가 이미 있는 언어</b>에서 시작해야 한다. 그래서 영어 → ASL(미국 수어)을 먼저 만들고, 구조는 KSL(한국 수어)로 넓힐 수 있게 설계한다.</p>
 
   <h3 style="margin:4mm 0 1.5mm">선택 이유</h3>
   <div class="grid3 tightc">
@@ -229,14 +229,14 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
   <table class="tight">
     <tr><th style="width:30%">한계</th><th>내용과 대응</th></tr>
     <tr><td>국내 실사용자가 적다</td><td>국내 농인 대부분은 ASL이 아니라 KSL을 쓴다. 이번 결과물은 국내 농아동이 바로 쓰기보다 <b>기술 검증</b>의 의미가 크다. 대응: 언어를 바꿔 끼울 수 있는 구조로 설계</td></tr>
-    <tr><td>사용자 평가 섭외가 어렵다</td><td>ASL 사용자를 국내에서 찾기 어렵다. 대응: 1주차부터 해외 ASL 커뮤니티에 온라인 영상 평가 요청, 안 되면 ASL 학습자로 대체</td></tr>
+    <tr><td>사용자 평가 섭외가 어렵다</td><td>ASL 사용자를 국내에서 찾기 어렵다. 대응: 12/11부터 해외 ASL 커뮤니티에 온라인 영상 평가 요청, 안 되면 ASL 학습자로 대체</td></tr>
     <tr><td>단어 영상을 이어 붙인 수어다</td><td>데이터 대부분이 단어 단위라 단어 사이 연결 동작과 문법적 표정(의문·부정 등)이 부족하다. 대응: 아바타 블렌딩과 표정 보정, How2Sign 문장 영상 참고</td></tr>
     <tr><td>어휘 100개 제한</td><td>사전에 없는 단어는 유사어로 바꾸거나 지문자로 쓴다. 이름·고유명사는 지문자라 아이에게 읽기 어려울 수 있다</td></tr>
     <tr><td>영어 콘텐츠</td><td>국내 아이에게는 원문이 외국어다. 앱의 글 표시는 영어 원문 기준</td></tr>
   </table>
 
   <div class="dark" style="margin-top:4mm;padding:5mm 6mm">
-    <div class="kicker">Next · KSL 확장 방향 (8주 범위 밖)</div>
+    <div class="kicker">Next · KSL 확장 방향 (이번 프로젝트 범위 밖)</div>
     <p style="margin:0;font-size:9.4pt">한국 수어 데이터는 AI Hub 수어 영상 데이터(한국지능정보사회진흥원 구축 사업, 한국농아인협회 등 참여)와 국립국어원 한국수어사전이 있다. 모션 DB와 어휘만 바꾸면 같은 파이프라인을 쓸 수 있다. 다만 한국어 → KSL 글로스는 LLM 성능이 아직 약해 예시 문장과 변환 규칙을 따로 쌓아야 하고, 데이터별 이용 조건(비상업·변경 금지 등)도 확인해야 한다.</p>
   </div>
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>5</span></div>
@@ -303,7 +303,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
     <tr><td>3D 아바타</td><td>Blender, VRM, Python(bpy)</td><td>리타기팅·떨림 필터·블렌딩·표정 → 수어 영상 렌더링</td></tr>
     <tr><td>모바일 앱</td><td>Expo(React Native)</td><td>라이브러리·책 읽기·동요·파일·나만의 책 화면, 영상 재생</td></tr>
   </table>
-  <p class="small">Kafka 토픽: <span class="mono">input.raw</span> → <span class="mono">text.clean</span> → <span class="mono">sign.gloss</span> → <span class="mono">sign.motion</span>, 그리고 <span class="mono">metrics</span>(처리 시간), <span class="mono">dead.letter</span>(3회 재시도 실패·스키마 오류). 4주차 1차 통합은 HTTP 직접 호출, 5주차에 Kafka로 전환한다.</p>
+  <p class="small">Kafka 토픽: <span class="mono">input.raw</span> → <span class="mono">text.clean</span> → <span class="mono">sign.gloss</span> → <span class="mono">sign.motion</span>, 그리고 <span class="mono">metrics</span>(처리 시간), <span class="mono">dead.letter</span>(3회 재시도 실패·스키마 오류). 1차 프로토타입(1/12) 통합은 HTTP 직접 호출, 최종 단계(1/16~)에 Kafka로 전환한다.</p>
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>8</span></div>
 </section>
 
@@ -347,7 +347,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
 <section class="page">
   <div class="kicker">05 · Goals</div>
   <h2>목표와 성공 기준</h2>
-  <p class="lead">필수 항목을 6주차 말까지 모두 끝내고, 점검을 통과한 경우에만 7주차에 선택 항목을 진행한다.</p>
+  <p class="lead">필수 항목을 2/5까지 모두 끝내고, 점검을 통과한 경우에만 2/6부터 선택 항목을 진행한다.</p>
 
   <h3>아바타 품질 기준 (최우선)</h3>
   <div class="grid2">
@@ -373,7 +373,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
 
   <h3>선택 항목 (우선순위 순)</h3>
   <p><span class="tag r">1</span>노래 박자 동기화 &nbsp; <span class="tag">2</span>Spark 스트리밍 지표 &nbsp; <span class="tag">3</span>프롬프트 인젝션 방어·공격 테스트</p>
-  <p class="small">8주 범위 밖 후속 과제: 소형 LLM 파인튜닝 비교, 양방향 번역(수어 → 텍스트), 방향 동사, KSL 확장.</p>
+  <p class="small">이번 프로젝트 범위 밖 후속 과제: 소형 LLM 파인튜닝 비교, 양방향 번역(수어 → 텍스트), 방향 동사, KSL 확장.</p>
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>10</span></div>
 </section>
 
@@ -385,7 +385,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
 
   <div class="grid2" style="gap:4mm">
     <div class="card" style="grid-column:1 / span 2;border-color:var(--ink)"><div class="no">PM · TECH LEAD</div><h4>김형준 — 3D 아바타 · PM · 기술 리드 · 모바일 앱</h4><p>Blender/VRM 리타기팅과 렌더링, 표정·손 품질, 라이브러리 사전 렌더링. JSON 스키마(<span class="mono">shared/schemas</span>) 관리, 일정·예산·평가 관리, 사용자 평가 섭외. Expo 모바일 앱 개발(겸임).</p></div>
-    <div class="card"><div class="no">EDGE · VISION</div><h4>이종연 — 엣지 · 비전</h4><p>Raspberry Pi 3B + 카메라로 책 페이지 스캔, YOLO 글자 영역 검출 파인튜닝. '나만의 책' 입력 모듈, 팀 문서 RAG QA 봇. 3~5주차 모션 데이터 작업 지원.</p></div>
+    <div class="card"><div class="no">EDGE · VISION</div><h4>이종연 — 엣지 · 비전</h4><p>Raspberry Pi 3B + 카메라로 책 페이지 스캔, YOLO 글자 영역 검출 파인튜닝. '나만의 책' 입력 모듈, 팀 문서 RAG QA 봇. 12/19~1/29 모션 데이터 작업 지원.</p></div>
     <div class="card"><div class="no">AUDIO · LLM</div><h4>박은서 — 오디오 · LLM</h4><p>유튜브 동요·파일 입력(Whisper, Demucs, 자막 파서), 번역 RAG를 쓰는 LLM 글로스 워커와 라이브러리 사전 변환, 평가 데이터 100문장, 자동 채점.</p></div>
     <div class="card"><div class="no">BACKEND · INTEGRATION</div><h4>신경호 — 백엔드 · 통합</h4><p>FastAPI 서버, 라이브러리·나만의 책 저장 API, Kafka 파이프라인, PostgreSQL(pgvector)·Redis, 문서 QA API, Docker·AWS 배포, CI, 처리 시간 측정.</p></div>
     <div class="card"><div class="no">MOTION · ML</div><h4>황유민 — 모션 데이터 · ML</h4><p>MediaPipe 키포인트 추출, Spark 배치 전처리, 모션 DB와 모션 워커, PyTorch 수어 단어 인식 모델.</p></div>
@@ -395,7 +395,7 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
   <ul class="clean">
     <li>모노레포 <span class="mono">signbridge-lab/signbridge</span>, 파트별 폴더. <span class="mono">main</span> ← <span class="mono">develop</span> ← <span class="mono">feat/*</span> 브랜치.</li>
     <li>이슈 하나에 작은 PR 하나, 김형준 또는 신경호 승인 + CI(ruff, pytest, 스키마 검증, Docker 빌드) 통과 후 병합.</li>
-    <li>칸반(Backlog → Todo → In progress → Review → Done), 마일스톤은 주차. <span class="mono">docker compose up</span> 한 번으로 전체 실행.</li>
+    <li>칸반(Backlog → Todo → In progress → Review → Done), 마일스톤은 일정 구간. <span class="mono">docker compose up</span> 한 번으로 전체 실행.</li>
     <li>API 키는 <span class="mono">.env</span>와 GitHub Secrets에만. 원본 데이터셋 영상·음원·책 스캔본은 저장소에 올리지 않는다.</li>
   </ul>
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>11</span></div>
@@ -404,33 +404,34 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
 <!-- 10. SCHEDULE -->
 <section class="page">
   <div class="kicker">07 · Schedule</div>
-  <h2>8주 일정</h2>
-  <p class="lead">2026-12-07이 1주차. 4주차에 첫 통합(<span class="mono">v0.4</span>), 7주차에 코드 확정(<span class="mono">v1.0</span>).</p>
+  <h2>일정</h2>
+  <p class="lead">12/11 시작, 12/25까지는 여유 있게. <b>1차 프로토타입 2027-01-12</b>(<span class="mono">v0.4</span>) → 1/16부터 최종 단계 → 2/19 코드 확정(<span class="mono">v1.0</span>) → <b>최종본 2027-02-25</b>. 1차 범위는 라이브러리 동화 1권 + 유튜브 동요 1곡.</p>
 
   <div class="gantt">
-    <div class="row head"><div class="lab"></div><div>1주</div><div>2주</div><div>3주</div><div>4주</div><div>5주</div><div>6주</div><div>7주</div><div>8주</div></div>
-    <div class="row"><div class="lab">기획·UR/SR·스키마</div><div style="grid-column:2 / span 1"><div class="bar"></div></div></div>
-    <div class="row"><div class="lab">기술 조사·PoC</div><div style="grid-column:3 / span 1"><div class="bar g"></div></div></div>
-    <div class="row"><div class="lab">모듈별 1차 개발</div><div style="grid-column:4 / span 1"><div class="bar g"></div></div></div>
-    <div class="row"><div class="lab">1차 통합 (자막 경로)</div><div style="grid-column:5 / span 1"><div class="bar r"></div></div></div>
-    <div class="row"><div class="lab">Kafka·입력 3종 연결</div><div style="grid-column:6 / span 1"><div class="bar g"></div></div></div>
-    <div class="row"><div class="lab">필수 기능 완성·점검</div><div style="grid-column:7 / span 1"><div class="bar g"></div></div></div>
-    <div class="row"><div class="lab">안정화·평가·확정</div><div style="grid-column:8 / span 1"><div class="bar r"></div></div></div>
-    <div class="row"><div class="lab">시연·발표</div><div style="grid-column:9 / span 1"><div class="bar"></div></div></div>
-    <div class="row"><div class="lab">RAG (번역·문서 QA)</div><div style="grid-column:4 / span 5"><div class="bar gr"></div></div></div>
-    <div class="row"><div class="lab">모바일 앱</div><div style="grid-column:3 / span 7"><div class="bar gr"></div></div></div>
+    <div class="row head"><div class="lab"></div><div>12/11</div><div>12/19</div><div>12/26</div><div>1/2</div><div>1/9</div><div>1/16</div><div>1/23</div><div>1/30</div><div>2/6</div><div>2/13</div><div>2/20</div></div>
+    <div class="row"><div class="lab">기획·스키마·PoC</div><div style="grid-column:2 / span 1"><div class="bar "></div></div></div>
+    <div class="row"><div class="lab">작은 연결·핵심 모듈</div><div style="grid-column:3 / span 2"><div class="bar g"></div></div></div>
+    <div class="row"><div class="lab">1차 E2E·시연 (v0.4)</div><div style="grid-column:5 / span 2"><div class="bar r"></div></div></div>
+    <div class="row"><div class="lab">회고·Kafka 전환</div><div style="grid-column:7 / span 2"><div class="bar g"></div></div></div>
+    <div class="row"><div class="lab">기능 확장·필수 점검</div><div style="grid-column:8 / span 2"><div class="bar g"></div></div></div>
+    <div class="row"><div class="lab">성능·사용자 평가</div><div style="grid-column:10 / span 1"><div class="bar g"></div></div></div>
+    <div class="row"><div class="lab">안정화·확정 (v1.0)</div><div style="grid-column:11 / span 1"><div class="bar r"></div></div></div>
+    <div class="row"><div class="lab">최종 시연</div><div style="grid-column:12 / span 1"><div class="bar "></div></div></div>
+    <div class="row"><div class="lab">RAG (번역·문서 QA)</div><div style="grid-column:3 / span 8"><div class="bar gr"></div></div></div>
+    <div class="row"><div class="lab">모바일 앱</div><div style="grid-column:2 / span 11"><div class="bar gr"></div></div></div>
   </div>
 
   <table style="margin-top:6mm">
-    <tr><th style="width:12%">주차</th><th style="width:44%">마일스톤</th><th>완료 확인</th></tr>
-    <tr><td>1주차</td><td>기획 확정, UR·SR, JSON 스키마 초안, 어휘 100개</td><td>문서 3종 <span class="mono">docs/</span> 업로드</td></tr>
-    <tr><td>2주차</td><td>기술 조사 + 파트별 PoC, 3D/2D 결정</td><td>파트별 PoC 데모</td></tr>
-    <tr><td>3주차</td><td>목업 데이터로 모듈별 1차 개발, 스키마 확정</td><td>모듈별 단독 실행</td></tr>
-    <tr><td>4주차</td><td>1차 통합: 자막 → LLM(번역 RAG) → 서버 → 아바타, 문서 QA 1차</td><td><span class="mono">v0.4</span> 태그</td></tr>
-    <tr><td>5주차</td><td>Kafka 전환, 유튜브 동요·카메라 책 스캔 연결, 모델 학습</td><td>입력 3종 동작</td></tr>
-    <tr><td>6주차</td><td>필수 기능 완성(사전 렌더링·나만의 책 포함), 자동 채점</td><td>필수 항목 점검표 통과</td></tr>
-    <tr><td>7주차</td><td>안정화, 성능 측정, 사용자 평가, 코드 확정</td><td><span class="mono">v1.0</span> 태그</td></tr>
-    <tr><td>8주차</td><td>시연 리허설, 발표 자료</td><td>시연 영상</td></tr>
+    <tr><th style="width:14%">기간</th><th style="width:56%">마일스톤</th><th>완료 확인</th></tr>
+    <tr><td>12/11~12/18</td><td>준비·PoC: 기획 확정, UR·SR, 스키마 초안, 어휘 100개, 파트별 PoC, 아바타 결정(12/18)</td><td>문서 3종, PoC 데모</td></tr>
+    <tr><td>12/19~12/25</td><td>작은 연결: 목업으로 모듈별 개발, 글로스 1개 → 아바타 영상 1개, 스키마 확정</td><td>첫 수어 영상</td></tr>
+    <tr><td>12/26~1/1</td><td>핵심 모듈: 입력·LLM 워커(번역 RAG)·모션 워커·렌더링·앱 화면</td><td>모듈끼리 연결</td></tr>
+    <tr><td>1/2~1/12</td><td>전체 E2E(동화 1권 + 동요 1곡, 직접 호출), 다듬기·1차 시연</td><td><b>1차 프로토타입</b> <span class="mono">v0.4</span></td></tr>
+    <tr><td>1/16~1/22</td><td>회고·재계획, Kafka 전환 시작</td><td>최종 단계 계획</td></tr>
+    <tr><td>1/23~2/5</td><td>기능 확장: Kafka, 나만의 책, 라이브러리 확대, 문서 QA 봇, 모델 학습, 자동 채점</td><td>필수 항목 점검 통과</td></tr>
+    <tr><td>2/6~2/12</td><td>성능 측정, 사용자 평가, 선택 항목 (설 연휴 2/6~2/9)</td><td>측정표·평가 결과</td></tr>
+    <tr><td>2/13~2/19</td><td>안정화, 코드 확정</td><td><span class="mono">v1.0</span> 태그</td></tr>
+    <tr><td>2/20~2/25</td><td>시연 리허설, 발표 자료</td><td><b>최종본</b>·시연 영상</td></tr>
   </table>
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>12</span></div>
 </section>
@@ -449,16 +450,16 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
   <h2>리스크와 대응</h2>
   <table>
     <tr><th style="width:30%">리스크</th><th>대응</th></tr>
-    <tr><td>3D 리타기팅 난이도로 일정 지연</td><td>2주차 PoC 후 결정. 실패 시 2D 키포인트 스켈레톤으로 대체</td></tr>
+    <tr><td>3D 리타기팅 난이도로 일정 지연</td><td>12/15~12/18 PoC 후 결정. 실패 시 2D 키포인트 스켈레톤으로 대체</td></tr>
     <tr><td>LLM이 사전에 없는 단어 출력</td><td>어휘 JSON enum 제한 → RAG로 사전·예문 제공 → 임베딩 유사도 대체 → 지문자</td></tr>
     <tr><td>문서 QA 봇의 지어낸 답</td><td>검색된 문서 안에서만 답하고 출처 표시, 근거가 없으면 '찾지 못함'</td></tr>
     <tr><td>렌더링·API 지연 누적</td><td>지연 스트리밍(60초 여유), 앞 문장 재생 중 다음 문장 렌더링, Redis 캐싱, 워커 병렬화</td></tr>
     <tr><td>Pi 3B 추론 속도 부족</td><td>초당 1장 미만이면 페이지가 바뀔 때만 사진 전송, 검출은 서버에서. 필요하면 Pi 4 구매</td></tr>
-    <tr><td>동요 반주로 가사 인식 저하</td><td>Demucs 보컬 분리 기본 적용, 2주차에 분리 유무별 인식률 비교</td></tr>
+    <tr><td>동요 반주로 가사 인식 저하</td><td>Demucs 보컬 분리 기본 적용, 12/15~12/18에 분리 유무별 인식률 비교</td></tr>
     <tr><td>유튜브 약관·저작권</td><td>연구·시연용으로만, 처리 후 바로 삭제, 저작권 만료 동요·팀 녹음 영상으로 시연. 막히면 오디오 파일 올리기</td></tr>
     <tr><td>동화 저작권</td><td>퍼블릭 도메인 원문만 사용, 최근 번역·각색본·삽화는 확인. 원본 음원·스캔본은 저장소 미업로드</td></tr>
     <tr><td>데이터셋 확보(WLASL 링크 끊김)</td><td>ASL Citizen으로 대체·보충, 좌우 반전·속도 변형 증강</td></tr>
-    <tr><td>사용자 평가 섭외 실패</td><td>1주차부터 해외 ASL 커뮤니티에 온라인 평가 요청, 안 되면 ASL 학습자로 대체</td></tr>
+    <tr><td>사용자 평가 섭외 실패</td><td>12/11부터 해외 ASL 커뮤니티에 온라인 평가 요청, 안 되면 ASL 학습자로 대체</td></tr>
     <tr><td>예산 초과($100)</td><td>API 사용 한도, 개발 중 캐시·목업, AWS·RunPod 미사용 시 중지, PM 주간 점검</td></tr>
     <tr><td>PM의 업무 집중(아바타·PM·앱)</td><td>아바타 품질을 먼저 지키고, 앱은 영상 재생 위주로 단순하게. 안드로이드만 확실히</td></tr>
   </table>
@@ -472,11 +473,11 @@ ul.clean li:before{content:"";position:absolute;left:0;top:2.3mm;width:1.8mm;hei
   <p class="lead">아래 항목은 아직 확정되지 않았다. 정해지는 대로 이 기획서와 지침서를 함께 고친다.</p>
   <table>
     <tr><th style="width:36%">항목</th><th style="width:20%">결정 시점·담당</th><th>현재 안</th></tr>
-    <tr><td>라이브러리 동화 편수와 목록</td><td>1주차 · 김형준</td><td>어휘 100개로 80% 이상 표현되는 동화 위주</td></tr>
-    <tr><td>책·페이지 단위 메시지 스키마</td><td>3주차 · 김형준</td><td><span class="mono">source</span>에 <span class="mono">library</span> 추가, payload에 <span class="mono">book_id</span>·<span class="mono">page_no</span> (제안)</td></tr>
-    <tr><td>3D / 2D 아바타</td><td>2주차 PoC 후</td><td>3D(VRM) 우선, 실패 시 2D 스켈레톤</td></tr>
-    <tr><td>앱의 영상 준비 알림 방식</td><td>3주차 · 김형준·신경호</td><td>WebSocket 또는 폴링</td></tr>
-    <tr><td>재생 시작 지연 목표 단축</td><td>7주차 측정 후</td><td>현재 60초</td></tr>
+    <tr><td>라이브러리 동화 편수와 목록</td><td>12/11~12/14 · 김형준</td><td>어휘 100개로 80% 이상 표현되는 동화 위주</td></tr>
+    <tr><td>책·페이지 단위 메시지 스키마</td><td>12/19~1/1 · 김형준</td><td><span class="mono">source</span>에 <span class="mono">library</span> 추가, payload에 <span class="mono">book_id</span>·<span class="mono">page_no</span> (제안)</td></tr>
+    <tr><td>3D / 2D 아바타</td><td>12/15~12/18 PoC 후</td><td>3D(VRM) 우선, 실패 시 2D 스켈레톤</td></tr>
+    <tr><td>앱의 영상 준비 알림 방식</td><td>12/19~1/1 · 김형준·신경호</td><td>WebSocket 또는 폴링</td></tr>
+    <tr><td>재생 시작 지연 목표 단축</td><td>2/6~2/19 측정 후</td><td>현재 60초</td></tr>
   </table>
 
   <h2 style="margin-top:7mm">출처</h2>
