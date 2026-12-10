@@ -1,0 +1,23 @@
+# 이 경로의 파일이 바뀌는 PR에는 아래 사람이 자동으로 리뷰어로 지정된다.
+# 병합 승인은 지침대로 김형준 또는 신경호 1명 + CI 통과.
+# 아래쪽 규칙이 위쪽 규칙보다 우선한다.
+
+*                   @Kimhyoungjun0125 @Shinkyeongho
+
+/edge/              @Leesannn
+/docqa/             @Leesannn
+/audio/             @pes9476
+/llm/               @pes9476
+/server/            @Shinkyeongho
+/pipeline/          @Shinkyeongho
+/docker-compose.yml @Shinkyeongho
+/.github/workflows/ @Shinkyeongho @Kimhyoungjun0125
+/spark/             @HYM010219
+/motion/            @HYM010219
+/ml/                @HYM010219 @Leesannn
+/avatar/            @Kimhyoungjun0125
+/app/               @Kimhyoungjun0125
+
+# 스키마는 김형준 승인 필수
+/shared/schemas/    @Kimhyoungjun0125
+/.github/CODEOWNERS @Kimhyoungjun0125
