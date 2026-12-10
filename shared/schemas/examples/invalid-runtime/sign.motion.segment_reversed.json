@@ -1,0 +1,12 @@
+{
+  "msg_id": "4a303e96-5d8b-4177-8fbb-3b6a63771021",
+  "source": "motion",
+  "created_at": "2026-12-10T09:00:04Z",
+  "trace_id": "6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13",
+  "payload": {
+    "fps": 30,
+    "sentence_type": "statement",
+    "segments": [{ "gloss": "HAVE", "start_frame": 40, "end_frame": 18 }],
+    "keypoints_key": "motion:6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13"
+  }
+}

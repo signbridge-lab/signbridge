@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://signbridge-lab.github.io/signbridge/schemas/envelope.schema.json",
+  "title": "공통 메시지 봉투 (모든 Kafka 메시지)",
+  "description": "지침서 1.5 공통 메시지 형식. 토픽별 스키마가 이 봉투를 $ref로 가져다 source와 payload를 좁힌다.",
+  "type": "object",
+  "required": ["msg_id", "source", "created_at", "trace_id", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "msg_id": {
+      "description": "메시지마다 새로 만드는 uuid",
+      "type": "string",
+      "format": "uuid"
+    },
+    "source": {
+      "description": "메시지를 만든 모듈",
+      "type": "string",
+      "enum": ["camera", "audio", "subtitle", "server", "llm", "motion"]
+    },
+    "created_at": {
+      "description": "메시지를 만든 시각 (UTC, ISO 8601)",
+      "type": "string",
+      "format": "date-time"
+    },
+    "trace_id": {
+      "description": "입력 모듈이 처음 만들고 끝까지 유지하는 문장 단위 id",
+      "type": "string",
+      "minLength": 1
+    },
+    "payload": {
+      "description": "토픽별 내용",
+      "type": "object"
+    }
+  }
+}

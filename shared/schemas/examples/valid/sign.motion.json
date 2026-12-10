@@ -1,0 +1,17 @@
+{
+  "msg_id": "6bc2c0b8-7fad-4c9f-80dd-bd8c5e9f7a07",
+  "source": "motion",
+  "created_at": "2026-12-10T09:00:04Z",
+  "trace_id": "6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13",
+  "payload": {
+    "fps": 30,
+    "sentence_type": "statement",
+    "segments": [
+      { "gloss": "MARY", "start_frame": 0, "end_frame": 40 },
+      { "gloss": "HAVE", "start_frame": 46, "end_frame": 64 },
+      { "gloss": "SMALL", "start_frame": 70, "end_frame": 88 },
+      { "gloss": "LAMB", "start_frame": 94, "end_frame": 116 }
+    ],
+    "keypoints_key": "motion:6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13"
+  }
+}
