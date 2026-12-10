@@ -65,3 +65,16 @@
 - `trace_id` 형식: 지금은 빈 문자열이 아닌 문자열. uuid로 강제할지
 - `image_b64` 최대 길이: 원본 300KB → base64 약 400KB(409,600자)로 잡았다
 - `bbox` 형식: `[x1, y1, x2, y2]` 픽셀로 읽었다. `[x, y, w, h]`인지 이종연과 확인
+
+## 9. `trace_id`가 없는 메시지의 실패 기록
+
+(신경호 리뷰, PR #36) `examples/invalid/input.raw.missing_trace_id.json`처럼 원본에 `trace_id`가 없거나 JSON 자체가 깨진 메시지도 `dead.letter`로 보내야 하는데, `dead.letter` 메시지도 공통 봉투라 `trace_id`가 필수다. 정할 것: 원본 추적 id를 얻을 수 없을 때 실패 이벤트의 `trace_id`를 어떻게 채우는지, 원본 식별자와 실패 기록 식별자를 어떻게 구분하는지.
+
+| 안 | 내용 | 장점 | 단점 |
+| --- | --- | --- | --- |
+| A (추천) | 원본에 `trace_id`가 있으면 그대로 쓴다. 없으면 실패를 기록하는 모듈이 새 uuid를 `trace_id`로 만들고, payload에 `original_trace_id: null`, `original_msg_id`(있으면), `original_message`(원문 문자열)를 남긴다. 봉투 `msg_id`는 항상 실패 기록 자체의 id | 봉투 규칙을 안 바꿈, 실패 기록마다 추적 가능 | 새 `trace_id`는 원래 문장과 연결되지 않음 (원문으로만 찾음) |
+| B | 봉투의 `trace_id`를 `dead.letter`에서만 선택으로 바꾼다 | 가짜 id가 안 생김 | 봉투 규칙에 예외가 생기고 metrics 집계에서 따로 처리해야 함 |
+| C | 고정 값 `unknown` 사용 | 단순 | 실패 기록끼리 구분이 안 됨 |
+
+- 구분 규칙(안 A 기준): 봉투 `msg_id` = 실패 기록 id, 봉투 `trace_id` = 원본 trace_id 또는 새로 만든 id, payload `original_msg_id`·`original_trace_id` = 원본에서 읽은 값(없으면 null). 5번의 `dead.letter` payload 제안과 함께 정한다.
+- 영향: 신경호(서버 검증·재처리), 모든 모듈(실패 기록 발행)

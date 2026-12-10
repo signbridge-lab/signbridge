@@ -2,6 +2,7 @@
 
 - 스키마 파일이 JSON Schema 2020-12 문법에 맞는지
 - examples/valid/ 의 예시는 통과하고, examples/invalid/ 의 예시는 떨어지는지
+- examples/invalid-runtime/ 의 예시는 스키마는 통과하지만 실행 시 검사(extra_rule_errors)에서 떨어지는지
 - 스키마로 표현하기 어려운 규칙(trace_id와 Redis 키 일치, 구간 순서)을 따로 확인
 
 예시 파일 이름은 "<토픽>.<설명>.json" 이다. 앞부분 토픽 이름으로 검사할 스키마를 고른다.
@@ -95,14 +96,33 @@ def test_invalid_examples_fail(path):
     assert not validator_for(topic_of(path)).is_valid(_load(path))
 
 
-@pytest.mark.parametrize("path", VALID, ids=lambda p: p.name)
-def test_extra_rules(path):
-    """JSON Schema로 표현하기 어려운 규칙."""
-    msg = _load(path)
+def extra_rule_errors(msg: dict) -> list[str]:
+    """JSON Schema로 표현하기 어려운 규칙. 서버·워커도 스키마 검사 뒤에 같은 검사를 해야 한다."""
+    errors = []
     payload = msg["payload"]
-    if "start_ms" in payload:
-        assert payload["start_ms"] <= payload["end_ms"]
-    if topic_of(path) == "sign.motion":
-        assert payload["keypoints_key"] == f"motion:{msg['trace_id']}"
-        for seg in payload["segments"]:
-            assert seg["start_frame"] <= seg["end_frame"]
+    if "start_ms" in payload and payload["start_ms"] > payload["end_ms"]:
+        errors.append("start_ms > end_ms")
+    if (
+        "keypoints_key" in payload
+        and payload["keypoints_key"] != f"motion:{msg['trace_id']}"
+    ):
+        errors.append("keypoints_key != motion:<trace_id>")
+    for seg in payload.get("segments", []):
+        if seg["start_frame"] > seg["end_frame"]:
+            errors.append(f"{seg['gloss']}: start_frame > end_frame")
+    return errors
+
+
+INVALID_RUNTIME = sorted((ROOT / "examples" / "invalid-runtime").glob("*.json"))
+
+
+@pytest.mark.parametrize("path", VALID, ids=lambda p: p.name)
+def test_valid_examples_pass_extra_rules(path):
+    assert extra_rule_errors(_load(path)) == []
+
+
+@pytest.mark.parametrize("path", INVALID_RUNTIME, ids=lambda p: p.name)
+def test_runtime_invalid_examples_pass_schema_but_fail_extra_rules(path):
+    msg = _load(path)
+    assert validator_for(topic_of(path)).is_valid(msg), "스키마는 통과해야 한다"
+    assert extra_rule_errors(msg), "실행 시 검사에서는 떨어져야 한다"

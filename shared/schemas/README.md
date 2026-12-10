@@ -19,6 +19,7 @@
 | `topics/dead.letter.schema.json` | `reason` 필수, 나머지는 제안 단계 | 전원 → 신경호 |
 | `examples/valid/` | 통과해야 하는 예시 메시지 ("Mary had a little lamb." 흐름) | |
 | `examples/invalid/` | 떨어져야 하는 예시 (`library` source, `book_id` 같은 미정 필드 포함) | |
+| `examples/invalid-runtime/` | 스키마는 통과하지만 실행 시 검사에서 떨어져야 하는 예시 (키 불일치, 구간 거꾸로) | |
 
 `source`는 토픽마다 정해져 있다: `input.raw` = `camera`·`audio`·`subtitle`, `text.clean` = `server`, `sign.gloss` = `llm`, `sign.motion` = `motion`, `metrics`·`dead.letter` = 아무나.
 
@@ -29,7 +30,7 @@ pip install -r shared/schemas/requirements.txt
 pytest shared/schemas
 ```
 
-예시 파일 이름은 `<토픽>.<설명>.json`이다(예: `sign.gloss.json`, `input.raw.audio.json`). 앞부분 토픽 이름으로 검사할 스키마가 정해진다. 스키마로 표현하기 어려운 규칙(`keypoints_key`가 `motion:<봉투의 trace_id>`인지, `start_ms ≤ end_ms`)은 테스트에서 따로 확인한다.
+예시 파일 이름은 `<토픽>.<설명>.json`이다(예: `sign.gloss.json`, `input.raw.audio.json`). 앞부분 토픽 이름으로 검사할 스키마가 정해진다. 스키마로 표현하기 어려운 규칙은 테스트에서 따로 확인한다(아래 "코드에서 쓰기" 참고).
 
 ## 코드에서 쓰기 (Python)
 
@@ -42,15 +43,25 @@ from referencing import Registry, Resource
 root = Path("shared/schemas")
 files = [root / "envelope.schema.json", *(root / "topics").glob("*.schema.json")]
 registry = Registry().with_resources(
-    (r.id(), r) for r in (Resource.from_contents(json.loads(f.read_text())) for f in files)
+    (r.id(), r)
+    for r in (Resource.from_contents(json.loads(f.read_text())) for f in files)
 )
 schema = json.loads((root / "topics/sign.gloss.schema.json").read_text())
-validator = Draft202012Validator(schema, registry=registry,
-                                 format_checker=Draft202012Validator.FORMAT_CHECKER)
+validator = Draft202012Validator(
+    schema, registry=registry, format_checker=Draft202012Validator.FORMAT_CHECKER
+)
 errors = [e.message for e in validator.iter_errors(message)]  # 비어 있으면 통과
 ```
 
-검사에서 떨어진 메시지는 버리지 말고 `errors`를 `reason`에 담아 `dead.letter`로 보낸다(지침서 4.7).
+**스키마 검사만으로는 부족하다.** JSON Schema는 필드 사이의 관계를 검사하지 못하므로, 아래 메시지도 스키마는 통과한다. 서버·워커는 스키마 검사 뒤에 이 규칙을 따로 검사해야 한다(같은 규칙이 `tests/test_schemas.py`의 `extra_rule_errors`에 있다).
+
+| 규칙 | 스키마는 통과하는 잘못된 예 |
+| --- | --- |
+| `keypoints_key`는 `motion:<봉투의 trace_id>` | [sign.motion.keypoints_key_mismatch.json](examples/invalid-runtime/sign.motion.keypoints_key_mismatch.json) |
+| `start_ms ≤ end_ms` | [input.raw.start_after_end.json](examples/invalid-runtime/input.raw.start_after_end.json) |
+| 구간마다 `start_frame ≤ end_frame` | [sign.motion.segment_reversed.json](examples/invalid-runtime/sign.motion.segment_reversed.json) |
+
+검사에서 떨어진 메시지는 버리지 말고 `errors`를 `reason`에 담아 `dead.letter`로 보낸다(지침서 4.7). 원본에 `trace_id`가 없을 때의 규칙은 아직 정하지 않았다([제안 9](proposals/0001-open-questions.md#9-trace_id가-없는-메시지의-실패-기록)).
 
 ## CI
 
