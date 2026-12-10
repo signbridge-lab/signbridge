@@ -1,0 +1,15 @@
+{
+  "_note": "LLM 모델 비교용 10문장 (12/11~12/14 PoC). 정답 글로스 100문장(평가용)과는 별개이며, 평가 문장에 같은 문장을 넣지 않는다. 동화 문장은 팀이 직접 쓴 쉬운 문장, 노래 가사는 저작권이 만료된 전래 동요에서 골랐다.",
+  "sentences": [
+    {"id": "story-01", "kind": "story", "text": "The little girl walks to the big house."},
+    {"id": "story-02", "kind": "story", "text": "The wolf was very hungry and angry."},
+    {"id": "story-03", "kind": "story", "text": "Where is my mother?"},
+    {"id": "story-04", "kind": "story", "text": "The boy did not want to eat the bread."},
+    {"id": "story-05", "kind": "story", "text": "Yesterday the happy bird sang in the tree."},
+    {"id": "song-01", "kind": "song", "text": "Twinkle, twinkle, little star, how I wonder what you are."},
+    {"id": "song-02", "kind": "song", "text": "Mary had a little lamb, its fleece was white as snow."},
+    {"id": "song-03", "kind": "song", "text": "Row, row, row your boat, gently down the stream."},
+    {"id": "song-04", "kind": "song", "text": "Are you sleeping, Brother John?"},
+    {"id": "song-05", "kind": "song", "text": "The itsy bitsy spider went up the water spout."}
+  ]
+}
