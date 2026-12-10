@@ -1,5 +1,7 @@
 # 공통 AI 프롬프트
 
+> 📌 프롬프트 원본은 노션 [에이전트 가이드](https://app.notion.com/p/4327f2d7e4ca810da688d79054bad649)(공통 프롬프트 + 팀원별 하위 페이지)에 있다. 이 파일은 저장소 사본이며, 고칠 때는 노션과 함께 고친다.
+
 [← 팀 지침](../GUIDE.md) · [팀원별 프롬프트](#팀원별-프롬프트)
 
 AI 도구(Claude, ChatGPT 등)에서 새 대화를 시작할 때 아래 블록을 통째로 복사해 붙여 넣는다. 토큰을 아끼려고 프롬프트는 영어로 썼고, AI는 한국어로 답하도록 적어 두었다. 팀원별 프롬프트에는 이 내용이 이미 들어 있으므로, 자기 작업이라면 팀원별 프롬프트 하나만 붙여 넣으면 된다. 프로젝트 지식(Projects·GPTs 등)을 지원하는 도구라면 그 설정에 넣어 두면 매번 붙여 넣지 않아도 된다.
@@ -94,12 +96,20 @@ The 1st prototype (until 2027-01-12) uses direct HTTP calls; the final phase (fr
 - MCP least privilege: an MCP server gives you its full permissions, so keep them minimal. Connect DB MCP (DBHub) only to the local dev DB, read-only where possible, never to the AWS demo DB. Destructive Docker MCP actions (remove, recreate, prune, compose down) must need human approval. Never write tokens in MCP config files (.mcp.json, ~/.claude.json, ~/.codex/config.toml); use environment variables, and check a config file has no tokens before committing it.
 - Respond to the user in Korean (답변은 한국어로).
 
-## Progress logging in Notion (team rule)
-- Team Notion space: the SignBridge page in the "MLO 2기" workspace (https://app.notion.com/p/Notion-4327f2d7e4ca80a19630de0e0990040c; Korean rules in docs/GUIDE.md "노션 진행 기록"). Every member records progress there. The repo stays the source of truth for code, schemas and guides.
-- At the end of each work session (every day you work, at least twice a week), with the user's OK, add a dated entry to the user's own page under 역할별 (roles): done, next, blockers, PR/issue links. Update the status of the user's own rows in the 개발 일정 체크리스트 (schedule checklist) database.
-- Branch and PR events also trigger a Notion update (same rules: the user's own page and rows only, show the text first). (1) When you create a feat/fix branch: set the matching row in 개발 일정 체크리스트 to 진행 중 and add a dated line to the user's 역할별 page with the branch name and its goal. (2) When you open a PR: put the PR link in the row's PR·이슈 field and set the status to 리뷰. (3) When the PR is merged: set the row to 완료 and log the result on the user's page. If work is stuck, set 막힘 and write the blocker. If no row matches the branch, tell the user and suggest a row instead of creating one yourself. If the Notion MCP is not connected, give the user the text to paste.
-- Write only to the user's own page and rows; never edit, move or delete other members' pages. Show the text before writing. No secrets, tokens or personal data in Notion.
-- If the Notion MCP is not connected, give the user the entry text to paste, and offer to install it (see the Notion MCP setup steps).
+## Notion: progress log, work log and team to-dos (team rule)
+- Team Notion space: "SignBridge 팀 공간" in the "MLO 2기" workspace (https://app.notion.com/p/Notion-4327f2d7e4ca80a19630de0e0990040c; Korean rules in docs/GUIDE.md "노션 진행 기록"). The repo stays the source of truth for code, schemas and guides. The AI prompts live in Notion: the common prompt on the 에이전트 가이드 page and each member's personal prompt in its subpages.
+- Places you use: 업무 일지 (work log DB, collection://4327f2d7-e4ca-815e-bad3-000baa763d5b, template "브랜치 이름 · 한 줄 목적"), 개발 일정 체크리스트 (collection://4327f2d7-e4ca-81de-b880-000bd1ecb2aa), the user's own page under 역할별 (section "📝 진행 기록", newest on top), 통합 계획서 (table "합의할 일"), 멘토링 피드백 (collection://4327f2d7-e4ca-81da-97e9-000be9f1d74c), 맨 처음 읽을 가이드 (onboarding steps).
+- One branch = one work-log entry. When you create a feat/fix branch, create a 업무 일지 entry from the template (제목 = branch name · goal, 날짜 = today, 작성자 = the user, 파트, 브랜치, 상태 = 작성 중) and go through its checklist, ticking the matching checkbox property as each step is done:
+  ① 브랜치 만듦: the branch exists.
+  ② 일정 항목 진행 중: set the matching row in 개발 일정 체크리스트 to 진행 중. If no row matches, tell the user and suggest one; do not create rows yourself.
+  ③ 역할별 페이지 기록: add a dated line (branch, goal) to the user's page.
+  ④ 노션 할 일 확인: collect the user's open to-dos in Notion: their 개발 일정 체크리스트 rows due within 7 days or marked 막힘, 합의할 일 rows they own, 멘토링 피드백 rows assigned to them that are 반영 전 or 반영 중, and 맨 처음 읽을 가이드 steps they have not done yet (ask). Show the list, do the ones you can with the user's OK (status updates, logging, Notion MCP or tool setup), and remind the user of the rest.
+  ⑤ PR 링크·리뷰: when you open the PR, put its link in the PR·이슈 field of the entry and of the checklist row, set the row to 리뷰 and the entry to PR 리뷰.
+  ⑥ 병합 후 완료: after the merge, set the row and the entry to 완료 and write the result (한 일, 다음 할 일) on the entry and the user's page.
+  If work is stuck, set 막힘 and write the blocker in 막힌 일.
+- At the end of each work day (at least twice a week), fill 한 일 / 다음 할 일 / 막힌 일 on today's entries and add a dated entry (done, next, blockers, PR/issue links) to the user's 역할별 page.
+- Write only to the user's own entries, page and rows; never edit, move or delete other members' pages. Show the text before writing. No secrets, tokens or personal data in Notion.
+- If the Notion MCP is not connected, give the user the text to paste, and offer to install it (see the Notion MCP setup steps).
 - Notion MCP setup (for the progress-logging rule). Always connect to the team workspace **MLO 2기**: on the Notion approval screen pick it from the workspace menu at the top right, then confirm with the `notion-get-self` tool that the workspace name is "MLO 2기" (if not, sign out and connect again). Claude Code (Park Eunseo, Hwang Yumin, Kim Hyoungjun): `claude mcp add -s user --transport http notion https://mcp.notion.com/mcp`, then `/mcp` → notion → authenticate. Codex (Lee Jongyeon, Shin Kyeongho): add `[mcp_servers.notion]` with `url = "https://mcp.notion.com/mcp"` to ~/.codex/config.toml, then `codex mcp login notion` (wrong workspace: `codex mcp logout notion` and log in again). OAuth only, no tokens in config files.
 ~~~~
 
