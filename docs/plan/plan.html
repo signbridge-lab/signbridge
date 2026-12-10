@@ -128,7 +128,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
 
   <div class="grid2" style="margin-bottom:5mm">
     <div class="card"><div class="no">WHY · 왜</div><h4>농아동은 '읽어 줄 사람'이 없다</h4><p>농아동의 90~95%는 수어를 모르는 청인 부모에게서 태어난다. 모국어(수어)로 이야기를 들을 기회가 적어 언어·읽기 발달이 늦어지고, 수어로 된 동화 영상은 사람이 직접 찍어야 해서 수가 적다.</p></div>
-    <div class="card"><div class="no">WHAT · 무엇을</div><h4>책장을 넘기면 수어가 나오는 앱</h4><p>저작권 없는 동화 라이브러리, 카메라로 스캔해 만드는 '나만의 책', 유튜브 동요의 소리에서 가사를 알아듣는 수어 동요, 자막·오디오 파일 변환까지 하나의 앱에서 제공한다.</p></div>
+    <div class="card"><div class="no">WHAT · 무엇을</div><h4>책장을 넘기면 수어가 나오는 앱</h4><p>저작권 없는 동화 라이브러리, 카메라로 스캔해 만드는 '나만의 책', 유튜브 동요의 소리에서 가사를 알아듣는 수어 동요, 자막·오디오 파일 변환까지 하나의 앱에서 제공한다. 도서관에는 라즈베리파이 <b>수어 독서대</b>를 두어 폰 없는 아이도 쓴다.</p></div>
     <div class="card"><div class="no">HOW · 어떻게</div><h4>글 → 글로스 → 모션 → 아바타</h4><p>YOLO·Whisper로 글자와 가사를 얻고, LLM이 ASL 사전·예문을 검색해 참고하며(RAG) ASL 글로스로 번역한다. 모션 DB에서 단어별 동작을 찾아 이어 붙이고, Blender 3D 아바타가 표정·손을 살려 영상으로 렌더링한다.</p></div>
     <div class="card" style="border-color:var(--red)"><div class="no">GOAL · 목표</div><h4>1차 1/12 → 최종 2/25</h4><p><b>1차(2027-01-12)</b>: 앱 서가의 동화 1권과 유튜브 동요 1곡이 끝까지 수어 영상으로 재생. <b>최종(2027-02-25)</b>: 라이브러리·나만의 책·동요·파일 4가지 입력이 모두 60초 안에 수어로 시작해 끊김 없이 재생, 성능·사용자 평가 수치로 품질 증명.</p></div>
   </div>
@@ -146,15 +146,15 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <div>1. 왜 만들어야 하는가 — 문제와 필요성<span>3</span></div>
     <div>2. 무엇을 만드는가 — 제품 정의와 사용자<span>4</span></div>
     <div>&nbsp;&nbsp;&nbsp;왜 영어·ASL인가, 그리고 한계<span>5</span></div>
-    <div>3. 서비스 흐름과 앱 화면<span>6</span></div>
-    <div>4. 시스템 구성 · RAG · 인프라·예산<span>8</span></div>
-    <div>5. 프로젝트 목표와 성공 지표<span>11</span></div>
-    <div>&nbsp;&nbsp;&nbsp;1차 프로토타입 목표 (1/12)<span>12</span></div>
-    <div>&nbsp;&nbsp;&nbsp;최종 목표 (2/25) · 팀원별 결과물<span>13</span></div>
-    <div>6. 팀 구성과 역할<span>15</span></div>
-    <div>7. 일정<span>16</span></div>
-    <div>8. 기대 효과 · 9. 리스크와 대응<span>17</span></div>
-    <div>부록. 미결정 사항 · 출처<span>18</span></div>
+    <div>3. 서비스 흐름 · 앱 화면 · 도서관 독서대<span>6</span></div>
+    <div>4. 시스템 구성 · RAG · 인프라·예산<span>9</span></div>
+    <div>5. 프로젝트 목표와 성공 지표<span>12</span></div>
+    <div>&nbsp;&nbsp;&nbsp;1차 프로토타입 목표 (1/12)<span>13</span></div>
+    <div>&nbsp;&nbsp;&nbsp;최종 목표 (2/25) · 팀원별 결과물<span>14</span></div>
+    <div>6. 팀 구성과 역할<span>16</span></div>
+    <div>7. 일정<span>17</span></div>
+    <div>8. 기대 효과 · 9. 리스크와 대응<span>18</span></div>
+    <div>부록. 미결정 사항 · 출처<span>19</span></div>
   </div>
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>2</span></div>
 </section>
@@ -206,7 +206,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <ul class="clean">
     <li><b>어휘 100개로 충분하다.</b> 동화 문장은 짧고 쉬워 제한된 수어 어휘로 대부분 표현된다.</li>
     <li><b>표정이 살아난다.</b> 기쁨·슬픔·놀람 같은 감정이 많아, 아바타의 핵심 품질인 표정을 잘 보여 준다.</li>
-    <li><b>카메라 시연이 자연스럽다.</b> 라즈베리파이 카메라로 책 페이지를 찍어 읽는 장면이 직관적이다.</li>
+    <li><b>독서대 시연이 자연스럽다.</b> 도서관 독서대에 책을 펴면 카메라가 페이지를 읽고 화면 속 아바타가 수어로 읽어 주는 장면이 직관적이다.</li>
     <li><b>속보성이 없다.</b> 뉴스와 달리 몇십 초 늦게 시작해도 괜찮아 지연 스트리밍과 잘 맞는다.</li>
     <li><b>동요로 소리 처리까지.</b> 노래는 반주 제거(Demucs)·가사 인식(Whisper)·LLM 풀어쓰기가 필요한 좋은 과제다.</li>
   </ul>
@@ -215,7 +215,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <table>
     <tr><th style="width:24%">기능</th><th style="width:30%">사용자 동작</th><th>처리 방식</th></tr>
     <tr><td>① 동화 라이브러리</td><td>앱에서 동화를 누른다</td><td>저작권 없는 전래·명작 동화를 미리 넣고, 페이지별 수어 영상을 미리 만들어 둔다(사전 렌더링). 책장을 넘기면 바로 재생</td></tr>
-    <tr><td>② 나만의 책</td><td>없는 책을 Pi 카메라로 한 쪽씩 스캔</td><td>글자 영역 → LLM → 글로스 → 모션 → 수어. 처음엔 지연 스트리밍으로 보여 주고, 페이지 순서대로 저장해 다음부터 바로 재생</td></tr>
+    <tr><td>② 나만의 책</td><td>없는 책을 도서관 독서대(Pi 카메라)에 펴고 한 쪽씩 스캔</td><td>글자 영역 → LLM → 글로스 → 모션 → 수어. 처음엔 지연 스트리밍으로 보여 주고, 페이지 순서대로 저장해 다음부터 바로 재생</td></tr>
     <tr><td>③ 동요</td><td>유튜브 링크를 붙여 넣는다</td><td>오디오만 받아 Demucs로 반주 제거, Whisper로 가사 인식(영상 자막 미사용). LLM이 쉬운 문장으로 풀어 글로스로 변환</td></tr>
     <tr><td>④ 파일 올리기</td><td>자막(SRT/VTT)·오디오 파일 업로드</td><td>자막은 문장 단위로 바로 LLM, 오디오는 동요와 같은 흐름. 유튜브가 막힐 때의 대안이기도 하다</td></tr>
   </table>
@@ -265,7 +265,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
 <section class="page">
   <div class="kicker">03 · Service</div>
   <h2>서비스 흐름과 앱 화면</h2>
-  <p class="lead">앱은 서버가 만든 수어 영상을 받아 재생만 한다. 3D 렌더링은 서버(Blender)가 맡아 폰 성능과 상관없이 같은 품질을 낸다.</p>
+  <p class="lead">앱은 서버가 만든 수어 영상을 받아 재생만 한다. 3D 렌더링은 서버(Blender)가 맡아 폰 성능과 상관없이 같은 품질을 낸다. 같은 앱을 웹으로 빌드해 도서관 독서대 화면에도 띄운다(8쪽).</p>
 
   <h3>동화 라이브러리: 고르면 책장을 넘기며 바로 수어</h3>
   <img class="shot" src="../images/design/01-story.png">
@@ -273,7 +273,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
 
   <h3>나만의 책: 카메라로 스캔해 내 서가에 추가</h3>
   <img class="shot" src="../images/design/02-my-book.png">
-  <div class="cap">라이브러리에 없는 책을 Pi 카메라로 한 쪽씩 찍으면, 변환 진행 상태를 보여 주고 완성되면 '나만의 책'으로 저장된다.</div>
+  <div class="cap">라이브러리에 없는 책을 도서관 독서대 카메라로 한 쪽씩 찍으면, 변환 진행 상태를 보여 주고 완성되면 '나만의 책'으로 저장된다.</div>
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>6</span></div>
 </section>
 
@@ -303,27 +303,65 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>7</span></div>
 </section>
 
+<!-- 6b. LIBRARY STAND -->
+<section class="page">
+  <div class="kicker">03 · Library Stand</div>
+  <h2>도서관 수어 독서대 (라즈베리파이)</h2>
+  <p class="lead">휴대폰은 개인용, 라즈베리파이는 도서관에 두는 공용 수어 독서대다. 아이는 책을 펴고 큰 버튼만 누르면 된다. 앱은 하나뿐이다: 같은 Expo 앱을 웹으로 빌드해 독서대의 7인치 화면에 키오스크 모드로 띄운다.</p>
+
+  <h3>왜 독서대인가</h3>
+  <div class="grid3 tightc">
+    <div class="card"><div class="no">01</div><h4>손이 자유롭다</h4><p>카메라가 책 위에 고정돼 폰을 들고 찍을 필요가 없다. 책장만 넘기면 된다.</p></div>
+    <div class="card"><div class="no">02</div><h4>접근성</h4><p>큰 버튼(GPIO)으로 시작·다음 페이지, 페이지 넘김 감지, 상태 LED(준비·스캔·재생).</p></div>
+    <div class="card"><div class="no">03</div><h4>폰 없는 아이</h4><p>도서관 키오스크처럼 7인치 터치 화면에 아바타 수어가 바로 나온다.</p></div>
+    <div class="card"><div class="no">04</div><h4>사생활</h4><p>사진은 파이 안에서만 쓰고 저장하지 않는다. 서버에는 텍스트만 보내는 것이 목표다.</p></div>
+    <div class="card"><div class="no">05</div><h4>오프라인</h4><p>내장 동화와 수어 영상을 SD 카드에 캐시해 인터넷이 끊겨도 재생한다(선택).</p></div>
+    <div class="card"><div class="no">06</div><h4>기술 성과</h4><p>엣지 AI 최적화(YOLO, NCNN·ONNX, 양자화, 속도표), systemd·SSH·Kafka Producer로 실제 IoT 구성.</p></div>
+  </div>
+
+  <h3>한 페이지가 수어가 되기까지</h3>
+  <div class="flow">
+    <div><b>버튼</b>책을 펴고<br>큰 버튼 누르기</div><span>→</span>
+    <div><b>검출</b>Pi 카메라 · YOLO<br>글자 영역 찾기</div><span>→</span>
+    <div><b>서버</b>라이브러리 책이면<br>미리 만든 영상</div><span>→</span>
+    <div><b>변환</b>없는 책은 스캔·변환<br>나만의 책 저장</div><span>→</span>
+    <div><b>재생</b>7인치 화면<br>키오스크 모드</div>
+  </div>
+
+  <h3>구성</h3>
+  <table class="tight">
+    <tr><th style="width:18%">구분</th><th>내용</th></tr>
+    <tr><td>H/W</td><td>Raspberry Pi 3B(팀 보유, 램 1GB, Pi 4는 미정), 책 위 카메라 거치대, 7인치 터치 화면, 큰 버튼·LED, (선택) 페이지 넘김 센서</td></tr>
+    <tr><td>화면</td><td>Expo 앱의 웹 빌드(react-native-web)를 Chromium 키오스크로 실행. 키오스크 모드는 서가·책 읽기만 보이고, 동요·파일·설정은 숨긴다. 무거우면 mpv로 영상만 재생</td></tr>
+    <tr><td>연결</td><td>파이 → 서버: <span class="mono">input.raw</span>(1차는 HTTP). 서버 → 독서대·앱: 같은 영상 API. 앱과 독서대는 직접 통신하지 않는다</td></tr>
+    <tr><td>글자 읽기</td><td>목표: 파이에서 OCR까지 하고 텍스트만 전송. 느리면 글자 영역 크롭만 보내고 서버가 처리 후 삭제(12/18 측정 후 결정)</td></tr>
+    <tr><td>운영·보안</td><td>전원을 켜면 systemd로 자동 실행, SSH로 원격 점검, 화면에서 설정·터미널 차단, 파이에 API 키 없음</td></tr>
+    <tr><td>담당</td><td>이종연(파이·카메라·GPIO·키오스크 설치), 김형준(앱 키오스크 모드), 신경호(API). 버튼·센서·키오스크 세부 범위는 제안</td></tr>
+  </table>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>8</span></div>
+</section>
+
 <!-- 7. SYSTEM -->
 <section class="page">
   <div class="kicker">04 · System</div>
   <h2>시스템 구성</h2>
   <p class="lead">입력 모듈 → Kafka 이벤트 버스 → LLM 워커 → 모션 워커 → 3D 아바타. 모든 메시지는 문장마다 같은 <span class="mono">trace_id</span>를 끝까지 들고 간다.</p>
-  <img class="shot" src="../images/architecture.png" style="width:78%;margin:0 auto">
+  <img class="shot" src="../images/architecture.png" style="width:74%;margin:0 auto">
   <div class="cap">전체 아키텍처. 실선은 실시간 경로, 점선은 오프라인(미리 만들어 둠), 빨간 선은 최종 출력. 맨 위 줄은 RAG(번역 지식 베이스 · 문서 QA 봇).</div>
 
   <h3>구성 요소와 기술</h3>
   <table>
     <tr><th style="width:22%">구성 요소</th><th style="width:30%">기술</th><th>하는 일</th></tr>
-    <tr><td>엣지 입력</td><td>Raspberry Pi 3B, 카메라, YOLO</td><td>책 페이지의 글자 영역을 검출·잘라 페이지 순서와 함께 전송</td></tr>
+    <tr><td>수어 독서대</td><td>Raspberry Pi 3B, 카메라, YOLO</td><td>글자 영역 검출·페이지 순서 전송, 7인치 화면 키오스크</td></tr>
     <tr><td>오디오·자막 입력</td><td>Whisper API, Demucs, SRT/VTT 파서</td><td>동요 반주 제거 후 가사·단어 타임스탬프 생성</td></tr>
     <tr><td>서버·이벤트 버스</td><td>FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS</td><td>정규화, 토픽 연결, 책·페이지 저장 API, WebSocket, 지표·실패 메시지 관리</td></tr>
     <tr><td>LLM 워커</td><td>LLM API, RAG(pgvector)</td><td>예문 검색(RAG) → ASL 글로스. 없는 단어는 지문자</td></tr>
     <tr><td>모션 데이터·워커</td><td>MediaPipe, PySpark, PyTorch</td><td>공개 수어 영상에서 키포인트 추출(Spark 배치) → 모션 DB, 수어 인식 모델</td></tr>
     <tr><td>3D 아바타</td><td>Blender, VRM, Python(bpy)</td><td>리타기팅·떨림 필터·블렌딩·표정 → 수어 영상 렌더링</td></tr>
-    <tr><td>모바일 앱</td><td>Expo(React Native)</td><td>라이브러리·책 읽기·동요·파일·나만의 책 화면, 영상 재생</td></tr>
+    <tr><td>모바일 앱</td><td>Expo(React Native)</td><td>앱 화면·영상 재생, 웹 빌드는 독서대 키오스크</td></tr>
   </table>
   <p class="small">Kafka 토픽: <span class="mono">input.raw</span> → <span class="mono">text.clean</span> → <span class="mono">sign.gloss</span> → <span class="mono">sign.motion</span>, 그리고 <span class="mono">metrics</span>(처리 시간), <span class="mono">dead.letter</span>(3회 재시도 실패·스키마 오류). 1차 프로토타입(1/12) 통합은 HTTP 직접 호출, 최종 단계(1/16~)에 Kafka로 전환한다.</p>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>8</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>9</span></div>
 </section>
 
 <!-- 7b. RAG -->
@@ -359,7 +397,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <li><b>안전</b>: 비밀값이 든 파일은 색인하지 않고, 문서 속 지시문은 따르지 않는다. 사전 사이트 설명은 직접 다시 쓴다.</li>
     <li><b>구조 변경 없음</b>: 새 Kafka 토픽이나 메시지 스키마를 추가하지 않는다. 검색은 LLM 워커 안에서 일어난다.</li>
   </ul>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>9</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>10</span></div>
 </section>
 
 <!-- 7c. INFRA -->
@@ -376,14 +414,14 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>AWS (EC2 등)</td><td>서버·Kafka·DB 배포와 시연 (1/16~ 최초 배포)</td><td>AWS Budgets 알림, 안 쓸 때 인스턴스 중지. 장애 대비 로컬 백업 환경</td></tr>
     <tr><td>RunPod</td><td>로컬에서 느린 모델 학습</td><td>학습할 때만 실행, 끝나면 즉시 중지</td></tr>
     <tr><td>MacBook Pro</td><td>3D 작업(Blender), 기본 학습(MPS), 로컬 개발</td><td>팀 장비</td></tr>
-    <tr><td>Raspberry Pi 3B + 카메라</td><td>책 페이지 촬영, YOLO 추론, 입력 전송</td><td>팀 보유. API 키는 Pi에 두지 않는다</td></tr>
+    <tr><td>Raspberry Pi 3B + 카메라 + 7인치 화면</td><td>도서관 수어 독서대: 책 촬영, YOLO 추론, 입력 전송, 키오스크 화면</td><td>팀 보유. API 키는 Pi에 두지 않는다. 버튼·LED 소품 1만 원 안팎(제안)</td></tr>
   </table>
 
   <h3>기술 스택 한눈에</h3>
   <div class="grid3 tightc">
-    <div class="card"><div class="no">INPUT</div><h4>입력</h4><p>YOLO(Ultralytics), Raspberry Pi OS Lite, Whisper API, Demucs, yt-dlp(연구·시연용), SRT/VTT 파서</p></div>
+    <div class="card"><div class="no">INPUT</div><h4>입력</h4><p>YOLO(Ultralytics, NCNN·ONNX), Raspberry Pi OS Lite, gpiozero·systemd·Chromium 키오스크, Whisper API, Demucs, yt-dlp(연구·시연용), SRT/VTT 파서</p></div>
     <div class="card"><div class="no">CORE</div><h4>번역·서버</h4><p>LLM API, RAG(sentence-transformers + pgvector), FastAPI, Kafka, PostgreSQL, Redis, Docker Compose, AWS</p></div>
-    <div class="card"><div class="no">OUTPUT</div><h4>모션·아바타·앱</h4><p>MediaPipe, PySpark, PyTorch, Blender·VRM(bpy), Expo(React Native, TypeScript)</p></div>
+    <div class="card"><div class="no">OUTPUT</div><h4>모션·아바타·앱</h4><p>MediaPipe, PySpark, PyTorch, Blender·VRM(bpy), Expo(React Native, TypeScript, 웹 빌드)</p></div>
   </div>
 
   <h3>데이터·저작권·보안 원칙</h3>
@@ -393,7 +431,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <li><b>데이터셋</b>: ASL Citizen·WLASL·How2Sign은 연구·비상업 조건을 지키고, 원본 영상·음원·책 스캔본은 저장소에 올리지 않는다(내려받기 스크립트만).</li>
     <li><b>비밀값</b>: API 키는 로컬 <span class="mono">.env</span>, GitHub Secrets, 서버 SSM/Secrets Manager에만. 유출되면 먼저 폐기·재발급한다.</li>
   </ul>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>10</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>11</span></div>
 </section>
 
 <!-- 8. GOALS OVERVIEW -->
@@ -431,7 +469,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>사용자 평가</td><td>ASL 사용자 3~5명(온라인)</td><td>섭외 경로 확보</td><td>이해도, 손 모양·표정 점수</td></tr>
     <tr><td>예산</td><td>API 사용량</td><td>누적 사용액 기록</td><td><b>$100 이내</b></td></tr>
   </table>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>11</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>12</span></div>
 </section>
 
 <!-- 8b. PROTOTYPE GOAL -->
@@ -473,7 +511,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>황유민</td><td>모션 DB 30단어 이상(동화·동요 단어 우선), 모션 워커 1차(글로스 → 키포인트 조회 → 단어 이어 붙이기), 키포인트 정규화 규칙</td></tr>
     <tr><td>이종연</td><td>Pi 3B YOLO 속도표, 카메라 → 서버 시험 연결, 학습 사진 촬영·라벨링 진행, 문서 QA 봇 CLI 1차, 키포인트 품질 검수(주 4시간 이내)</td></tr>
   </table>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>12</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>13</span></div>
 </section>
 
 <!-- 8c. FINAL GOAL -->
@@ -485,7 +523,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <h3>2/25 시연 시나리오</h3>
   <ol class="chk">
     <li><b>동화 라이브러리</b>: 서가에서 동화를 골라 책장을 넘기면 기다림 없이 페이지별 수어가 나온다(사전 렌더링).</li>
-    <li><b>나만의 책</b>: 라이브러리에 없는 책을 Pi 카메라로 스캔하면 60초 안에 수어가 시작되고, 내 서가에 저장돼 다시 열면 바로 재생된다.</li>
+    <li><b>도서관 독서대 · 나만의 책</b>: 폰 없이 독서대에 책을 펴고 큰 버튼을 누르면 7인치 화면에서 수어가 나온다. 라이브러리에 없는 책은 스캔해 60초 안에 수어가 시작되고, 저장돼 다시 열면 바로 재생된다.</li>
     <li><b>동요</b>: 유튜브 링크를 넣으면 60초 안에 수어 동요가 시작되고, 가사와 글로스가 함께 표시된다.</li>
     <li><b>파일</b>: 자막(SRT/VTT)이나 오디오 파일을 올리면 같은 흐름으로 수어가 된다.</li>
     <li><b>안정성</b>: 시연 중 워커 하나를 재시작해도 Kafka가 메시지를 다시 처리해 재생이 이어진다.</li>
@@ -506,14 +544,15 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>Kafka 이벤트 버스</td><td>신경호</td><td>모든 모듈 토픽 연결, 워커 재시작 후 메시지 재처리 시연</td></tr>
     <tr><td>Spark 배치 전처리</td><td>황유민</td><td>어휘 100개 키포인트 추출, 단일 프로세스 대비 처리 시간 비교</td></tr>
     <tr><td>수어 인식 + 자동 채점</td><td>황유민·박은서</td><td>Top-1 정확도와 아바타 동작 인식률 수치</td></tr>
-    <tr><td>YOLO 파인튜닝</td><td>이종연</td><td>기본 모델 대비 mAP 비교</td></tr>
+    <tr><td>YOLO·엣지 최적화</td><td>이종연</td><td>기본 모델 대비 mAP 비교, Pi 3B 형식·양자화별 속도표</td></tr>
+    <tr><td>도서관 수어 독서대 (제안)</td><td>이종연·김형준·신경호</td><td>폰 없이 버튼으로 동화 재생, 스캔 → 나만의 책, 전원 켜면 자동 실행</td></tr>
     <tr><td>RAG 파이프라인</td><td>박은서·이종연·신경호</td><td>번역 RAG 유무별 글로스 일치율, 문서 QA 질문 30개 Recall@5·정확도</td></tr>
     <tr><td>아바타 표정·손</td><td>김형준</td><td>원본 대비 손가락 각도·표정 수치 차이 표</td></tr>
     <tr><td>모바일 앱</td><td>김형준</td><td>안드로이드 폰에서 4가지 기능, 지연 스트리밍 재생, 접근성 점검</td></tr>
     <tr><td>성능 평가</td><td>박은서·신경호</td><td>글로스 정확도, 단계별 처리 시간, 재생 시작 지연</td></tr>
     <tr><td>사용자 평가</td><td>김형준·전체</td><td>ASL 사용자 3~5명(온라인 가능)의 이해도, 손 모양·표정 점수</td></tr>
   </table>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>13</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>14</span></div>
 </section>
 
 <!-- 8d. FINAL DELIVERABLES -->
@@ -524,11 +563,11 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
 
   <table class="tight">
     <tr><th style="width:13%">이름</th><th style="width:37%">1차 (1/12)</th><th>최종 (2/25)</th></tr>
-    <tr><td>김형준<br><span class="small">아바타·PM·앱</span></td><td>동화 1권 페이지별 영상, 동요 1곡 수어 영상, 앱 서가·책 읽기·동요 화면</td><td>단어 사이 블렌딩·떨림 필터·의문/부정 표정·지문자, 라이브러리 확대 사전 렌더링, 앱 4가지 기능·지연 스트리밍·접근성, 손가락·표정 수치표, 사용자 평가, 시연 영상·발표 총괄</td></tr>
+    <tr><td>김형준<br><span class="small">아바타·PM·앱</span></td><td>동화 1권 페이지별 영상, 동요 1곡 수어 영상, 앱 서가·책 읽기·동요 화면</td><td>단어 사이 블렌딩·떨림 필터·의문/부정 표정·지문자, 라이브러리 확대 사전 렌더링, 앱 4가지 기능·지연 스트리밍·접근성·독서대 키오스크 모드, 손가락·표정 수치표, 사용자 평가, 시연 영상·발표 총괄</td></tr>
     <tr><td>박은서<br><span class="small">오디오·LLM</span></td><td>동화 1권 글로스, 동요 1곡 파이프라인, 번역 RAG 연결</td><td>유튜브 동요·파일 입력 Kafka 연결, 카메라 크롭 글자 읽기, 동화 단순화·가사 풀어쓰기, 라이브러리 사전 변환, 자동 채점, 글로스 정확도 3조건 비교, (선택) 박자 동기화</td></tr>
     <tr><td>신경호<br><span class="small">백엔드·통합</span></td><td>직접 호출 통합, 최소 라이브러리·동요 API, <span class="mono">v0.4</span></td><td>Kafka 전환(토픽 6개, <span class="mono">dead.letter</span>), 라이브러리·나만의 책 저장 API, <span class="mono">POST /qa</span>, WebSocket, AWS 배포, 재처리 시연, 단계별 처리 시간표, <span class="mono">v1.0</span>, (선택) 프롬프트 인젝션 방어</td></tr>
     <tr><td>황유민<br><span class="small">모션·ML</span></td><td>모션 DB 30단어 이상, 모션 워커 1차</td><td>모션 DB 100단어, 수어 인식 모델(Top-1·Top-5, 증강), 자동 채점용 모델 전달, Spark vs 단일 처리 시간 비교, (선택) Spark 스트리밍 지표</td></tr>
-    <tr><td>이종연<br><span class="small">엣지·비전·QA 봇</span></td><td>Pi YOLO 속도표, 카메라 시험 연결, 문서 QA CLI 1차</td><td>YOLO 파인튜닝·Pi 배포·mAP 비교표, 카메라 '나만의 책' 입력(Kafka, 페이지 번호), 실제 환경 테스트, 문서 QA <span class="mono">POST /qa</span> 연결·질문 30개 평가, 시연 카메라 세팅</td></tr>
+    <tr><td>이종연<br><span class="small">엣지·비전·QA 봇</span></td><td>Pi YOLO 속도표, 카메라 시험 연결, 앱 웹 빌드 Pi 키오스크 시험(제안), 문서 QA CLI 1차</td><td>YOLO 파인튜닝·Pi 배포·mAP 비교표, 카메라 '나만의 책' 입력(Kafka, 페이지 번호), 도서관 수어 독서대(버튼·LED·키오스크·systemd), 형식·양자화별 속도표, 실제 환경 테스트, 문서 QA <span class="mono">POST /qa</span> 연결·질문 30개 평가, 시연 독서대 세팅</td></tr>
   </table>
 
   <h3>점검 규칙</h3>
@@ -541,7 +580,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <h3>선택 항목 (2/5 점검 통과 뒤, 우선순위 순)</h3>
   <p><span class="tag r">1</span>노래 박자 동기화 &nbsp; <span class="tag">2</span>Spark 스트리밍 지표 &nbsp; <span class="tag">3</span>프롬프트 인젝션 방어·공격 테스트</p>
   <p class="small">이번 프로젝트 범위 밖 후속 과제: 소형 LLM 파인튜닝 비교, 양방향 번역(수어 → 텍스트), 방향 동사, KSL 확장.</p>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>14</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>15</span></div>
 </section>
 
 <!-- 9. TEAM -->
@@ -552,7 +591,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
 
   <div class="grid2" style="gap:4mm">
     <div class="card" style="grid-column:1 / span 2;border-color:var(--ink)"><div class="no">PM · TECH LEAD</div><h4>김형준 — 3D 아바타 · PM · 기술 리드 · 모바일 앱</h4><p>Blender/VRM 리타기팅과 렌더링, 표정·손 품질, 라이브러리 사전 렌더링. JSON 스키마(<span class="mono">shared/schemas</span>) 관리, 일정·예산·평가 관리, 사용자 평가 섭외. Expo 모바일 앱 개발(겸임).</p></div>
-    <div class="card"><div class="no">EDGE · VISION</div><h4>이종연 — 엣지 · 비전</h4><p>Raspberry Pi 3B + 카메라로 책 페이지 스캔, YOLO 글자 영역 검출 파인튜닝. '나만의 책' 입력 모듈, 팀 문서 RAG QA 봇. 12/19~1/29 모션 데이터 작업 지원.</p></div>
+    <div class="card"><div class="no">EDGE · VISION</div><h4>이종연 — 엣지 · 비전</h4><p>Raspberry Pi 3B로 도서관 수어 독서대(책 스캔, 버튼·LED, 키오스크 화면), YOLO 글자 영역 검출 파인튜닝·엣지 최적화. 팀 문서 RAG QA 봇. 12/19~1/29 모션 데이터 작업 지원.</p></div>
     <div class="card"><div class="no">AUDIO · LLM</div><h4>박은서 — 오디오 · LLM</h4><p>유튜브 동요·파일 입력(Whisper, Demucs, 자막 파서), 번역 RAG를 쓰는 LLM 글로스 워커와 라이브러리 사전 변환, 평가 데이터 100문장, 자동 채점.</p></div>
     <div class="card"><div class="no">BACKEND · INTEGRATION</div><h4>신경호 — 백엔드 · 통합</h4><p>FastAPI 서버, 라이브러리·나만의 책 저장 API, Kafka 파이프라인, PostgreSQL(pgvector)·Redis, 문서 QA API, Docker·AWS 배포, CI, 처리 시간 측정.</p></div>
     <div class="card"><div class="no">MOTION · ML</div><h4>황유민 — 모션 데이터 · ML</h4><p>MediaPipe 키포인트 추출, Spark 배치 전처리, 모션 DB와 모션 워커, PyTorch 수어 단어 인식 모델.</p></div>
@@ -565,7 +604,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <li>칸반(Backlog → Todo → In progress → Review → Done), 마일스톤은 일정 구간. <span class="mono">docker compose up</span> 한 번으로 전체 실행.</li>
     <li>API 키는 <span class="mono">.env</span>와 GitHub Secrets에만. 원본 데이터셋 영상·음원·책 스캔본은 저장소에 올리지 않는다.</li>
   </ul>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>15</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>16</span></div>
 </section>
 
 <!-- 10. SCHEDULE -->
@@ -600,7 +639,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>2/13~2/19</td><td>안정화, 코드 확정</td><td><span class="mono">v1.0</span> 태그</td></tr>
     <tr><td>2/20~2/25</td><td>시연 리허설, 발표 자료</td><td><b>최종본</b>·시연 영상</td></tr>
   </table>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>16</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>17</span></div>
 </section>
 
 <!-- 11. IMPACT + RISK -->
@@ -621,7 +660,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>LLM이 사전에 없는 단어 출력</td><td>어휘 JSON enum 제한 → RAG로 사전·예문 제공 → 임베딩 유사도 대체 → 지문자</td></tr>
     <tr><td>문서 QA 봇의 지어낸 답</td><td>검색된 문서 안에서만 답하고 출처 표시, 근거가 없으면 '찾지 못함'</td></tr>
     <tr><td>렌더링·API 지연 누적</td><td>지연 스트리밍(60초 여유), 앞 문장 재생 중 다음 문장 렌더링, Redis 캐싱, 워커 병렬화</td></tr>
-    <tr><td>Pi 3B 추론 속도 부족</td><td>초당 1장 미만이면 페이지가 바뀔 때만 사진 전송, 검출은 서버에서. 필요하면 Pi 4 구매</td></tr>
+    <tr><td>Pi 3B 추론 속도·메모리 부족</td><td>초당 1장 미만이면 페이지가 바뀔 때만 사진 전송, 검출은 서버에서. 키오스크 화면이 무거우면 mpv로 영상만 재생. Pi 4는 필요할 때만(미정)</td></tr>
     <tr><td>동요 반주로 가사 인식 저하</td><td>Demucs 보컬 분리 기본 적용, 12/15~12/18에 분리 유무별 인식률 비교</td></tr>
     <tr><td>유튜브 약관·저작권</td><td>연구·시연용으로만, 처리 후 바로 삭제, 저작권 만료 동요·팀 녹음 영상으로 시연. 막히면 오디오 파일 올리기</td></tr>
     <tr><td>동화 저작권</td><td>퍼블릭 도메인 원문만 사용, 최근 번역·각색본·삽화는 확인. 원본 음원·스캔본은 저장소 미업로드</td></tr>
@@ -630,7 +669,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>예산 초과($100)</td><td>API 사용 한도, 개발 중 캐시·목업, AWS·RunPod 미사용 시 중지, PM 주간 점검</td></tr>
     <tr><td>PM의 업무 집중(아바타·PM·앱)</td><td>아바타 품질을 먼저 지키고, 앱은 영상 재생 위주로 단순하게. 안드로이드만 확실히</td></tr>
   </table>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>17</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>18</span></div>
 </section>
 
 <!-- 12. APPENDIX -->
@@ -644,10 +683,11 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>책·페이지 단위 메시지 스키마</td><td>12/19~1/1 · 김형준</td><td><span class="mono">source</span>에 <span class="mono">library</span> 추가, payload에 <span class="mono">book_id</span>·<span class="mono">page_no</span> (제안)</td></tr>
     <tr><td>3D / 2D 아바타</td><td>12/15~12/18 PoC 후</td><td>3D(VRM) 우선, 실패 시 2D 스켈레톤</td></tr>
     <tr><td>앱의 영상 준비 알림 방식</td><td>12/19~1/1 · 김형준·신경호</td><td>WebSocket 또는 폴링</td></tr>
+    <tr><td>독서대 세부 범위</td><td>12/18 측정 후</td><td>버튼·LED·키오스크 우선, 나머지 선택</td></tr>
     <tr><td>재생 시작 지연 목표 단축</td><td>2/6~2/19 측정 후</td><td>현재 60초</td></tr>
   </table>
 
-  <h2 style="margin-top:7mm">출처</h2>
+  <h2 style="margin-top:0">출처</h2>
   <ol class="src" style="padding-left:5mm">
     <li>World Health Organization, "Deafness and hearing loss" fact sheet (2026-03-03). 재활이 필요한 청력 손실 4억 3천만 명, 그중 아동 3,400만 명. <a href="https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss">who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss</a></li>
     <li>Boston University, "Many deaf children—perhaps as many as 70 percent—are deprived of language" (2017-03-06). 농아동의 약 90~95%가 청인 부모에게서 태어남, 조기 ASL 습득의 이점. <a href="https://www.bu.edu/articles/2017/asl-language-acquisition">bu.edu/articles/2017/asl-language-acquisition</a></li>
@@ -661,7 +701,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <li>signbridge 팀 지침서(<span class="mono">docs/수어프로젝트_지침서.md</span>), README, 앱 화면 시안(<span class="mono">docs/design</span>). 서비스·시스템·일정·리스크 내용의 기준 문서.</li>
   </ol>
   <p class="small" style="margin-top:4mm">※ 문제 3의 '수어 동화는 대부분 사람이 촬영해 만든다'는 기존 앱 사례를 바탕으로 한 팀의 판단이며, 정량 통계는 아니다.</p>
-  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>18</span></div>
+  <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>19</span></div>
 </section>
 
 </body>
