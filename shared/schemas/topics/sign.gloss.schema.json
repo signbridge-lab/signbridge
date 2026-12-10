@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://signbridge-lab.github.io/signbridge/schemas/topics/sign.gloss.schema.json",
+  "title": "sign.gloss",
+  "description": "LLM 워커(박은서) → 모션 워커(황유민). 지침서 3.6.",
+  "$ref": "../envelope.schema.json",
+  "properties": {
+    "source": { "const": "llm" },
+    "payload": {
+      "type": "object",
+      "required": ["signs", "sentence_type", "start_ms", "end_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "signs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["gloss", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "gloss": {
+                "description": "대문자 글로스. word는 어휘 100개 안의 단어, fingerspell은 지문자로 쓸 철자. 어휘 enum은 어휘 목록 확정 후 추가",
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9-]*$"
+              },
+              "type": { "enum": ["word", "fingerspell"] }
+            }
+          }
+        },
+        "sentence_type": { "$ref": "#/$defs/sentence_type" },
+        "start_ms": { "type": "integer", "minimum": 0 },
+        "end_ms": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "$defs": {
+    "sentence_type": {
+      "description": "statement(평서), yn_question(예/아니오 질문), wh_question(의문사 질문), negation(부정). 아바타 표정이 달라진다",
+      "enum": ["statement", "yn_question", "wh_question", "negation"]
+    }
+  }
+}

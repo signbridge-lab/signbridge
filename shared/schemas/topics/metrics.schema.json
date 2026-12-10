@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://signbridge-lab.github.io/signbridge/schemas/topics/metrics.schema.json",
+  "title": "metrics",
+  "description": "모든 모듈 → 서버(처리 시간 측정). 지침서는 'trace_id와 시각을 남긴다'까지만 정한다. trace_id·시각(created_at)·모듈(source)은 봉투에 있으므로 payload 필드는 아직 정하지 않는다. 제안: proposals/0001-open-questions.md",
+  "$ref": "../envelope.schema.json",
+  "properties": {
+    "payload": { "type": "object" }
+  }
+}

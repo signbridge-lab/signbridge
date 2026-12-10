@@ -1,0 +1,3 @@
+jsonschema>=4.18
+rfc3339-validator  # created_at 같은 date-time 형식 검사에 필요
+pytest

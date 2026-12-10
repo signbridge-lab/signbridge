@@ -1,0 +1,7 @@
+{
+  "msg_id": "8de4e2da-91cf-4ebb-a2ff-dfae7abb9c09",
+  "source": "server",
+  "created_at": "2026-12-10T09:00:02Z",
+  "trace_id": "6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13",
+  "payload": { "reason": "schema validation failed: payload.start_ms is required" }
+}

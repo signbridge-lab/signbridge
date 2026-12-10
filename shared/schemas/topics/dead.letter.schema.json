@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://signbridge-lab.github.io/signbridge/schemas/topics/dead.letter.schema.json",
+  "title": "dead.letter",
+  "description": "모든 모듈 → 서버(실패 메시지 확인·재처리). 3번 재시도 후 실패했거나 스키마 검사에서 떨어진 메시지를 실패 이유와 함께 남긴다 (지침서 4.7). 원본 메시지를 담는 필드 이름 등은 제안: proposals/0001-open-questions.md",
+  "$ref": "../envelope.schema.json",
+  "properties": {
+    "payload": {
+      "type": "object",
+      "required": ["reason"],
+      "properties": {
+        "reason": { "description": "실패 이유", "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

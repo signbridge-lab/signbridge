@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://signbridge-lab.github.io/signbridge/schemas/topics/input.raw.schema.json",
+  "title": "input.raw",
+  "description": "입력 모듈 → 서버. 카메라(이종연, 지침서 2.6)는 글자 크롭 이미지, 음성·자막(박은서, 지침서 3.6)은 문장 텍스트와 시간 구간.",
+  "$ref": "../envelope.schema.json",
+  "properties": {
+    "source": { "enum": ["camera", "audio", "subtitle"] }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "source": { "const": "camera" },
+        "payload": { "$ref": "#/$defs/image_text" }
+      }
+    },
+    {
+      "properties": {
+        "source": { "enum": ["audio", "subtitle"] },
+        "payload": { "$ref": "#/$defs/text_segment" }
+      }
+    }
+  ],
+  "$defs": {
+    "image_text": {
+      "description": "카메라가 검출한 글자 영역 (글자가 검출된 경우에만 보냄)",
+      "type": "object",
+      "required": ["type", "image_b64", "bbox", "confidence", "device_id", "captured_at", "frame_id"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "image_text" },
+        "image_b64": {
+          "description": "크롭한 JPEG의 base64. 원본 JPEG 300KB 이하 (base64로 약 400KB)",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 409600,
+          "contentEncoding": "base64",
+          "contentMediaType": "image/jpeg"
+        },
+        "bbox": {
+          "description": "글자 영역 [x1, y1, x2, y2] (픽셀)",
+          "type": "array",
+          "items": { "type": "number", "minimum": 0 },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "device_id": { "type": "string", "minLength": 1 },
+        "captured_at": {
+          "description": "촬영 시각 (처리 시간 측정용)",
+          "type": "string",
+          "format": "date-time"
+        },
+        "frame_id": {
+          "description": "프레임 번호 (중복 판단용)",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "text_segment": {
+      "description": "Whisper 또는 자막 파서가 만든 문장 하나. 필드 이름 text는 초안 (지침서는 '텍스트'라고만 적음)",
+      "type": "object",
+      "required": ["text", "start_ms", "end_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "start_ms": { "type": "integer", "minimum": 0 },
+        "end_ms": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
