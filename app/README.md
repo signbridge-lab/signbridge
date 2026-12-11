@@ -11,13 +11,15 @@
 | --- | --- | --- |
 | 동화 서가 (시안 A1) | `src/app/(tabs)/index.tsx` | 가짜 동화 4권, 분류 필터 |
 | 책 읽기 (A2 세로 · A3 가로) | `src/app/book/[id].tsx` | 쪽마다 수어 영상, 끝나면 자동 넘김, 이전·다음·일시 정지 |
-| 동요 (C1) | `src/app/(tabs)/songs.tsx` | 링크 입력 칸(서버 연결 전), 예시 동요 2곡 |
+| 동요 (C1) | `src/app/(tabs)/songs.tsx` | 유튜브 링크 확인 후 처리 중 화면으로, 예시 동요 2곡, 파일 올리기 링크 |
 | 동요 재생 (C3) | `src/app/song/[id].tsx` | 가사 한 줄 = 영상 하나, 줄 누르면 그 줄부터 |
-| 나만의 책 (B1) | `src/app/(tabs)/my-books.tsx` | 안내만 (최종 단계에서 연결) |
+| 나만의 책 (B1) | `src/app/(tabs)/my-books.tsx` | 책 이름 넣고 만들기 → 처리 중 화면, 예시로 만든 책 1권 |
+| 처리 중 (B2·C2, 지연 스트리밍) | `src/app/make/[id].tsx` | 단계별 진행, "약 N초 뒤 시작", 첫 영상 준비되면 바로 보기 (가짜 작업은 약 24초) |
+| 파일 올리기 | `src/app/upload.tsx` | 자막(SRT·VTT)·오디오(MP3·WAV·M4A) 고르기, 50MB 제한, 처리 중 화면으로 |
 | 보기 설정 (D1) | `src/app/settings.tsx` | 수어 속도·글자 크기·글로스·자동 넘김·아바타 크게, 기기에 저장 |
 
 - 데이터는 `src/data/mock.ts`, 서버 연결 지점은 `src/api/client.ts` 하나다. `EXPO_PUBLIC_API_URL`을 넣으면 가짜 데이터 대신 서버를 부른다. 필요한 서버 API는 [API.md](API.md)에 제안으로 정리했다(신경호와 합의 필요).
-- 영상은 아직 진짜 수어가 아니다. Shinano 렌더링 샘플 2개(감사·커피)를 쪽마다 돌려 쓴다.
+- 영상은 아직 그 문장의 수어가 아니다. 새 아동 아바타로 렌더링한 낱말 샘플 5개(감사·커피·우유·춥다·자다)를 쪽마다 돌려 쓴다.
 
 ## 실행
 
@@ -31,9 +33,9 @@ npm run typecheck     # 타입 검사
 
 ### 가짜 수어 영상 넣기
 
-영상 파일은 저장소에 올리지 않는다(`.gitignore`). `app/public/mock-media/`에 아래 3개를 넣는다. 파일은 김형준에게 받는다. 없으면 영상 자리에 "영상을 불러오지 못했어요"만 나오고 나머지는 그대로 동작한다.
+영상 파일은 저장소에 올리지 않는다(`.gitignore`). `app/public/mock-media/`에 아래 6개를 넣는다. 파일은 김형준에게 받는다. 없으면 영상 자리에 "영상을 불러오지 못했어요"만 나오고 나머지는 그대로 동작한다.
 
-- `sign-thanks.mp4`, `sign-coffee.mp4` (480×480, H.264, 소리 없음)
+- `sign-thanks.mp4`, `sign-coffee.mp4`, `sign-milk.mp4`, `sign-cold.mp4`, `sign-sleep.mp4` (480×480, H.264, 소리 없음)
 - `poster.jpg`
 
 ## 라즈베리파이 키오스크 모드

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,9 +15,15 @@ export default function Songs() {
   const [link, setLink] = useState('');
   const [notice, setNotice] = useState('');
 
-  const submit = () => {
-    // 1/16 이후 POST /songs 로 연결. 지금은 안내만 한다.
-    setNotice(api.usingMock ? '서버 연결 전이라 아래 예시 동요로 확인해 주세요.' : '보냈어요. 가사를 듣는 중이에요.');
+  const submit = async () => {
+    const url = link.trim();
+    if (!/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(url)) {
+      setNotice('유튜브 링크가 아닌 것 같아요. 유튜브 앱에서 공유 → 링크 복사를 눌러 붙여 넣어 주세요.');
+      return;
+    }
+    setNotice('');
+    const { id } = await api.startJob('song', url, { url });
+    router.push(`/make/${id}`);
   };
 
   return (
@@ -52,7 +59,9 @@ export default function Songs() {
             </View>
           </LinkRow>
         ))}
-        <Text style={[styles.sub, { marginTop: 16 }]}>링크가 안 열리면 오디오·자막 파일 올리기 (준비 중)</Text>
+        <LinkRow href="/upload" label="오디오나 자막 파일 올리기">
+          <Text style={styles.uploadLink}>링크가 안 열리면 오디오·자막 파일 올리기 →</Text>
+        </LinkRow>
       </ScrollView>
     </SafeAreaView>
   );
@@ -75,4 +84,5 @@ const styles = StyleSheet.create({
   thumb: { width: 72, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 17, fontWeight: '700', color: colors.ink },
   sub: { fontSize: 13, color: colors.sub, marginTop: 2 },
+  uploadLink: { fontSize: 15, color: colors.ink, textDecorationLine: 'underline', marginTop: 8 },
 });

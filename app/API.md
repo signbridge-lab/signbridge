@@ -57,3 +57,9 @@
 
 - 1차 연결은 **폴링**(2초마다)으로 충분하다. 문장별 준비 알림을 WebSocket으로 받을지는 12/19~1/1에 신경호와 정한다.
 - 앱은 `startsIn` 카운트다운(시안 B5·C2)을 보여 주고, 다음 문장 영상을 미리 받아 끊김 없이 이어 튼다.
+- 처리 중 화면(`src/app/make/[id].tsx`)에 단계를 보여 주려고 아래 필드도 있으면 좋다(제안): `kind`(book·song·subtitle·audio), `title`, `step`(지금 단계 번호), `delay`(입력 뒤 첫 영상까지 걸린 초), 끝나면 `bookId` 또는 `songId`, 실패하면 `status: "failed"`와 `error`.
+
+### `GET /my-books`, `POST /my-books` — 나만의 책 (제안)
+
+- `GET /my-books`: `GET /books`와 같은 형태, `category: "mine"`.
+- `POST /my-books { "title": "..." }` → `{ "jobId": "..." }`. 실제 쪽 사진은 도서관 독서대(Pi)가 찍어 서버로 보낸다. 앱에서 만들기를 시작할지, Pi 버튼으로만 시작할지는 **TEAM DECISION NEEDED**(이종연·신경호와 12/19~1/1에 정함).
