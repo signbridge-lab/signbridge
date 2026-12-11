@@ -1,0 +1,101 @@
+﻿gloss,category,source,english_forms,note
+HAPPY,감정,story,happy,
+SAD,감정,story,sad,
+ANGRY,감정,story,angry,
+SCARED,감정,story,scared,
+SURPRISE,감정,story,surprised,
+SORRY,감정,story,sorry,
+LOVE,감정,story,love,
+SMILE,감정,story,smiles;smile,
+CRY,감정,story,cries;cry,
+MAN,인물,story,man,
+BOY,인물,story,boy,
+SON,인물,story,son,
+FATHER,인물,story,father,
+FRIEND,인물,story,friend,
+FAIRY,인물,story,fairy,WLASL에 없으면 대체 필요
+FOX,동물,story,fox,
+CAT,동물,story,cat,
+FISH,동물,story,fish,
+DONKEY,동물,story,donkey;donkeys,
+BUG,동물,story,cricket,원작의 말하는 귀뚜라미. CRICKET 수어가 없으면 BUG
+HE,대명사,story,he;him,IX(3인칭 가리키기). 글로스 표기는 박은서와 맞춤
+HIS,대명사,story,his,"추가 후보: 소유 POSS(3인칭). 7번 나옴. 모션 데이터 확인 필요"
+I,대명사,both,i;me,IX(1인칭)
+YOU,대명사,both,you,IX(2인칭)
+THEY,대명사,story,they;them,IX(복수)
+MY,대명사,story,my,소유
+YOUR,대명사,story,your,소유
+WALK,행동,story,walk,
+TALK,행동,story,talk;talks,
+SAY,행동,story,says;say,
+LISTEN,행동,story,listen,
+GO,행동,story,go;goes,
+COME,행동,story,comes;come;came,
+RUN,행동,story,run,
+JUMP,행동,story,jumps;jump,
+SWIM,행동,story,swim,
+PLAY,행동,story,play,
+WORK,행동,story,works;work,
+SLEEP,행동,story,sleeps;sleep,
+WAKE-UP,행동,story,wakes;wake,
+EAT,행동,story,eats;eat,
+HUG,행동,story,hug,
+FIND,행동,story,finds;find,
+MAKE,행동,story,makes;make,
+NAME,행동,story,names;name,
+WANT,행동,story,wants;want,
+HAVE,행동,story,has;have,
+GIVE,행동,story,gives;give,
+TAKE,행동,story,take;takes,
+BUY,행동,story,buys;buy,
+SELL,행동,story,sells;sell,
+MEET,행동,story,meets;meet,
+HELP,행동,story,helps;help,
+LIE,행동,story,lie;lies;tells,"""tells a lie""도 LIE 하나로"
+GROW,행동,story,grows;grow,
+WONDER,행동,song,wonder,
+SHINE,행동,song,twinkle,"twinkle을 반짝임(SHINE)으로"
+CAN,기능,story,can,
+NOT,기능,story,not,
+NO,기능,story,no,
+BUT,기능,story,but,
+AGAIN,기능,story,again,
+THEN,기능,story,then,"추가 후보: 3번 나옴. 빼면 순서만으로 표현. 모션 데이터 확인 필요"
+FROM,기능,story,from,"추가 후보: 1번(from the wood). 빼도 뜻이 남으면 다른 단어로 교체 가능"
+VERY,기능,story,very,
+IN,기능,both,in;into,
+SAME,기능,song,like,"like(~처럼) = SAME-AS"
+WHERE,의문사,story,where,
+WHAT,의문사,song,what,
+HOW,의문사,song,how,
+HOME,장소,story,home,
+SCHOOL,장소,story,school,
+OCEAN,장소,story,sea,
+PLACE,장소,story,land,"Toy Land = TOY PLACE"
+WORLD,장소,song,world,
+SKY,자연,song,sky,
+STAR,자연,song,star,
+WOOD,사물,story,wood;wooden,
+BOOK,사물,story,book,
+MONEY,사물,story,money,
+TOY,사물,story,toy,
+DIAMOND,사물,song,diamond,WLASL에 없으면 대체 필요
+NOSE,몸,story,nose,
+EAR,몸,story,ears;ear,
+OLD,묘사,story,old,
+POOR,묘사,story,poor,
+GOOD,묘사,story,good,
+BAD,묘사,story,bad,
+BIG,묘사,story,big,
+SMALL,묘사,both,small;little,
+LONG,묘사,story,long,
+REAL,묘사,story,real,
+HIGH,묘사,song,high,
+UP,묘사,song,up;above,
+DAY,시간,story,day,
+MORNING,시간,story,morning,
+NIGHT,시간,story,night,
+EVERYDAY,시간,story,every,"every day = EVERYDAY 하나"
+ONE,숫자,story,one,"one day, one morning"
+FINISH,기능,story,end,"The end = FINISH"
