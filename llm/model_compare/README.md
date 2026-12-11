@@ -11,6 +11,7 @@
 | `sentences.json` | 비교용 10문장. 정답 100문장(평가용)과 겹치지 않게 한다 |
 | `vocab_draft.json` | **임시** 어휘 목록. 정식 어휘 100개(황유민과 12/14까지)가 나오면 교체 |
 | `compare.py` | 비교 스크립트. 결과는 `results/`에 CSV로 저장(커밋 안 함) |
+| `tests/test_check_output.py` | 출력 스키마를 어긴 답(type 빠짐·값 오류·남는 필드 등)이 통과하지 않는지 확인 |
 
 ## 실행
 
@@ -41,6 +42,15 @@ python -m venv .venv
 | 평균 응답 시간 | 2.7초 | 1.6초 |
 | 원문에 없는 단어 추가 | 없음 | 1건 (story-02에 `YESTERDAY` 추가) |
 | 뜻이 빠진 문장 | 없음 | 2건 (song-03 노 젓기 → `GO`, song-05 `WATER SPOUT` 빠짐) |
+
+**"스키마 통과"의 뜻**: 모델 출력의 `signs`와 `sentence_type` 두 필드를 출력 스키마(`compare.py`의 `GlossOutput`, pydantic)로 검사해 모두 통과한 문장 수다. 규칙은 `shared/schemas/topics/sign.gloss.schema.json`의 payload와 같다.
+- `signs`: 1개 이상, 각 항목은 `gloss`(`^[A-Z][A-Z0-9-]*$`)와 `type`(`word` 또는 `fingerspell`)이 꼭 있고 다른 필드는 없음
+- `sentence_type`: `statement`, `yn_question`, `wh_question`, `negation` 중 하나
+- 이 두 필드 밖의 필드가 있으면 실패
+- `start_ms`·`end_ms`는 입력 모듈이 붙이는 값이라 이 검사에 들어가지 않는다
+- 어휘 밖 단어는 스키마와 따로 센다 (위 "어휘 밖 `word` 글로스" 줄)
+
+처음(12/10) 검사 코드는 `type`을 확인하지 않았다. 12/11 위 검사로 바꾸고 캐시에 저장된 같은 출력으로 다시 돌려(추가 요금 없음) 두 모델 모두 10/10을 다시 확인했다. 검사 테스트: `python -m pytest llm/model_compare/tests`
 
 문장별 글로스 (fs = 지문자)
 

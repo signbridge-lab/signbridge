@@ -21,6 +21,9 @@ import re
 import sys
 import time
 from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
@@ -168,32 +171,56 @@ def call_model(client, model: str, effort: str, user_prompt: str) -> dict:
     }
 
 
+class Sign(BaseModel):
+    """sign.gloss payload 의 signs[] 한 항목. 정해진 필드 밖의 값은 받지 않는다."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    gloss: str = Field(pattern=GLOSS_RE.pattern)
+    type: Literal["word", "fingerspell"]
+
+
+class GlossOutput(BaseModel):
+    """모델 출력 검사용 (OUTPUT_SCHEMA 와 같은 규칙 + gloss 패턴 + signs 1개 이상)."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    signs: list[Sign] = Field(min_length=1)
+    sentence_type: Literal["statement", "yn_question", "wh_question", "negation"]
+
+
 def check_output(raw_text: str, vocab: list[str]) -> dict:
-    """스키마·어휘 검사. sign.gloss 스키마의 gloss 패턴과 sentence_type enum 을 따른다."""
+    """출력 스키마 검사(pydantic) + 어휘 검사.
+
+    schema_ok 는 signs(각 항목의 gloss 형식·type 값, 빠진 필드·남는 필드 없음)와
+    sentence_type 이 출력 스키마를 모두 통과했을 때만 True 다.
+    """
+    empty = {"schema_ok": False, "gloss": "", "sentence_type": "", "oov": ""}
     try:
         data = json.loads(raw_text)
     except json.JSONDecodeError:
-        return {"schema_ok": False, "gloss": "", "sentence_type": "", "oov": "", "error": "JSON 아님"}
-    signs = data.get("signs") or []
-    problems = []
-    if not signs:
-        problems.append("signs 비어 있음")
-    if data.get("sentence_type") not in SENTENCE_TYPES:
-        problems.append("sentence_type 오류")
-    bad_pattern = [s.get("gloss", "") for s in signs if not GLOSS_RE.match(s.get("gloss", ""))]
-    if bad_pattern:
-        problems.append("글로스 형식 오류: " + " ".join(bad_pattern))
+        return {**empty, "error": "JSON 아님"}
+
+    try:
+        out = GlossOutput.model_validate(data)
+    except ValidationError as e:
+        problems = [f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in e.errors()]
+        # 표에 보이도록 읽을 수 있는 만큼만 글로스를 남긴다
+        signs = data.get("signs") if isinstance(data, dict) else None
+        gloss_str = " ".join(
+            str(s.get("gloss", "")) for s in signs if isinstance(s, dict)
+        ) if isinstance(signs, list) else ""
+        return {**empty, "gloss": gloss_str, "error": "; ".join(problems)}
+
     vocab_set = set(vocab)
-    oov = [s["gloss"] for s in signs if s.get("type") == "word" and s.get("gloss") not in vocab_set]
-    gloss_str = " ".join(
-        s.get("gloss", "") + ("(fs)" if s.get("type") == "fingerspell" else "") for s in signs
-    )
+    oov = [s.gloss for s in out.signs if s.type == "word" and s.gloss not in vocab_set]
+    gloss_str = " ".join(s.gloss + ("(fs)" if s.type == "fingerspell" else "") for s in out.signs)
     return {
-        "schema_ok": not problems,
+        "schema_ok": True,
         "gloss": gloss_str,
-        "sentence_type": data.get("sentence_type", ""),
+        "sentence_type": out.sentence_type,
         "oov": " ".join(oov),
-        "error": "; ".join(problems),
+        "error": "",
     }
 
 
