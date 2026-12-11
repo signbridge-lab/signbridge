@@ -41,7 +41,7 @@ export default function Upload() {
   };
 
   const send = async () => {
-    if (!file || !kind) return;
+    if (!file || !kind || !api.fileUploadReady) return;
     setBusy(true);
     try {
       const { id } = await api.startJob(kind, file.name);
@@ -77,7 +77,13 @@ export default function Upload() {
           </Text>
         ) : null}
 
-        <Button label={busy ? '보내는 중…' : '수어로 바꾸기'} onPress={send} disabled={!file || !kind || busy} style={{ marginTop: 20 }} />
+        <Button
+          label={busy ? '보내는 중…' : '수어로 바꾸기'}
+          onPress={send}
+          disabled={!file || !kind || busy || !api.fileUploadReady}
+          style={{ marginTop: 20 }}
+        />
+        {!api.fileUploadReady ? <Text style={styles.error}>서버로 파일을 보내는 기능은 아직 연결 전이에요.</Text> : null}
         <Text style={styles.note}>저작권이 있는 노래·영상은 올리지 말아 주세요. 올린 소리는 변환한 뒤 바로 지워요.</Text>
       </ScrollView>
     </SafeAreaView>

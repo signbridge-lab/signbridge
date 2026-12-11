@@ -87,6 +87,8 @@ function mockJob(id: string): Job | undefined {
 
 export const api = {
   usingMock: !API_URL,
+  // 파일 업로드(multipart)는 서버와 아직 연결 안 됨
+  fileUploadReady: !API_URL,
 
   listBooks(): Promise<Book[]> {
     return API_URL ? get('/books') : wait(books);
@@ -108,7 +110,7 @@ export const api = {
   },
 
   // 변환 시작: 동요 링크, 자막·오디오 파일, 나만의 책. 서버는 작업 id를 돌려준다.
-  // 파일은 서버 연결 때 multipart 업로드로 바꾼다(API.md "파일 올리기").
+  // 파일(자막·오디오)은 아직 서버로 보내지 않는다. 서버 모드에서는 upload 화면이 보내기를 막는다(multipart 연결 후 풀기).
   // 서버: API.md의 POST /songs · /subtitles · /audio, 응답 { jobId }.
   startJob(kind: JobKind, title: string, input?: { url?: string }): Promise<{ id: string }> {
     if (API_URL) {
@@ -130,7 +132,8 @@ export const api = {
       current: r.status === 'done' ? STEPS[r.kind ?? 'song'].length : (r.step ?? 0),
       readyIn: r.ready?.length ? 0 : r.startsIn,
       delay: r.delay ?? r.startsIn ?? 0,
-      resultHref: r.ready?.length ? (r.kind === 'book' ? `/book/${r.bookId}` : `/song/${r.songId}`) : null,
+      // 재생할 곳(bookId·songId)이 있을 때만 "지금 보기"를 켠다.
+      resultHref: !r.ready?.length ? null : r.kind === 'book' ? (r.bookId ? `/book/${r.bookId}` : null) : r.songId ? `/song/${r.songId}` : null,
       failed: r.status === 'failed' ? (r.error ?? '변환에 실패했어요') : undefined,
     }));
   },
