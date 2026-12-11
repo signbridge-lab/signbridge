@@ -22,8 +22,12 @@ export default function Songs() {
       return;
     }
     setNotice('');
-    const { id } = await api.startJob('song', url, { url });
-    router.push(`/make/${id}`);
+    try {
+      const { id } = await api.startJob('song', url, { url });
+      router.push(`/make/${id}`);
+    } catch {
+      setNotice('보내지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.');
+    }
   };
 
   return (

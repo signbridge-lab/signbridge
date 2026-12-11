@@ -15,22 +15,32 @@ export default function Making() {
   const [job, setJob] = useState<Job | undefined>();
   const [missing, setMissing] = useState(false);
 
+  const [netError, setNetError] = useState(false);
+
   useEffect(() => {
     let alive = true;
+    let t: ReturnType<typeof setTimeout> | undefined;
     const tick = () =>
       api
         .getJob(id)
         .then((j) => {
           if (!alive) return;
-          if (!j) setMissing(true);
+          setNetError(false);
+          if (!j) return setMissing(true);
           setJob(j);
+          // 다 됐거나 실패하면 더 묻지 않는다.
+          if (!j.resultHref && !j.failed) t = setTimeout(tick, 1000);
         })
-        .catch(() => alive && setMissing(true));
+        .catch(() => {
+          if (!alive) return;
+          // 요청 실패: 화면은 그대로 두고 안내만 띄운 뒤 조금 늦게 다시 묻는다.
+          setNetError(true);
+          t = setTimeout(tick, 3000);
+        });
     tick();
-    const t = setInterval(tick, 1000);
     return () => {
       alive = false;
-      clearInterval(t);
+      if (t) clearTimeout(t);
     };
   }, [id]);
 
@@ -49,6 +59,16 @@ export default function Making() {
   }
 
   const ready = !!job?.resultHref;
+  const failed = job?.failed;
+  const headline = failed
+    ? '만들지 못했어요'
+    : ready
+      ? '첫 영상 준비됨'
+      : !job
+        ? '…'
+        : job.readyIn == null
+          ? '준비 시간을 계산하는 중'
+          : `약 ${job.readyIn}초 뒤 시작`;
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.wrap}>
@@ -59,32 +79,42 @@ export default function Making() {
         {job ? <Text style={styles.sub} numberOfLines={2}>{job.title}</Text> : null}
 
         <View style={styles.stage} accessibilityLiveRegion="polite">
-          <Text style={styles.big}>{ready ? '첫 영상 준비됨' : job ? `약 ${job.readyIn}초 뒤 시작` : '…'}</Text>
+          <Text style={[styles.big, failed ? { color: '#F2A48F' } : null]}>{headline}</Text>
           <Text style={styles.stageSub}>
-            방송 수어 통역처럼 조금 늦게 시작하지만, 시작하면 멈추지 않고 이어서 나와요.
-            {job ? ` (입력 뒤 ${job.delay}초 늦게)` : ''}
+            {failed
+              ? failed
+              : `방송 수어 통역처럼 조금 늦게 시작하지만, 시작하면 멈추지 않고 이어서 나와요.${job && job.delay ? ` (입력 뒤 ${job.delay}초 늦게)` : ''}`}
           </Text>
         </View>
+        {netError ? (
+          <Text style={styles.warn} accessibilityLiveRegion="polite">
+            서버와 연결이 잠깐 끊겼어요. 다시 확인하는 중이에요.
+          </Text>
+        ) : null}
 
         <View style={{ marginTop: 20, gap: 10 }}>
           {(job?.steps ?? []).map((s, i) => {
-            const state = i < job!.current ? 'done' : i === job!.current ? 'now' : 'wait';
+            const state = i < job!.current ? 'done' : i === job!.current ? (failed ? 'fail' : 'now') : 'wait';
             return (
               <View key={s.key} style={styles.step} accessibilityLabel={`${s.label} ${state === 'done' ? '끝남' : state === 'now' ? '하는 중' : '기다림'}`}>
-                <View style={[styles.dot, state === 'done' && { backgroundColor: colors.done }, state === 'now' && { backgroundColor: colors.signal }]} />
+                <View style={[styles.dot, state === 'done' && { backgroundColor: colors.done }, (state === 'now' || state === 'fail') && { backgroundColor: colors.signal }]} />
                 <Text style={[styles.stepText, state === 'wait' && { color: colors.sub }, state === 'now' && { fontWeight: '700' }]}>{s.label}</Text>
-                <Text style={styles.stepState}>{state === 'done' ? '끝' : state === 'now' ? '하는 중' : ''}</Text>
+                <Text style={styles.stepState}>{state === 'done' ? '끝' : state === 'now' ? '하는 중' : state === 'fail' ? '실패' : ''}</Text>
               </View>
             );
           })}
         </View>
 
-        <Button
-          label={ready ? '지금 보기' : '준비되면 볼 수 있어요'}
-          disabled={!ready}
-          onPress={() => job?.resultHref && router.replace(job.resultHref as never)}
-          style={{ marginTop: 28 }}
-        />
+        {failed ? (
+          <Button label="돌아가서 다시 하기" onPress={goBack} style={{ marginTop: 28 }} />
+        ) : (
+          <Button
+            label={ready ? '지금 보기' : '준비되면 볼 수 있어요'}
+            disabled={!ready}
+            onPress={() => job?.resultHref && router.replace(job.resultHref as never)}
+            style={{ marginTop: 28 }}
+          />
+        )}
         {api.usingMock ? <Text style={styles.note}>서버 연결 전이라 예시 결과를 보여 줘요.</Text> : null}
       </ScrollView>
     </SafeAreaView>
@@ -103,5 +133,6 @@ const styles = StyleSheet.create({
   dot: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.line },
   stepText: { flex: 1, fontSize: size.body, color: colors.ink },
   stepState: { fontSize: 14, color: colors.sub },
+  warn: { marginTop: 12, color: colors.signal, fontSize: 15, fontWeight: '600' },
   note: { marginTop: 12, fontSize: 14, color: colors.sub, textAlign: 'center' },
 });

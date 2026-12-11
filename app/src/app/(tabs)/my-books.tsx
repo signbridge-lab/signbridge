@@ -14,12 +14,16 @@ export default function MyBooks() {
   const { data: mine } = useAsync(() => api.listMyBooks(), []);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   const start = async () => {
     setBusy(true);
+    setError('');
     try {
       const { id } = await api.startJob('book', title.trim() || '새 책');
       router.push(`/make/${id}`);
+    } catch {
+      setError('시작하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.');
     } finally {
       setBusy(false);
     }
@@ -44,6 +48,7 @@ export default function MyBooks() {
             accessibilityLabel="만들 책 이름"
           />
           <Button label={busy ? '시작하는 중…' : '책 찍어서 만들기'} onPress={start} disabled={busy} style={{ backgroundColor: colors.signal }} />
+          {error ? <Text style={styles.err} accessibilityLiveRegion="polite">{error}</Text> : null}
         </View>
 
         <Section title="내가 만든 책" note={`${mine?.length ?? 0}권`} />
@@ -80,6 +85,7 @@ const styles = StyleSheet.create({
     fontSize: size.body,
     color: colors.paper,
   },
+  err: { color: '#F2A48F', fontSize: 15, fontWeight: '600' },
   title: { fontSize: 17, fontWeight: '700', color: colors.ink },
   sub: { fontSize: 13, color: colors.sub, marginTop: 2 },
 });
