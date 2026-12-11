@@ -26,7 +26,6 @@ cd app
 npm install
 npx expo start        # 휴대폰의 Expo Go 앱으로 QR 찍기 (같은 와이파이)
 npm run web           # 브라우저로 보기
-npm run kiosk         # 키오스크 모드(Pi용)를 브라우저로 미리 보기
 npm run typecheck     # 타입 검사
 ```
 
@@ -42,7 +41,7 @@ npm run typecheck     # 타입 검사
 도서관에 두는 공용 수어 읽기 거치대용이다. 같은 코드를 웹으로 빌드해 Pi의 Chromium을 전체 화면으로 띄운다.
 
 - 키오스크 모드에서는 **서가와 책 읽기만** 보인다. 하단 탭·동요·나만의 책·설정은 숨긴다.
-- 켜는 법: 주소 끝에 `?kiosk=1` (한 번 켜면 그 창에서는 계속 유지), 또는 `EXPO_PUBLIC_KIOSK=1`로 빌드.
+- 켜는 법: 주소 끝에 `?kiosk=1` (예: `npm run web` 후 `http://localhost:8081/?kiosk=1`, 한 번 켜면 그 창에서는 계속 유지). 맥·리눅스에서는 `EXPO_PUBLIC_KIOSK=1`로 빌드해도 된다(윈도우 명령 프롬프트는 `set EXPO_PUBLIC_KIOSK=1` 후 빌드).
 - 화면은 7인치 디스플레이(800×480 가로) 기준으로 확인했다. 가로 화면이면 책과 아바타가 나란히 나온다.
 
 ```bash

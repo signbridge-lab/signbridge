@@ -42,3 +42,6 @@ yarn-error.*
 
 # 가짜 수어 영상(저장소에 올리지 않음, README 참고)
 /public/mock-media/
+
+# 루트 .gitignore(파이썬 템플릿)의 lib/ 줄이 앱 코드 폴더까지 무시하지 않게
+!src/lib/
