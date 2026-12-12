@@ -1,0 +1,12 @@
+# 황유민 파트(spark/, motion/) 개발 환경
+# 설치: python -m venv .venv && .venv\Scripts\pip install -r motion/requirements.txt
+# PySpark는 Java(JDK 17)가 필요하다.
+# MediaPipe 모델 파일(.task)과 영상·Parquet는 레포에 넣지 않는다(레포 밖 데이터 폴더에 둔다).
+mediapipe>=0.10.30
+opencv-python>=4.10
+numpy>=2
+pandas>=2.2,<3  # PySpark 4.x가 pandas 3을 아직 완전히 지원하지 않는다
+pyarrow>=17
+pyspark>=4.0,<5
+pytest>=8
+ruff>=0.6

@@ -4,5 +4,39 @@
 - 하는 일: 모션 DB와 모션 워커(글로스 → 키포인트 시퀀스)
 - 지침: [docs/guides/04-motion-ml.md](../docs/guides/04-motion-ml.md)
 - 규칙: 프레임별 키포인트는 Redis `motion:<trace_id>`에 두고 메시지에는 키만.
+- 영상·Parquet·모델 파일은 레포에 넣지 않는다(`.gitignore`로 막아 둠). 개발 환경: `pip install -r motion/requirements.txt`
 
-아직 코드는 없다. 작업을 시작할 때 이 파일에 실행 방법을 적는다.
+## 데이터 출처 (팀 결정 전 제안안)
+
+단어당 학습·평가 영상 30~40개를 ASL Citizen → WLASL → PopSign ASL 순서로 채운다. 모션 DB 영상은 단어당 1개이고,
+인식 모델 학습·평가에는 쓰지 않는다(자동 채점 점수가 부풀려지지 않게).
+
+| 데이터셋 | 라이선스·주의 | 쓰는 곳 |
+| --- | --- | --- |
+| ASL Citizen | Microsoft Research 라이선스. 공유 금지(각자 받음), 프로젝트 종료 후 삭제 | 모션 DB(기준 수어자 P52), 학습·평가 |
+| WLASL | 연구용(C-UDA). 유튜브 출처 영상은 연구용으로 개인 PC에서만 받아 쓰고, 레포·팀 드라이브에 올리지 않는다 | 학습·평가, SAY·SKY 모션 DB |
+| PopSign ASL v2.1 | CC BY 4.0 (Georgia Tech). 셀카 화면이라 모션 DB에는 쓰지 않는다 | SKY·SAY·DONKEY·HE 학습·평가 보충 |
+
+## 영상 목록 만들기 (`data/build_manifest.py`)
+
+단어별 출처 표 [`data/vocab_sources.csv`](data/vocab_sources.csv)(gloss, motion_db, wlasl,
+citizen_train/val/test, popsign_train/val/test, 데이터셋별 영상 개수만 담음)에 맞춰
+키포인트 추출에 쓸 영상 목록을 만든다. 표와 개수가 다르면 경고하고, `--strict`면 실패한다.
+표의 단어는 [`llm/vocab/vocab_100.csv`](../llm/vocab/vocab_100.csv)와 같아야 한다(테스트로 확인).
+`FAIRY→WOMAN`은 우리 글로스 FAIRY를 WOMAN 손짓 영상으로 채운다는 뜻이다(`change` 열에 이유).
+
+```powershell
+python motion/data/build_manifest.py --data C:/signbridge-data `
+  --words HAPPY,SAD,BOOK,FISH,SKY --out C:/signbridge-data/manifests/test5.csv --strict
+```
+
+목록 열: `gloss`, `dataset`(asl_citizen·wlasl·popsign), `video_id`, `signer`, `split`(train·val·test),
+`role`(motion_db·train_eval), `path`. 목록에는 PC마다 다른 경로가 들어가므로 레포에 넣지 않는다.
+모션 DB 영상의 `split`은 원본 데이터셋 값 그대로라 `train`일 수 있다. 학습·평가 코드는
+`split`만 보지 말고 반드시 `role == "train_eval"`로 먼저 거른다.
+
+### 테스트
+
+```powershell
+python -m pytest motion/tests
+```
