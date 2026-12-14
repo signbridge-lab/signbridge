@@ -1,0 +1,15 @@
+# 데이터 파일은 레포에 넣지 않는다 (영상·키포인트·모델은 레포 밖 데이터 폴더에 둔다)
+*.mp4
+*.mov
+*.webm
+*.avi
+*.parquet
+*.task
+*.tflite
+*.pt
+*.pth
+*.onnx
+*.zip
+*.tar
+spark-warehouse/
+metastore_db/
