@@ -4,7 +4,12 @@
   (모델 파일은 파티션마다 한 번 읽고, MediaPipe는 영상마다 새로 시작한다).
 - --engine single: 같은 함수를 한 프로세스에서 차례로 돌린다 (Spark와 처리 시간 비교용).
 - 영상 하나당 Parquet 파일 하나: <out>/<GLOSS>/<dataset>_<video_id>.parquet
-- 프레임 간격을 --target-fps(기본 30)에 맞춘다. 120fps 영상은 4장에 1장만 처리한다.
+- 프레임 간격을 --target-fps(기본 30)에 맞춘다. 원본이 더 빠르면 0, 1/30, 2/30초… 목표 시각마다
+  가장 가까운 원본 프레임을 하나씩 남긴다(50·100·120fps 모두 초당 30장). 원본이 30fps 이하면 전부 남긴다.
+  프레임을 새로 만들거나 복사하지 않는다.
+- 기록 값: fps = 실제로 남긴 속도(원본이 더 빠르면 target_fps, 아니면 원본 fps).
+  time_ms = 그 프레임의 원본 영상 속 실제 시각. 재생·리샘플링은 time_ms를 기준으로 한다
+  (목표 시각과 최대 원본 반 프레임 간격만큼 차이 날 수 있다).
 - 긴 변이 1280px보다 큰 영상은 줄여서 넣는다(좌표는 0~1 비율이라 그대로).
 
 프레임마다 저장하는 값 (좌표 정규화·관절 순서는 12/19~1/1에 김형준과 확정, 여기서는 MediaPipe 원본 그대로):
@@ -73,14 +78,26 @@ def flat(landmarks, with_visibility: bool = False) -> list[float]:
     return out
 
 
-def keep_frame(
-    index: int, src_fps: float, target_fps: float, last_kept: float | None
-) -> bool:
-    """원본 index번째 프레임을 target_fps 간격으로 남길지 정한다 (last_kept는 마지막으로 남긴 시각, 초)."""
-    if src_fps <= target_fps * 1.05 or last_kept is None:
+def kept_fps(src_fps: float, target_fps: float) -> float:
+    """keep_frame으로 남긴 프레임의 실제 속도."""
+    return min(src_fps, target_fps)
+
+
+def keep_frame(index: int, src_fps: float, target_fps: float) -> bool:
+    """원본 index번째 프레임을 남길지 정한다.
+
+    원본이 target_fps보다 빠르면 목표 시각 k/target_fps마다 가장 가까운 원본 프레임 하나만 남긴다
+    (index번째 프레임에 가장 가까운 목표 칸 k를 구하고, 그 칸에 가장 가까운 프레임이 index일 때).
+    원본이 같거나 느리면 모두 남긴다.
+    """
+    if src_fps <= target_fps:
         return True
-    t = index / src_fps
-    return t - last_kept >= 1 / target_fps - 1e-6
+
+    def nearest(x: float) -> int:
+        return int(x + 0.5 + 1e-9)
+
+    k = nearest(index * target_fps / src_fps)
+    return nearest(k * src_fps / target_fps) == index
 
 
 def shrink(frame, max_side: int):
@@ -129,19 +146,18 @@ def extract_video(row: dict, landmarker, out_dir: Path, target_fps: float):
     if not cap.isOpened():
         raise OSError(f"영상을 열 수 없음: {row['path']}")
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    fps = min(src_fps, target_fps)
+    fps = kept_fps(src_fps, target_fps)
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
     cols: dict[str, list] = {k: [] for k in FRAME_FIELDS}
-    index, last_kept = 0, None
+    index = 0
     while cap.grab():  # 건너뛸 프레임은 grab만 하고 이미지로 꺼내지 않는다
-        if keep_frame(index, src_fps, target_fps, last_kept):
+        if keep_frame(index, src_fps, target_fps):
             ok, frame = cap.retrieve()
             if not ok:
                 break
-            last_kept = index / src_fps
-            ts = int(last_kept * 1000)
+            ts = int(index / src_fps * 1000)  # 원본 영상 속 실제 시각
             frame = shrink(frame, MAX_SIDE)
             image = mp.Image(
                 image_format=mp.ImageFormat.SRGB,
@@ -149,7 +165,7 @@ def extract_video(row: dict, landmarker, out_dir: Path, target_fps: float):
             )
             result = landmarker.detect_for_video(image, ts)
             cols["frame"].append(index)
-            cols["time_ms"].append(int(last_kept * 1000))
+            cols["time_ms"].append(ts)
             for k, v in frame_values(result).items():
                 cols[k].append(v)
             names = out_dir / "blendshape_names.txt"
