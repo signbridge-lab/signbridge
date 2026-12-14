@@ -33,6 +33,6 @@ python -m llm.vocab.check_vocab
 | --- | --- | --- |
 | 1 | HIS·THEN·FROM 모션 데이터 | 모션 DB(P52)에 있음 (#58 출처 표: 31·34·37개) |
 | 2 | 학습 영상이 적은 단어 | 모두 30개 이상으로 채움. SKY·HE·DONKEY는 PopSign 보충, FAIRY는 아래 3번 |
-| 3 | 실제 손짓 클립이 다른 단어 | 글로스 이름은 그대로 두고 클립만 바꿈: `FAIRY`→`WOMAN` 클립, `WAKE-UP`→`AWAKE` 클립 (출처 표 `change` 칸) |
+| 3 | 실제 손짓 클립이 다른 단어 | 글로스 이름은 그대로 두고 영상만 다른 이름으로 채움. **다른 손짓으로 교체**: `FAIRY`→`WOMAN` (FAIRY 영상이 WLASL 3개뿐). **같은 손짓, 데이터셋 이름만 다름**(ASL-LEX 기준): `I`=ME, `REAL`=TRUE, `WAKE-UP`=AWAKE, `SHINE`=SHINY. `SAY`는 MENTION과 손짓이 달라 WLASL·PopSign의 SAY 영상을 씀 |
 | 4 | 대명사 표기 | 영어 단어 그대로 `HE` `I` `YOU` `THEY` `MY` `YOUR` `HIS` (제안서 0002 2번). `vocab_100.csv` 메모의 IX 표기를 지움 |
 | 5 | 확정본 위치 | `llm/vocab/`에 그대로 둔다. 동화 원고 머리말의 `motion/vocab/` 경로도 고침 |
