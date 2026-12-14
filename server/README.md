@@ -23,7 +23,8 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 공백을 정리하고, 카메라 payload는 그대로 전달한다. 원본 `trace_id`와
 시간 구간은 유지하고 서버가 만든 메시지에 새 `msg_id`를 붙인다. 빈 문장과
 시작이 종료보다 늦은 구간은 함수가 오류로 반환한다(`ValueError`).
-이 함수의 호출 경로와 Kafka 발행은 후속 연동 작업이다.
+서버 호출부는 정규화 중 `ValueError`가 발생하면 실패 이유를 기록하고
+`dead.letter`로 보낸다. 실제 발행은 서버 호출 경로와 Kafka를 연결할 때 구현한다.
 
 ## 테스트
 
