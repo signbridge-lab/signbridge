@@ -2,7 +2,7 @@
 
 > 원작: Carlo Collodi, *The Adventures of Pinocchio* (1883, 퍼블릭 도메인). 영어 번역 참고: Project Gutenberg #500 (Carol Della Chiesa 번역).
 > 팀이 원작 줄거리를 바탕으로 쉬운 문장으로 다시 썼다. 디즈니판 이름·설정(지미니 크리켓, 블루 페어리, 고래 몬스트로 등)은 쓰지 않는다.
-> 문장은 `motion/vocab/vocab_100.csv` 어휘 안에서 쓰도록 맞췄다. 관사·be동사 등은 글로스 규칙상 빠지고, 이름(Geppetto, Pinocchio)은 지문자다.
+> 문장은 `llm/vocab/vocab_100.csv` 어휘 안에서 쓰도록 맞췄다. 관사·be동사 등은 글로스 규칙상 빠지고, 이름(Geppetto, Pinocchio)은 지문자다.
 > 아래 `## 숫자`가 책 한 쪽이다.
 
 ## 1
