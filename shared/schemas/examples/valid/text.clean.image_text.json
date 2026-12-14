@@ -6,15 +6,11 @@
   "payload": {
     "type": "image_text",
     "image_b64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
-    "bbox": [
-      120,
-      80,
-      340,
-      96
-    ],
+    "bbox": [120, 80, 340, 96],
     "confidence": 0.91,
     "device_id": "pi-01",
     "captured_at": "2026-12-10T09:00:00.120Z",
-    "frame_id": 1532
+    "frame_id": 1532,
+    "page": { "book_id": "mybook-20261214-01", "page_no": 2, "region_no": 1 }
   }
 }

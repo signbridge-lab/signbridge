@@ -5,10 +5,9 @@
   "trace_id": "6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13",
   "payload": {
     "signs": [
-      { "gloss": "MARY", "type": "fingerspell" },
-      { "gloss": "HAVE", "type": "word" },
+      { "gloss": "SHINE", "type": "word" },
       { "gloss": "SMALL", "type": "word" },
-      { "gloss": "LAMB", "type": "word" }
+      { "gloss": "STAR", "type": "word" }
     ],
     "sentence_type": "statement",
     "start_ms": 12400,

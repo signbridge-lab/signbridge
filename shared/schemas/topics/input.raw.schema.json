@@ -2,11 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://signbridge-lab.github.io/signbridge/schemas/topics/input.raw.schema.json",
   "title": "input.raw",
-  "description": "입력 모듈 → 서버. 카메라(이종연, 지침서 2.6)는 글자 크롭 이미지, 음성·자막(박은서, 지침서 3.6)은 문장 텍스트와 시간 구간.",
+  "description": "입력 모듈 → 서버. 카메라(이종연, 지침서 2.6)는 글자 크롭 이미지, 음성·자막(박은서, 지침서 3.6)은 문장 텍스트와 시간 구간. 초안 v2: 책 스캔(나만의 책)일 때 선택 필드 page로 책·페이지·영역 순서를 싣는다 (proposals/0001 1번 B안).",
   "$ref": "../envelope.schema.json",
-  "properties": {
-    "source": { "enum": ["camera", "audio", "subtitle"] }
-  },
+  "properties": { "source": {"enum": ["camera", "audio", "subtitle"]} },
   "oneOf": [
     {
       "properties": {
@@ -46,27 +44,36 @@
         },
         "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
         "device_id": { "type": "string", "minLength": 1 },
-        "captured_at": {
-          "description": "촬영 시각 (처리 시간 측정용)",
-          "type": "string",
-          "format": "date-time"
-        },
-        "frame_id": {
-          "description": "프레임 번호 (중복 판단용)",
-          "type": "integer",
-          "minimum": 0
-        }
+        "captured_at": { "description": "촬영 시각 (처리 시간 측정용)", "type": "string", "format": "date-time" },
+        "frame_id": { "description": "프레임 번호 (중복 판단용)", "type": "integer", "minimum": 0 },
+        "page": { "$ref": "#/$defs/page" }
       }
     },
     "text_segment": {
-      "description": "Whisper 또는 자막 파서가 만든 문장 하나. 필드 이름 text는 초안 (지침서는 '텍스트'라고만 적음)",
+      "description": "Whisper·자막 파서(또는 책 원고 텍스트)가 만든 문장 하나. 시간이 없는 입력(책 원고 등)은 start_ms·end_ms를 둘 다 0으로 보낸다 (proposals/0002 8번).",
       "type": "object",
       "required": ["text", "start_ms", "end_ms"],
       "additionalProperties": false,
       "properties": {
         "text": { "type": "string", "minLength": 1 },
         "start_ms": { "type": "integer", "minimum": 0 },
-        "end_ms": { "type": "integer", "minimum": 0 }
+        "end_ms": { "type": "integer", "minimum": 0 },
+        "page": { "$ref": "#/$defs/page" }
+      }
+    },
+    "page": {
+      "description": "초안 v2 (0001 1번 B안). 책 스캔·책 원고 입력일 때만 붙인다. 서버가 trace_id → 책·페이지·순서를 저장하고, 뒤 단계(LLM·모션)는 쓰지 않는다. 동요·자막 파일처럼 책이 아니면 넣지 않는다.",
+      "type": "object",
+      "required": ["book_id", "page_no", "region_no"],
+      "additionalProperties": false,
+      "properties": {
+        "book_id": { "description": "책 id. 스캔 시작 때 만든다 (형식은 질문 목록 참고)", "type": "string", "minLength": 1 },
+        "page_no": { "description": "페이지 번호, 1부터", "type": "integer", "minimum": 1 },
+        "region_no": {
+          "description": "페이지 안 순서, 1부터. 카메라는 글자 영역을 위에서 아래로, 텍스트는 문장 순서",
+          "type": "integer",
+          "minimum": 1
+        }
       }
     }
   }

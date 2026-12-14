@@ -7,10 +7,9 @@
     "fps": 30,
     "sentence_type": "statement",
     "segments": [
-      { "gloss": "MARY", "start_frame": 0, "end_frame": 40 },
-      { "gloss": "HAVE", "start_frame": 46, "end_frame": 64 },
-      { "gloss": "SMALL", "start_frame": 70, "end_frame": 88 },
-      { "gloss": "LAMB", "start_frame": 94, "end_frame": 116 }
+      { "gloss": "SHINE", "start_frame": 0, "end_frame": 30 },
+      { "gloss": "SMALL", "start_frame": 36, "end_frame": 54 },
+      { "gloss": "STAR", "start_frame": 60, "end_frame": 84 }
     ],
     "keypoints_key": "motion:6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13"
   }

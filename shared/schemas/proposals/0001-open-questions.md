@@ -4,6 +4,21 @@
 - 원칙: 지침서에 적힌 필드만 스키마에 넣었다. 아래는 지침서가 열어 둔 부분이라 **스키마에는 넣지 않았고**, 결정되면 스키마·예시·테스트를 함께 고친다.
 - 각 항목의 "추천"은 Claude의 제안이고 확정이 아니다.
 
+## 초안 v2 (2026-12-14) 반영 현황
+
+| # | 항목 | v2 |
+| --- | --- | --- |
+| 1 | 책·페이지 | **B안으로 스키마에 넣음**: `input.raw` payload 선택 필드 `page {book_id, page_no, region_no}` (신경호 #37 검토: 뒤 단계가 페이지를 안 쓰면 B 먼저). `library` source는 아직 안 넣음 |
+| 2 | 텍스트 필드 이름 | `text` 유지 |
+| 3 | `raw_text` | 안 넣음 (질문 유지) |
+| 4 | metrics | **넣음**: `stage`(avatar·app 포함)·`event`(start·done·fail·play)·`duration_ms`·`extra`. 봉투 `source` enum은 그대로 |
+| 5 | dead.letter | **넣음**: `reason`·`error_type`·`original_topic`·`original_message` 필수, 나머지 선택 |
+| 6 | 키포인트 형식 | 12/19~1/1 (황유민·김형준) |
+| 7 | 어휘 enum | 스키마 enum 안 넣고 실행 시 검사(테스트의 `extra_rule_errors`)로. 박은서 0002 1번과 같음 |
+| 8 | trace_id·image_b64·bbox | 그대로 (질문 유지) |
+| 9 | trace_id 없는 실패 | **A안으로 넣음**: 새 uuid + `original_trace_id: null` |
+| 10 | Pi 글자 인식 결과 | 새 질문 (아래) |
+
 ## 1. 책·페이지 단위 (`book_id`, `page_no`, `library` source)
 
 지침서 1.1·2.7: 라이브러리 동화와 나만의 책을 페이지 순서로 저장·재생하려면 메시지에 책·페이지 정보가 필요하다. 지금 스키마는 `book_id`·`page_no`가 들어오면 떨어뜨린다(`examples/invalid/input.raw.book_id_not_in_schema.json`).
@@ -78,3 +93,18 @@
 
 - 구분 규칙(안 A 기준): 봉투 `msg_id` = 실패 기록 id, 봉투 `trace_id` = 원본 trace_id 또는 새로 만든 id, payload `original_msg_id`·`original_trace_id` = 원본에서 읽은 값(없으면 null). 5번의 `dead.letter` payload 제안과 함께 정한다.
 - 영향: 신경호(서버 검증·재처리), 모든 모듈(실패 기록 발행)
+
+## 10. Pi에서 글자를 읽으면 `input.raw` 모양 (초안 v2에서 새로 추가한 질문)
+
+`CLAUDE.md`·`AGENTS.md`에는 "Pi에서 글자 인식(OCR)을 해서 텍스트만 서버로 보내는 것이 목표, 안 되면 크롭 이미지(처리 후 삭제)"라고 적혀 있지만, 지침서·`docs/guides/01-edge-vision.md`는 아직 크롭 이미지 전송만 적는다. 지침서가 우선이라 v2 스키마는 크롭 이미지(`image_text`)만 둔다.
+
+Pi OCR로 가면 제안: `input.raw`의 카메라 payload에 세 번째 모양 `ocr_text` 추가.
+
+```json
+{ "type": "ocr_text", "text": "Geppetto is an old man.", "bbox": [120, 80, 340, 96], "confidence": 0.88,
+  "device_id": "pi-01", "captured_at": "2026-12-14T09:00:00.120Z", "frame_id": 1532,
+  "page": { "book_id": "mybook-20261214-01", "page_no": 2, "region_no": 1 } }
+```
+
+- 서버는 이것을 `text_segment`처럼 정규화해 `text.clean`으로 넘긴다(`start_ms`·`end_ms` = 0).
+- 정할 것: Pi 3B에서 OCR 속도(12/18 측정 후), 지침서 반영 여부. 영향: 이종연·신경호·박은서

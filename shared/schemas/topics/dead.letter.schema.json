@@ -2,14 +2,37 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://signbridge-lab.github.io/signbridge/schemas/topics/dead.letter.schema.json",
   "title": "dead.letter",
-  "description": "모든 모듈 → 서버(실패 메시지 확인·재처리). 3번 재시도 후 실패했거나 스키마 검사에서 떨어진 메시지를 실패 이유와 함께 남긴다 (지침서 4.7). 원본 메시지를 담는 필드 이름 등은 제안: proposals/0001-open-questions.md",
+  "description": "모든 모듈 → 서버(실패 메시지 확인·재처리). 3번 재시도 후 실패했거나 스키마 검사에서 떨어진 메시지를 실패 이유와 함께 남긴다 (지침서 4.7). 초안 v2: 재처리용 필드 추가 (proposals/0001 5번·9번 A안). 봉투 msg_id = 실패 기록 자체의 id, 봉투 trace_id = 원본 trace_id(없으면 새로 만든 uuid).",
   "$ref": "../envelope.schema.json",
   "properties": {
     "payload": {
       "type": "object",
-      "required": ["reason"],
+      "required": ["reason", "error_type", "original_topic", "original_message"],
+      "additionalProperties": false,
       "properties": {
-        "reason": { "description": "실패 이유", "type": "string", "minLength": 1 }
+        "reason": { "description": "실패 이유 (스키마 검사 실패면 오류 메시지들)", "type": "string", "minLength": 1 },
+        "error_type": {
+          "description": "schema_validation(검사에서 떨어짐, 재시도 없음) 또는 processing(3번 재시도 후 실패)",
+          "enum": ["schema_validation", "processing"]
+        },
+        "original_topic": {
+          "description": "원래 토픽",
+          "enum": ["input.raw", "text.clean", "sign.gloss", "sign.motion", "metrics"]
+        },
+        "original_message": {
+          "description": "원본 메시지 전체를 문자열로 (형식이 깨졌을 수 있으므로). image_b64가 커도 그대로 — 1MB 넘으면 질문 목록 참고",
+          "type": "string"
+        },
+        "original_msg_id": { "description": "원본에서 읽은 msg_id, 없으면 null", "type": ["string", "null"] },
+        "original_trace_id": {
+          "description": "원본에서 읽은 trace_id, 없으면 null. 있으면 봉투 trace_id와 같아야 한다 (실행 시 검사)",
+          "type": ["string", "null"]
+        },
+        "retry_count": { "description": "재시도 횟수 (processing이면 3)", "type": "integer", "minimum": 0 },
+        "failed_stage": {
+          "description": "실패한 모듈",
+          "enum": ["camera", "audio", "subtitle", "server", "llm", "motion", "avatar"]
+        }
       }
     }
   }
