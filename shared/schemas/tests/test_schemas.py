@@ -131,6 +131,9 @@ def extra_rule_errors(msg: dict) -> list[str]:
     for sign in payload.get("signs", []):
         if sign["type"] == "word" and sign["gloss"] not in VOCAB:
             errors.append(f"{sign['gloss']}: 어휘 100개에 없는 word 글로스")
+    page = payload.get("page")
+    if page and "region_total" in page and page["region_no"] > page["region_total"]:
+        errors.append("page.region_no > page.region_total")
     original_trace_id = payload.get("original_trace_id")
     if original_trace_id is not None and original_trace_id != msg["trace_id"]:
         errors.append("original_trace_id != 봉투 trace_id")

@@ -11,6 +11,6 @@
     "device_id": "pi-01",
     "captured_at": "2026-12-10T09:00:00.120Z",
     "frame_id": 1532,
-    "page": { "book_id": "mybook-20261214-01", "page_no": 2, "region_no": 1 }
+    "page": { "book_id": "mybook-20261214-01", "page_no": 2, "region_no": 1, "region_total": 3 }
   }
 }
