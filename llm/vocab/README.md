@@ -12,7 +12,7 @@
 | `check_vocab.py` | 어휘가 원고를 얼마나 덮는지 확인하는 스크립트 (API 안 씀). 모션 데이터는 `motion/data/vocab_sources.csv`를 읽기만 한다 |
 | `coverage.csv` | 문장별 확인 결과 (스크립트가 만듦, 줄바꿈 LF로 고정) |
 
-단어별 모션 데이터 출처와 "글로스 → 실제 손짓 클립" 대응은 황유민 님 표 [`motion/data/vocab_sources.csv`](../../motion/data/vocab_sources.csv) 한 곳에만 둔다 (예: `FAIRY→WOMAN`).
+단어별 모션 데이터 출처와 "글로스 → 실제 손짓 클립" 대응은 황유민 님 표 [`motion/data/vocab_sources.csv`](../../motion/data/vocab_sources.csv) 한 곳에만 둔다.
 
 ```bash
 python -m llm.vocab.check_vocab
@@ -27,12 +27,13 @@ python -m llm.vocab.check_vocab
 ## 받은 목록에서 바꾼 것
 - 받은 목록은 **97개**였다. 빈 3자리에 원고에 나오는데 어휘에 없던 단어를 넣었다: `HIS`(7번, 소유), `THEN`(3번, 이야기 순서), `FROM`(1번, from the wood)
 - `IN`의 출처를 story → both로 고침 (동요 "in the sky"에도 나옴)
+- `FAIRY`를 `WOMAN`으로 교체 (2026-12-14, 위 3번)
 
 ## 정한 것 (후보 때 "황유민 님과 정할 것" 1~5)
 | # | 정할 것 | 결과 |
 | --- | --- | --- |
 | 1 | HIS·THEN·FROM 모션 데이터 | 모션 DB(P52)에 있음 (#58 출처 표: 31·34·37개) |
-| 2 | 학습 영상이 적은 단어 | 모두 30개 이상으로 채움. SKY·HE·DONKEY는 PopSign 보충, FAIRY는 아래 3번 |
-| 3 | 실제 손짓 클립이 다른 단어 | 글로스 이름은 그대로 두고 영상만 다른 이름으로 채움. **다른 손짓으로 교체**: `FAIRY`→`WOMAN` (FAIRY 영상이 WLASL 3개뿐). **같은 손짓, 데이터셋 이름만 다름**(ASL-LEX 기준): `I`=ME, `REAL`=TRUE, `WAKE-UP`=AWAKE, `SHINE`=SHINY. `SAY`는 MENTION과 손짓이 달라 WLASL·PopSign의 SAY 영상을 씀 |
+| 2 | 학습 영상이 적은 단어 | 모두 30개 이상으로 채움. SKY·HE·DONKEY는 PopSign 보충, FAIRY는 WOMAN으로 교체 (아래 3번) |
+| 3 | 영상이 없거나 이름이 다른 단어 | **단어 교체**: `FAIRY` → `WOMAN` (2026-12-14, FAIRY 영상이 WLASL 3개뿐). 글로스 이름도 `WOMAN`이고, 원고의 fairy는 `WOMAN`으로 옮긴다. **같은 손짓, 데이터셋 이름만 다름** (글로스 이름은 그대로)(ASL-LEX 기준): `I`=ME, `REAL`=TRUE, `WAKE-UP`=AWAKE, `SHINE`=SHINY. `SAY`는 MENTION과 손짓이 달라 WLASL·PopSign의 SAY 영상을 씀 |
 | 4 | 대명사 표기 | 영어 단어 그대로 `HE` `I` `YOU` `THEY` `MY` `YOUR` `HIS` (제안서 0002 2번). `vocab_100.csv` 메모의 IX 표기를 지움 |
 | 5 | 확정본 위치 | `llm/vocab/`에 그대로 둔다. 동화 원고 머리말의 `motion/vocab/` 경로도 고침 |

@@ -13,7 +13,7 @@ BOY,인물,story,boy,
 SON,인물,story,son,
 FATHER,인물,story,father,
 FRIEND,인물,story,friend,
-FAIRY,인물,story,fairy,손짓은 WOMAN 클립 사용(PopSign에 없음). 글로스 이름은 FAIRY 그대로
+WOMAN,인물,story,fairy,원고의 fairy(요정)를 WOMAN으로. FAIRY 영상이 WLASL 3개뿐이라 교체
 FOX,동물,story,fox,
 CAT,동물,story,cat,
 FISH,동물,story,fish,
