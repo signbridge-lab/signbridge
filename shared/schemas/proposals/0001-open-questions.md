@@ -19,6 +19,14 @@
 | 9 | trace_id 없는 실패 | **A안으로 넣음**: 새 uuid + `original_trace_id: null` |
 | 10 | Pi 글자 인식 결과 | 새 질문 (아래) |
 
+신경호 리뷰(#62, 12/14) 반영·남은 것:
+- 1 B안 찬성 → `sign.gloss`·`sign.motion`에는 `page` 안 넣음
+- `region_no`: 카메라 영역 번호와 문장 순서를 섞지 않도록, 한 영역에 문장이 여러 개일 때 문장 순번·`trace_id`·분절 완료 신호를 이종연·박은서와 정해야 함 (남음)
+- `book_id`: 서버 발급 제안. Pi가 오프라인으로 만들어야 하는지 이종연 확인 필요 (남음)
+- 9: 원본 `trace_id`가 null·빈 문자열·문자열 아님인 경우도 새 uuid → **반영** (`original_trace_id`는 빈 문자열 불가)
+- 5: dead.letter에 이미지 원문 → `image_b64`를 `"<removed>"`로 바꿔 남기도록 **반영**. 나머지 원문 보관 기간·접근 범위·삭제 담당은 정해야 함 (남음)
+- 4: 서버가 대신 보내는 metrics의 시각 → 선택 필드 `occurred_at`(실제 사건 시각) **반영**. 앱·서버 시계 차이 보정 방법은 남음
+
 ## 1. 책·페이지 단위 (`book_id`, `page_no`, `library` source)
 
 지침서 1.1·2.7: 라이브러리 동화와 나만의 책을 페이지 순서로 저장·재생하려면 메시지에 책·페이지 정보가 필요하다. 지금 스키마는 `book_id`·`page_no`가 들어오면 떨어뜨린다(`examples/invalid/input.raw.book_id_not_in_schema.json`).

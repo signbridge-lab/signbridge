@@ -18,6 +18,11 @@
           "description": "start(받음·시작), done(끝냄), fail(실패, dead.letter와 함께), play(앱에서 재생 시작 — 지연 60초 목표 측정)",
           "enum": ["start", "done", "fail", "play"]
         },
+        "occurred_at": {
+          "description": "사건이 실제로 일어난 시각. 다른 모듈 대신 보낼 때(앱 재생 시작 등) 그 모듈이 보고한 시각을 넣는다. 봉투 created_at은 메시지를 만든 시각(서버 수신 기준). 없으면 created_at과 같다고 본다",
+          "type": "string",
+          "format": "date-time"
+        },
         "duration_ms": { "description": "이 단계에 걸린 시간 (done일 때)", "type": "integer", "minimum": 0 },
         "extra": {
           "description": "단계별 추가 기록. 알려진 키만 형식을 정하고 나머지는 자유",

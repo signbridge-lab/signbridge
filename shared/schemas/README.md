@@ -53,7 +53,7 @@ validator = Draft202012Validator(
 errors = [e.message for e in validator.iter_errors(message)]  # 비어 있으면 통과
 ```
 
-**스키마 검사만으로는 부족하다.** JSON Schema는 필드 사이의 관계를 검사하지 못하므로, 아래 메시지도 스키마는 통과한다. 서버·워커는 스키마 검사 뒤에 이 규칙을 따로 검사해야 한다(같은 규칙이 `tests/test_schemas.py`의 `extra_rule_errors`에 있다).
+**스키마 검사만으로는 부족하다.** JSON Schema는 필드 사이의 관계를 검사하지 못하므로, 아래 메시지도 스키마는 통과한다. 서버·워커는 스키마 검사 뒤에 이 규칙을 따로 검사해야 한다(같은 규칙이 `tests/test_schemas.py`의 `extra_rule_errors`에 있다). `extra_rule_errors`는 테스트 파일 안의 함수일 뿐 서버·워커에 연결돼 있지 않다. 공용 검사 모듈로 뺄지는 서버 구현 때 정한다.
 
 | 규칙 | 스키마는 통과하는 잘못된 예 |
 | --- | --- |
@@ -63,14 +63,14 @@ errors = [e.message for e in validator.iter_errors(message)]  # 비어 있으면
 | `type: word` 글로스는 어휘 100개(`llm/vocab/vocab_100.csv`) 안 | [sign.gloss.word_not_in_vocab.json](examples/invalid-runtime/sign.gloss.word_not_in_vocab.json) |
 | dead.letter `original_trace_id`가 있으면 봉투 `trace_id`와 같다 | [dead.letter.trace_id_mismatch.json](examples/invalid-runtime/dead.letter.trace_id_mismatch.json) |
 
-검사에서 떨어진 메시지는 버리지 말고 `errors`를 `reason`에 담아 `dead.letter`로 보낸다(지침서 4.7, `error_type: schema_validation`, 원본은 `original_message`에 문자열로). 원본에 `trace_id`가 없으면 실패를 기록하는 모듈이 새 uuid를 봉투 `trace_id`로 쓰고 `original_trace_id: null`로 남긴다(제안 9 A안, [예시](examples/valid/dead.letter.no_trace_id.json)).
+검사에서 떨어진 메시지는 버리지 말고 `errors`를 `reason`에 담아 `dead.letter`로 보낸다(지침서 4.7, `error_type: schema_validation`, 원본은 `original_message`에 문자열로). 원본 `trace_id`가 쓸 수 있는 값(빈 문자열이 아닌 문자열)이면 봉투 `trace_id`와 `original_trace_id`에 그대로 쓴다. 없음·`null`·빈 문자열·문자열 아님이면 실패를 기록하는 모듈이 새 uuid를 봉투 `trace_id`로 쓰고 `original_trace_id: null`로 남긴다(원래 값은 `original_message`에 있음. 제안 9 A안 + 신경호 리뷰, [예시](examples/valid/dead.letter.no_trace_id.json)). 카메라 메시지는 `original_message`의 `image_b64`를 `"<removed>"`로 바꿔 남긴다.
 
 ## 초안 v2 규칙 요약
 
 - **책·페이지**: 책 스캔·책 원고 입력만 `input.raw` payload에 `page`를 붙인다. 서버가 `trace_id` → 책·페이지·순서를 저장하고, `text.clean` 카메라 이미지는 그대로 넘기므로 `page`도 따라간다. LLM·모션 단계 메시지에는 싣지 않는다(0001 1번 B안, 신경호 #37 검토 결과).
 - **시간이 없는 문장**: 책·카메라 글자는 `start_ms`·`end_ms`를 둘 다 0으로 보낸다. 재생 순서는 `page`로 정한다.
 - **어휘**: 스키마에는 100개 목록을 넣지 않고(어휘가 바뀌어도 스키마 PR이 필요 없게) 실행 시 검사로 확인한다. 기준 파일은 `llm/vocab/vocab_100.csv`.
-- **재생 지연 측정**: 앱 재생 시작은 서버가 `metrics`에 `stage: app`, `event: play`로 남긴다. 입력 `start`부터 `play`까지가 60초 목표다.
+- **재생 지연 측정**: 앱 재생 시작은 서버가 `metrics`에 `stage: app`, `event: play`로 남기고, 앱이 보고한 실제 재생 시각을 `occurred_at`에 넣는다(봉투 `created_at` = 서버가 받은 시각). 60초 목표는 **실제 재생 지연** = 입력 모듈의 첫 `start` 시각 → `play`의 `occurred_at`. 서버 수신 지연(→ `created_at`)은 참고용으로 따로 본다. 앱 시계 차이는 질문 목록 참고.
 
 ## CI
 

@@ -20,13 +20,14 @@
           "enum": ["input.raw", "text.clean", "sign.gloss", "sign.motion", "metrics"]
         },
         "original_message": {
-          "description": "원본 메시지 전체를 문자열로 (형식이 깨졌을 수 있으므로). image_b64가 커도 그대로 — 1MB 넘으면 질문 목록 참고",
+          "description": "원본 메시지 전체를 문자열로 (형식이 깨졌을 수 있으므로). 카메라 메시지는 image_b64 값을 \"<removed>\"로 바꿔서 남긴다 (이미지는 처리 후 삭제·저장 안 함 원칙)",
           "type": "string"
         },
         "original_msg_id": { "description": "원본에서 읽은 msg_id, 없으면 null", "type": ["string", "null"] },
         "original_trace_id": {
-          "description": "원본에서 읽은 trace_id, 없으면 null. 있으면 봉투 trace_id와 같아야 한다 (실행 시 검사)",
-          "type": ["string", "null"]
+          "description": "원본에서 읽은 trace_id가 쓸 수 있는 값(빈 문자열이 아닌 문자열)이면 그 값, 아니면(없음·null·빈 문자열·문자열 아님) null. 값이 있으면 봉투 trace_id와 같아야 한다 (실행 시 검사)",
+          "type": ["string", "null"],
+          "minLength": 1
         },
         "retry_count": { "description": "재시도 횟수 (processing이면 3)", "type": "integer", "minimum": 0 },
         "failed_stage": {
