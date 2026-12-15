@@ -132,8 +132,8 @@
     - `sign.gloss`의 `gloss`
     - `sign.motion`의 `segments[].gloss`
     - 모션 DB에서 손짓을 찾는 이름
-- **실제 손짓 클립 이름이 다를 때**: 예를 들어 `SAY`는 `mention` 클립, `REAL`은 `TRUE` 클립, `I`는 `me` 클립을 쓴다. 이 대응은 어휘 목록 파일 한 곳(`vocab_sources.csv`의 `sign_variant`처럼)에만 두고, 모션 워커가 처리한다. LLM은 글로스 이름만 쓴다.
-- **다른 선택지**: 글로스 이름을 클립 이름에 맞춘다(`MENTION`). 그러면 LLM이 "says"를 `MENTION`으로 옮겨야 해서 번역과 평가가 헷갈린다.
+- **실제 손짓 클립 이름이 다를 때**: 예를 들어 `WAKE-UP`은 `AWAKE` 클립, `REAL`은 `TRUE` 클립을 쓴다(같은 손짓). 이 대응은 모션 쪽 단어별 출처 표 한 곳(`motion/data/vocab_sources.csv`)에만 두고, 모션 워커가 처리한다. LLM은 글로스 이름만 쓴다.
+- **다른 선택지**: 글로스 이름을 클립 이름에 맞춘다(`AWAKE`). 그러면 LLM이 "wakes up"을 `AWAKE`로 옮겨야 해서 번역과 평가가 헷갈린다.
 
 ## 5. 비슷한 단어로 바꾼 기록
 

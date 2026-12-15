@@ -13,17 +13,17 @@ BOY,인물,story,boy,
 SON,인물,story,son,
 FATHER,인물,story,father,
 FRIEND,인물,story,friend,
-FAIRY,인물,story,fairy,WLASL에 없으면 대체 필요
+WOMAN,인물,story,fairy,원고의 fairy(요정)를 WOMAN으로. FAIRY 영상이 WLASL 3개뿐이라 교체
 FOX,동물,story,fox,
 CAT,동물,story,cat,
 FISH,동물,story,fish,
 DONKEY,동물,story,donkey;donkeys,
-BUG,동물,story,cricket,원작의 말하는 귀뚜라미. CRICKET 수어가 없으면 BUG
-HE,대명사,story,he;him,IX(3인칭 가리키기). 글로스 표기는 박은서와 맞춤
-HIS,대명사,story,his,"추가 후보: 소유 POSS(3인칭). 7번 나옴. 모션 데이터 확인 필요"
-I,대명사,both,i;me,IX(1인칭)
-YOU,대명사,both,you,IX(2인칭)
-THEY,대명사,story,they;them,IX(복수)
+BUG,동물,story,cricket,원작의 말하는 귀뚜라미(cricket)를 BUG로
+HE,대명사,story,he;him,글로스는 영어 단어 그대로 (제안서 0002 2번)
+HIS,대명사,story,his,소유. 글로스는 영어 단어 그대로 (제안서 0002 2번)
+I,대명사,both,i;me,글로스는 영어 단어 그대로 (제안서 0002 2번)
+YOU,대명사,both,you,글로스는 영어 단어 그대로 (제안서 0002 2번)
+THEY,대명사,story,they;them,복수. 글로스는 영어 단어 그대로 (제안서 0002 2번)
 MY,대명사,story,my,소유
 YOUR,대명사,story,your,소유
 WALK,행동,story,walk,
@@ -61,8 +61,8 @@ NOT,기능,story,not,
 NO,기능,story,no,
 BUT,기능,story,but,
 AGAIN,기능,story,again,
-THEN,기능,story,then,"추가 후보: 3번 나옴. 빼면 순서만으로 표현. 모션 데이터 확인 필요"
-FROM,기능,story,from,"추가 후보: 1번(from the wood). 빼도 뜻이 남으면 다른 단어로 교체 가능"
+THEN,기능,story,then,이야기 순서
+FROM,기능,story,from,from the wood
 VERY,기능,story,very,
 IN,기능,both,in;into,
 SAME,기능,song,like,"like(~처럼) = SAME-AS"
@@ -80,7 +80,7 @@ WOOD,사물,story,wood;wooden,
 BOOK,사물,story,book,
 MONEY,사물,story,money,
 TOY,사물,story,toy,
-DIAMOND,사물,song,diamond,WLASL에 없으면 대체 필요
+DIAMOND,사물,song,diamond,
 NOSE,몸,story,nose,
 EAR,몸,story,ears;ear,
 OLD,묘사,story,old,
