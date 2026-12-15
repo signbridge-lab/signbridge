@@ -3,12 +3,13 @@
 - 스키마 파일이 JSON Schema 2020-12 문법에 맞는지
 - examples/valid/ 의 예시는 통과하고, examples/invalid/ 의 예시는 떨어지는지
 - examples/invalid-runtime/ 의 예시는 스키마는 통과하지만 실행 시 검사(extra_rule_errors)에서 떨어지는지
-- 스키마로 표현하기 어려운 규칙(trace_id와 Redis 키 일치, 구간 순서)을 따로 확인
+- 스키마로 표현하기 어려운 규칙(trace_id와 Redis 키 일치, 구간 순서, 어휘 100개, dead.letter trace_id)을 따로 확인
 
 예시 파일 이름은 "<토픽>.<설명>.json" 이다. 앞부분 토픽 이름으로 검사할 스키마를 고른다.
 실행: pip install -r shared/schemas/requirements.txt && pytest shared/schemas
 """
 
+import csv
 import json
 from pathlib import Path
 
@@ -17,6 +18,8 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parent.parent
+# 어휘 100개 기준 파일 (박은서·황유민). 위치가 바뀌면 여기만 고친다
+VOCAB_CSV = ROOT.parent.parent / "llm" / "vocab" / "vocab_100.csv"
 TOPICS = [
     "input.raw",
     "text.clean",
@@ -96,6 +99,21 @@ def test_invalid_examples_fail(path):
     assert not validator_for(topic_of(path)).is_valid(_load(path))
 
 
+def load_vocab(path: Path = VOCAB_CSV) -> frozenset[str]:
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return frozenset(row["gloss"].strip() for row in csv.DictReader(f))
+
+
+VOCAB = load_vocab()
+
+
+def test_vocab_has_100_unique_glosses():
+    with VOCAB_CSV.open(encoding="utf-8-sig", newline="") as f:
+        glosses = [row["gloss"].strip() for row in csv.DictReader(f)]
+    assert len(glosses) == 100
+    assert len(set(glosses)) == 100
+
+
 def extra_rule_errors(msg: dict) -> list[str]:
     """JSON Schema로 표현하기 어려운 규칙. 서버·워커도 스키마 검사 뒤에 같은 검사를 해야 한다."""
     errors = []
@@ -110,6 +128,15 @@ def extra_rule_errors(msg: dict) -> list[str]:
     for seg in payload.get("segments", []):
         if seg["start_frame"] > seg["end_frame"]:
             errors.append(f"{seg['gloss']}: start_frame > end_frame")
+    for sign in payload.get("signs", []):
+        if sign["type"] == "word" and sign["gloss"] not in VOCAB:
+            errors.append(f"{sign['gloss']}: 어휘 100개에 없는 word 글로스")
+    page = payload.get("page")
+    if page and "region_total" in page and page["region_no"] > page["region_total"]:
+        errors.append("page.region_no > page.region_total")
+    original_trace_id = payload.get("original_trace_id")
+    if original_trace_id is not None and original_trace_id != msg["trace_id"]:
+        errors.append("original_trace_id != 봉투 trace_id")
     return errors
 
 

@@ -20,17 +20,32 @@
             "additionalProperties": false,
             "properties": {
               "gloss": {
-                "description": "대문자 글로스. word는 어휘 100개 안의 단어, fingerspell은 지문자로 쓸 철자. 어휘 enum은 어휘 목록 확정 후 추가",
+                "description": "대문자 글로스. word는 어휘 100개(llm/vocab/vocab_100.csv) 안의 단어 — 목록 검사는 스키마가 아니라 실행 시 검사에서 한다 (proposals/0002 1번). 두 단어짜리 손짓은 하이픈(WAKE-UP)",
                 "type": "string",
                 "pattern": "^[A-Z][A-Z0-9-]*$"
               },
               "type": { "enum": ["word", "fingerspell"] }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": { "type": {"const": "fingerspell"} }
+                },
+                "then": {
+                  "properties": {
+                    "gloss": {
+                      "description": "지문자는 영어 철자 대문자만 (숫자·하이픈 없음, proposals/0002 3번)",
+                      "pattern": "^[A-Z]+$"
+                    }
+                  }
+                }
+              }
+            ]
           }
         },
         "sentence_type": { "$ref": "#/$defs/sentence_type" },
-        "start_ms": { "type": "integer", "minimum": 0 },
-        "end_ms": { "type": "integer", "minimum": 0 }
+        "start_ms": { "type": "integer", "minimum": 0, "description": "문장 시작(밀리초). 시간이 없는 입력(책·카메라)은 0" },
+        "end_ms": { "type": "integer", "minimum": 0, "description": "문장 끝(밀리초). 시간이 없는 입력(책·카메라)은 0" }
       }
     }
   },

@@ -3,5 +3,17 @@
   "source": "llm",
   "created_at": "2026-12-10T09:00:03Z",
   "trace_id": "6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13",
-  "payload": {}
+  "payload": {
+    "stage": "llm",
+    "event": "done",
+    "duration_ms": 1850,
+    "extra": {
+      "substitutions": [
+        { "from": "TWINKLE", "to": "SHINE", "score": 0.82 },
+        { "from": "LITTLE", "to": "SMALL", "score": 0.91 }
+      ],
+      "rag_example_ids": ["ex-012", "ex-087"],
+      "model": "claude-sonnet-5-5"
+    }
+  }
 }

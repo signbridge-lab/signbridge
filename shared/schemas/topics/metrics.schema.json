@@ -2,9 +2,55 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://signbridge-lab.github.io/signbridge/schemas/topics/metrics.schema.json",
   "title": "metrics",
-  "description": "모든 모듈 → 서버(처리 시간 측정). 지침서는 'trace_id와 시각을 남긴다'까지만 정한다. trace_id·시각(created_at)·모듈(source)은 봉투에 있으므로 payload 필드는 아직 정하지 않는다. 제안: proposals/0001-open-questions.md",
+  "description": "모든 모듈 → 서버(처리 시간 측정). 초안 v2: 단계(stage)와 사건(event)을 남긴다. 시각은 봉투 created_at. 아바타·앱은 봉투 source에 없으므로 서버가 대신 보내고 stage로 구분한다 (proposals/0001 4번).",
   "$ref": "../envelope.schema.json",
   "properties": {
-    "payload": { "type": "object" }
+    "payload": {
+      "type": "object",
+      "required": ["stage", "event"],
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "description": "처리 단계. avatar(렌더링), app(재생)은 서버가 대신 기록",
+          "enum": ["camera", "audio", "subtitle", "server", "llm", "motion", "avatar", "app"]
+        },
+        "event": {
+          "description": "start(받음·시작), done(끝냄), fail(실패, dead.letter와 함께), play(앱에서 재생 시작 — 지연 60초 목표 측정)",
+          "enum": ["start", "done", "fail", "play"]
+        },
+        "occurred_at": {
+          "description": "사건이 실제로 일어난 시각. 다른 모듈 대신 보낼 때(앱 재생 시작 등) 그 모듈이 보고한 시각을 넣는다. 봉투 created_at은 메시지를 만든 시각(서버 수신 기준). 없으면 created_at과 같다고 본다",
+          "type": "string",
+          "format": "date-time"
+        },
+        "duration_ms": { "description": "이 단계에 걸린 시간 (done일 때)", "type": "integer", "minimum": 0 },
+        "extra": {
+          "description": "단계별 추가 기록. 알려진 키만 형식을 정하고 나머지는 자유",
+          "type": "object",
+          "properties": {
+            "substitutions": {
+              "description": "어휘 대체 기록 (LLM, proposals/0002 5번). 지문자로 보낸 단어는 to = null",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["from", "to"],
+                "additionalProperties": false,
+                "properties": {
+                  "from": { "type": "string", "minLength": 1 },
+                  "to": { "type": ["string", "null"] },
+                  "score": { "type": "number", "minimum": 0, "maximum": 1 }
+                }
+              }
+            },
+            "rag_example_ids": {
+              "description": "번역 RAG가 프롬프트에 넣은 예문 id",
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "model": { "description": "쓴 모델 이름 (LLM·Whisper)", "type": "string" }
+          }
+        }
+      }
+    }
   }
 }

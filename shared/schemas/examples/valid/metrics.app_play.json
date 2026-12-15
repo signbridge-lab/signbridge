@@ -1,0 +1,7 @@
+{
+  "msg_id": "c2d4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+  "source": "server",
+  "created_at": "2026-12-10T09:00:41Z",
+  "trace_id": "6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13",
+  "payload": { "stage": "app", "event": "play", "occurred_at": "2026-12-10T09:00:40.600Z" }
+}
