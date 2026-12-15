@@ -16,6 +16,21 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 
 `http://127.0.0.1:8000/health`에서 HTTP 200과 `{"status":"ok"}`를 확인한다. 이 경로는 FastAPI 프로세스가 HTTP 요청에 응답하는지만 확인한다. Kafka, PostgreSQL, Redis 연결 상태는 포함하지 않는다.
 
+## 동화 라이브러리 목업
+
+앱 연동 테스트용으로 동화 한 권(`tortoise-hare`)과 두 페이지를 반환한다.
+
+| 요청 | 응답 |
+| --- | --- |
+| `GET /books` | 서가의 동화 목록 |
+| `GET /books/tortoise-hare` | 앱 책 읽기 화면에서 사용하는 책 정보 |
+| `GET /books/tortoise-hare/pages` | 페이지 번호순의 본문과 예시 글로스 |
+
+책 ID가 없으면 HTTP 404를 반환한다. 수어 영상이 준비될 때까지
+`videoUrl`은 `null`이다. 데이터는 서버에 고정되어 있으며 글로스는
+응답 형태를 확인하기 위한 예시다. 실행 후 `http://127.0.0.1:8000/docs`에서
+세 경로를 호출할 수 있다. 응답 필드는 [앱 API 제안](../app/API.md)을 따랐다.
+
 ## 입력 메시지 정리
 
 `server.text_normalization.to_text_clean`은 공유 JSON 스키마로 검사한
