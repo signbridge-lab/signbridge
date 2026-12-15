@@ -106,3 +106,11 @@ def test_frame_values_marks_missing_parts():
 def test_output_path_groups_by_gloss():
     row = {"gloss": "HAPPY", "dataset": "wlasl", "video_id": "26524"}
     assert ek.output_path(Path("out"), row) == Path("out/HAPPY/wlasl_26524.parquet")
+
+
+@pytest.mark.parametrize(
+    ("cpu", "expected"),
+    [(16, "local[8,2]"), (8, "local[4,2]"), (3, "local[1,2]"), (1, "local[1,2]")],
+)
+def test_default_master_uses_half_the_cores_and_one_retry(cpu, expected):
+    assert ek.default_master(cpu) == expected

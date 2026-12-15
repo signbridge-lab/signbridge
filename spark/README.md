@@ -10,7 +10,11 @@
 영상 목록(manifest CSV)의 영상마다 MediaPipe Holistic으로 몸 33점, 양손 21점씩, 얼굴 478점, 표정 수치 52개를 프레임별로 뽑아
 영상 하나당 Parquet 파일 하나로 저장한다. 3D 좌표(world landmarks)도 함께 저장하고, 손·얼굴이 안 잡힌 프레임은 표시해 둔다.
 
-- `--engine spark`: Spark 로컬 모드(코어 수만큼 나눠 동시에 처리, 파티션마다 MediaPipe 모델 1회 로드)
+- `--engine spark`: Spark 로컬 모드(파티션마다 MediaPipe 모델 1회 로드). 기본 `--master`는
+  `local[코어 절반,2]`(16코어면 `local[8,2]`): 동시에 코어 절반만 쓰고, 작업이 실패하면 한 번 더 시도한다.
+  코어를 다 쓰면(`local[*]`) Windows에서 늦게 뜬 Python 워커가 시간 안에 Spark에 접속하지 못해
+  `Python worker failed to connect back`으로 작업 전체가 멈춘다(#72). PC가 한가할 때 처리 시간을
+  잴 때만 `--master "local[*]"`로 바꿔 쓴다.
 - `--engine single`: 한 프로세스에서 차례로 처리(Spark와 처리 시간 비교용)
 - 프레임 간격은 `--target-fps`(기본 30)에 맞춘다. 원본이 더 빠르면 0, 1/30, 2/30초… 목표 시각마다 가장
   가까운 원본 프레임을 하나씩 남긴다(50·100·120fps 모두 초당 30장). 원본이 30fps 이하면 전부 남긴다.
