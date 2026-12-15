@@ -2,6 +2,7 @@
 
 - --engine spark: Spark 로컬 모드. 목록을 DataFrame으로 읽고 mapPartitions 안에서 MediaPipe를 돌린다
   (모델 파일은 파티션마다 한 번 읽고, MediaPipe는 영상마다 새로 시작한다).
+  기본 마스터는 local[코어 절반,2]: 코어를 다 쓰면 Windows에서 Python 워커 연결이 끊겨 멈춘다(#72).
 - --engine single: 같은 함수를 한 프로세스에서 차례로 돌린다 (Spark와 처리 시간 비교용).
 - 영상 하나당 Parquet 파일 하나: <out>/<GLOSS>/<dataset>_<video_id>.parquet
 - 프레임 간격을 --target-fps(기본 30)에 맞춘다. 원본이 더 빠르면 0, 1/30, 2/30초… 목표 시각마다
@@ -241,6 +242,19 @@ def process_partition(
         yield summary
 
 
+def default_master(cpu_count: int | None = None) -> str:
+    """Spark 로컬 기본 마스터: 코어 절반만 동시에 쓰고, 실패한 작업은 한 번 더 시도한다.
+
+    Windows에서는 작업마다 Python 워커를 새로 띄우고, 워커가 Spark에 다시 접속하기를 정해진
+    시간(Spark 안에 고정)만 기다린다. 코어를 다 쓰면(local[*]) 먼저 뜬 워커의 MediaPipe가 CPU를
+    차지해 늦게 뜬 워커가 시간 안에 접속하지 못하고 작업 전체가 실패한다(#72).
+    local[N,2]의 2는 작업 하나가 실패했을 때 한 번 더 시도한다는 뜻이다. 영상마다 Parquet를
+    덮어쓰므로 다시 시도해도 결과가 같다.
+    """
+    n = max(1, (cpu_count or os.cpu_count() or 2) // 2)
+    return f"local[{n},2]"
+
+
 def run_spark(
     rows: list[dict],
     manifest: Path,
@@ -283,7 +297,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--engine", choices=["spark", "single"], default="spark")
     parser.add_argument(
-        "--master", default="local[*]", help="Spark 마스터 (기본: 모든 코어)"
+        "--master",
+        default=default_master(),
+        help="Spark 마스터 (기본: 코어 절반, 실패 시 한 번 더 시도. 예: local[8,2])",
     )
     parser.add_argument("--partitions", type=int, default=0, help="0이면 코어 수")
     parser.add_argument("--target-fps", type=float, default=30.0)
