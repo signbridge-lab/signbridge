@@ -19,9 +19,12 @@
 
 ## 영상 목록 만들기 (`data/build_manifest.py`)
 
-단어별 출처 표 [`data/vocab_sources.csv`](data/vocab_sources.csv)(gloss, motion_db, wlasl,
+단어별 출처 표 [`data/vocab_sources.csv`](data/vocab_sources.csv)(gloss, clip, motion_db, wlasl,
 citizen_train/val/test, popsign_train/val/test, 데이터셋별 영상 개수만 담음)에 맞춰
 키포인트 추출에 쓸 영상 목록을 만든다. 표와 개수가 다르면 경고하고, `--strict`면 실패한다.
+`clip` 열은 데이터셋이 같은 손짓을 다른 이름으로 부르는 단어에만 적는다(I=ME, REAL=TRUE,
+WAKE-UP=AWAKE, SHINE=SHINY, 모두 ASL Citizen). ASL Citizen 영상의 원래 이름(`asllex_entry`)이
+글로스나 `clip`과 다르면 잘못 분류된 영상으로 보고 같은 방식으로 경고·실패한다.
 표의 단어는 [`llm/vocab/vocab_100.csv`](../llm/vocab/vocab_100.csv)와 같아야 한다(테스트로 확인).
 `change` 열에는 단어 교체·출처 조정 이유를 적는다(예: WOMAN은 원고의 fairy를 대신하는 단어, #67).
 

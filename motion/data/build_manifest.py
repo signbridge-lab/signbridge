@@ -1,17 +1,20 @@
 """단어별 출처 표에 맞춰 키포인트 추출에 쓸 영상 목록(manifest CSV)을 만든다.
 
 입력은 모두 레포 밖 데이터 폴더(--data)에 있다. 영상은 레포에 넣지 않는다.
-- ASL Citizen: <data>/asl-citizen/videos/manifest.csv  (gloss, split, participant, use, path)
+- ASL Citizen: <data>/asl-citizen/videos/manifest.csv  (gloss, asllex_entry, split, participant, use, file, path)
 - WLASL:       <data>/wlasl/videos/manifest.csv, manifest_youtube.csv  (gloss, video_id, signer_id, split, path)
 - PopSign:     <data>/popsign/<word>/manifest.csv  (split, signer, file)
 - 단어별 출처 표: --table, 기본값은 이 폴더의 vocab_sources.csv
-  (gloss, motion_db, wlasl, citizen_*, popsign_*). 단어 목록은 llm/vocab/vocab_100.csv와 같다.
+  (gloss, clip, motion_db, wlasl, citizen_*, popsign_*). 단어 목록은 llm/vocab/vocab_100.csv와 같다.
+  clip은 데이터셋이 같은 손짓을 다른 이름으로 부를 때 그 이름이다(예: I → ASL Citizen의 ME).
 
 규칙
 - role=motion_db: 모션 DB용 영상(단어당 1개). ASL Citizen 기준 수어자 P52, 표에서 motion_db=WLASL이면
   WLASL 직접 링크 영상 중 해상도가 가장 큰 것. 모션 DB 영상은 인식 모델 학습·평가에 쓰지 않는다.
 - role=train_eval: 학습·평가용. WLASL은 표의 개수만큼 직접 링크 영상 → 유튜브 순, video_id 순으로 고른다.
 - 표의 개수와 실제 목록이 다르면 경고를 내고, --strict면 실패한다.
+- ASL Citizen 영상의 원래 항목 이름(asllex_entry, 예: me, eat_1)이 우리 글로스나 표의 clip과 다르면
+  잘못 분류된 영상으로 보고 같은 방식으로 경고·실패한다.
 
 사용법 (레포 루트에서):
     python motion/data/build_manifest.py --data C:/signbridge-data \
@@ -22,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -43,12 +47,40 @@ def table_gloss(raw: str) -> str:
     return raw.split("→")[0].strip()
 
 
+def citizen_label(entry: str) -> str:
+    """ASL-LEX 항목 이름을 글로스 표기로 바꾼다: 'me'→'ME', 'eat_1'→'EAT', 'wake_up'→'WAKE-UP'.
+
+    끝의 '_숫자'는 같은 단어의 항목 번호라 뺀다.
+    """
+    return (
+        re.sub(r"_\d+$", "", entry.strip()).replace("_", "-").replace(" ", "-").upper()
+    )
+
+
+def label_problems(
+    citizen: list[dict[str, str]], tables: dict[str, dict[str, str]], words: list[str]
+) -> list[str]:
+    """ASL Citizen 영상의 원래 이름이 우리 글로스나 표의 clip과 맞지 않는 것을 찾는다."""
+    bad = Counter()
+    for r in citizen:
+        if r["gloss"] not in words:
+            continue
+        allowed = {r["gloss"], tables[r["gloss"]].get("clip", "").strip().upper()}
+        if r["label"] not in allowed:
+            bad[r["gloss"], r["label"]] += 1
+    return [
+        f"{gloss}: ASL Citizen '{label}' 영상 {n}개가 글로스·clip과 다름"
+        for (gloss, label), n in sorted(bad.items())
+    ]
+
+
 def citizen_rows(data: Path) -> list[dict[str, str]]:
     rows = []
     for r in read_csv(data / "asl-citizen" / "videos" / "manifest.csv"):
         rows.append(
             {
                 "gloss": r["gloss"],
+                "label": citizen_label(r["asllex_entry"]),
                 "dataset": "asl_citizen",
                 "video_id": Path(r["file"]).stem,
                 "signer": r["participant"],
@@ -156,10 +188,11 @@ def actual_counts(rows: list[dict[str, str]]) -> Counter:
 
 def build(
     data: Path, table: list[dict[str, str]], words: list[str] | None
-) -> tuple[list, list]:
+) -> tuple[list, list, list[str]]:
     tables = {table_gloss(t["gloss"]): t for t in table}
     words = words or list(tables)
     citizen = citizen_rows(data)
+    labels = label_problems(citizen, tables, words)
     popsign = popsign_rows(data)
     wlasl = wlasl_candidates(data)
 
@@ -174,7 +207,7 @@ def build(
         if want != got:
             problems.append((gloss, dict(want), dict(got)))
         manifest += [{k: r[k] for k in FIELDS} for r in rows]
-    return manifest, problems
+    return manifest, problems, labels
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -185,14 +218,18 @@ def main(argv: list[str] | None = None) -> int:
         "--words", default="", help="쉼표로 구분, 비우면 표의 모든 단어"
     )
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--strict", action="store_true", help="표와 개수가 다르면 실패")
+    parser.add_argument(
+        "--strict", action="store_true", help="표와 개수나 영상 이름이 다르면 실패"
+    )
     args = parser.parse_args(argv)
 
     words = [w.strip().upper() for w in args.words.split(",") if w.strip()] or None
-    manifest, problems = build(args.data, read_csv(args.table), words)
+    manifest, problems, labels = build(args.data, read_csv(args.table), words)
     for gloss, want, got in problems:
         print(f"경고: {gloss} 표와 개수가 다름\n  표   {want}\n  실제 {got}")
-    if problems and args.strict:
+    for message in labels:
+        print(f"경고: {message}")
+    if (problems or labels) and args.strict:
         return 1
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
