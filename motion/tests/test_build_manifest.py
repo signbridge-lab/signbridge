@@ -76,3 +76,30 @@ def test_source_table_words_match_vocab_100():
 def test_source_table_totals_add_up():
     for t in bm.read_csv(bm.DEFAULT_TABLE):
         assert sum(bm.expected_counts(t).values()) == int(t["total"]) + 1, t["gloss"]
+
+
+def test_citizen_label_drops_entry_number_and_joins_words():
+    assert bm.citizen_label("me") == "ME"
+    assert bm.citizen_label("eat_1") == "EAT"
+    assert bm.citizen_label("TRUE") == "TRUE"
+    assert bm.citizen_label("wake_up") == "WAKE-UP"
+
+
+def test_label_problems_accepts_gloss_or_clip_only():
+    tables = {"I": {"clip": "ME"}, "EAT": {"clip": ""}}
+    citizen = [
+        {"gloss": "I", "label": "ME"},  # clip
+        {"gloss": "I", "label": "I"},  # 글로스 그대로
+        {"gloss": "EAT", "label": "EAT"},
+        {"gloss": "EAT", "label": "FOOD"},  # 다른 단어 영상이 섞임
+        {"gloss": "EAT", "label": "FOOD"},
+    ]
+    assert bm.label_problems(citizen, tables, ["I", "EAT"]) == [
+        "EAT: ASL Citizen 'FOOD' 영상 2개가 글로스·clip과 다름"
+    ]
+    assert bm.label_problems(citizen, tables, ["I"]) == []  # 고른 단어만 본다
+
+
+def test_source_table_clips_are_known_same_signs():
+    clips = {t["gloss"]: t["clip"] for t in bm.read_csv(bm.DEFAULT_TABLE) if t["clip"]}
+    assert clips == {"I": "ME", "WAKE-UP": "AWAKE", "SHINE": "SHINY", "REAL": "TRUE"}
