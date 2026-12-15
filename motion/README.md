@@ -23,7 +23,7 @@
 citizen_train/val/test, popsign_train/val/test, 데이터셋별 영상 개수만 담음)에 맞춰
 키포인트 추출에 쓸 영상 목록을 만든다. 표와 개수가 다르면 경고하고, `--strict`면 실패한다.
 표의 단어는 [`llm/vocab/vocab_100.csv`](../llm/vocab/vocab_100.csv)와 같아야 한다(테스트로 확인).
-`FAIRY→WOMAN`은 우리 글로스 FAIRY를 WOMAN 손짓 영상으로 채운다는 뜻이다(`change` 열에 이유).
+`change` 열에는 단어 교체·출처 조정 이유를 적는다(예: WOMAN은 원고의 fairy를 대신하는 단어, #67).
 
 ```powershell
 python motion/data/build_manifest.py --data C:/signbridge-data `

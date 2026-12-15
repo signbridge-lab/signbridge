@@ -1,6 +1,7 @@
-# 대상 어휘 100개 후보 (피노키오 · 반짝반짝 작은별)
+# 대상 어휘 100개 확정본 (피노키오 · 반짝반짝 작은별)
 
-지침서 12/11~12/14 할 일 "대상 어휘 100개 선정"의 후보 목록이다. **최종 확정은 황유민 님과 함께 한다** (모션 DB 글로스 이름과 맞춰야 함).
+지침서 12/11~12/14 할 일 "대상 어휘 100개 선정"의 결과다. **2026-12-14 확정** (황유민 님 모션 데이터 확인 후).
+이 폴더의 `vocab_100.csv`가 기준 파일이다. LLM 워커, 모션 쪽 출처 표 테스트(`motion/tests`), 스키마 테스트(#62)가 모두 이 파일을 읽는다.
 
 ## 파일
 | 파일 | 내용 |
@@ -8,9 +9,10 @@
 | `texts/pinocchio.md` | 동화 원고. Collodi 원작(1883, 퍼블릭 도메인)의 줄거리를 팀이 쉬운 문장으로 다시 씀. `## 숫자` = 책 한 쪽 |
 | `texts/twinkle-twinkle-little-star.md` | 동요 가사. Jane Taylor "The Star"(1806, 퍼블릭 도메인) 첫 절. `## 숫자` = 한 줄 |
 | `vocab_100.csv` | 어휘 100개: 글로스, 분류, 출처(story/song/both), 원고의 영어 형태, 메모 |
-| `vocab_sources.csv` | 단어별 모션 데이터 출처(ASL Citizen, WLASL)와 학습 영상 개수 |
-| `check_vocab.py` | 어휘가 원고를 얼마나 덮는지 확인하는 스크립트 (API 안 씀) |
-| `coverage.csv` | 문장별 확인 결과 (스크립트가 만듦) |
+| `check_vocab.py` | 어휘가 원고를 얼마나 덮는지 확인하는 스크립트 (API 안 씀). 모션 데이터는 `motion/data/vocab_sources.csv`를 읽기만 한다 |
+| `coverage.csv` | 문장별 확인 결과 (스크립트가 만듦, 줄바꿈 LF로 고정) |
+
+단어별 모션 데이터 출처와 "글로스 → 실제 손짓 클립" 대응은 황유민 님 표 [`motion/data/vocab_sources.csv`](../../motion/data/vocab_sources.csv) 한 곳에만 둔다.
 
 ```bash
 python -m llm.vocab.check_vocab
@@ -23,15 +25,15 @@ python -m llm.vocab.check_vocab
 - 어휘 100개 모두 원고에 한 번 이상 나옴
 
 ## 받은 목록에서 바꾼 것
-- 받은 목록은 **97개**였다. 빈 3자리에 원고에 나오는데 어휘에 없던 단어를 후보로 넣었다:
-  - `HIS` (7번, his father / his nose 등. 소유 표현)
-  - `THEN` (3번, 이야기 순서)
-  - `FROM` (1번, from the wood. 빼도 뜻이 남으므로 더 필요한 단어가 있으면 교체)
+- 받은 목록은 **97개**였다. 빈 3자리에 원고에 나오는데 어휘에 없던 단어를 넣었다: `HIS`(7번, 소유), `THEN`(3번, 이야기 순서), `FROM`(1번, from the wood)
 - `IN`의 출처를 story → both로 고침 (동요 "in the sky"에도 나옴)
+- `FAIRY`를 `WOMAN`으로 교체 (2026-12-14, 위 3번)
 
-## 황유민 님과 정할 것 (TEAM DECISION NEEDED)
-1. **새 후보 3개(HIS, THEN, FROM)의 모션 데이터**: `vocab_sources.csv`에 아직 없다. 데이터가 없으면 다른 단어로 바꾸거나 빈자리로 둔다.
-2. **학습 영상이 적은 단어**: FAIRY(3개, WLASL만), SKY(6개, WLASL만), DONKEY·HE(29개). 인식 모델과 자동 채점이 불안할 수 있다.
-3. **대체 수어를 쓰는 단어** (손짓이 뜻과 맞는지 확인): I→me, SAY→mention, WAKE-UP→awake, SHINE→shiny, REAL→TRUE
-4. **대명사 표기**: HE/I/YOU/THEY를 그대로 쓸지, IX 같은 가리키기 글로스로 쓸지 (`sign.gloss` 스키마 패턴 안에서)
-5. **파일 위치**: 동화 원고 메모에는 어휘 목록 위치가 `motion/vocab/vocab_100.csv`로 적혀 있다. `motion/`은 황유민 님 폴더라 여기(`llm/vocab/`)에 후보로 두었다. 확정본을 어디에 둘지 정해야 한다.
+## 정한 것 (후보 때 "황유민 님과 정할 것" 1~5)
+| # | 정할 것 | 결과 |
+| --- | --- | --- |
+| 1 | HIS·THEN·FROM 모션 데이터 | 모션 DB(P52)에 있음 (#58 출처 표: 31·34·37개) |
+| 2 | 학습 영상이 적은 단어 | 모두 30개 이상으로 채움. SKY·HE·DONKEY는 PopSign 보충, FAIRY는 WOMAN으로 교체 (아래 3번) |
+| 3 | 영상이 없거나 이름이 다른 단어 | **단어 교체**: `FAIRY` → `WOMAN` (2026-12-14, FAIRY 영상이 WLASL 3개뿐). 글로스 이름도 `WOMAN`이고, 원고의 fairy는 `WOMAN`으로 옮긴다. **같은 손짓, 데이터셋 이름만 다름** (글로스 이름은 그대로)(ASL-LEX 기준): `I`=ME, `REAL`=TRUE, `WAKE-UP`=AWAKE, `SHINE`=SHINY. `SAY`는 MENTION과 손짓이 달라 WLASL·PopSign의 SAY 영상을 씀 |
+| 4 | 대명사 표기 | 영어 단어 그대로 `HE` `I` `YOU` `THEY` `MY` `YOUR` `HIS` (제안서 0002 2번). `vocab_100.csv` 메모의 IX 표기를 지움 |
+| 5 | 확정본 위치 | `llm/vocab/`에 그대로 둔다. 동화 원고 머리말의 `motion/vocab/` 경로도 고침 |

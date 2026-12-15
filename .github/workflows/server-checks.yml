@@ -1,0 +1,35 @@
+name: Server and schema checks
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  server-and-schemas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: python -m pip install -r server/requirements-dev.txt -r shared/schemas/requirements.txt ruff
+
+      - name: Lint the FastAPI server
+        run: python -m ruff check server
+
+      - name: Test the FastAPI server
+        run: python -m pytest server/tests
+
+      - name: Validate the shared JSON schema examples
+        run: python -m pytest shared/schemas/tests

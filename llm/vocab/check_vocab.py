@@ -5,7 +5,8 @@
 
 하는 일
 - vocab_100.csv: 개수, 중복 글로스, 중복 영어 형태, 글로스 표기 규칙(^[A-Z][A-Z0-9-]*$) 확인
-- vocab_sources.csv: 모션 데이터가 적거나 대체 수어를 쓰는 단어 표시
+- motion/data/vocab_sources.csv (황유민 님 단어별 출처 표, 읽기만 함): 모션 데이터가 적거나
+  다른 손짓 클립을 쓰는 단어 표시
 - texts/*.md: 문장마다 내용어가 어휘 안에 드는 비율 계산 (지침서 기준 80% 이상)
 - coverage.csv: 문장별 결과 저장
 
@@ -20,6 +21,8 @@ from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent
+SOURCES = REPO / "motion" / "data" / "vocab_sources.csv"
 GLOSS_RE = re.compile(r"^[A-Z][A-Z0-9-]*$")
 
 # 글로스 규칙상 수어로 옮기지 않는 단어 (관사, be동사, do 조동사, 일부 전치사·접속사)
@@ -51,8 +54,13 @@ def load_vocab() -> tuple[list[dict], dict[str, str]]:
 
 
 def load_sources() -> dict[str, dict]:
-    with open(HERE / "vocab_sources.csv", encoding="utf-8-sig", newline="") as f:
-        return {r["gloss"]: r for r in csv.DictReader(f)}
+    """단어별 출처 표. 'FAIRY→WOMAN'처럼 적힌 칸은 앞쪽이 우리 글로스, 뒤쪽이 실제 클립이다."""
+    with open(SOURCES, encoding="utf-8-sig", newline="") as f:
+        out = {}
+        for r in csv.DictReader(f):
+            gloss, _, clip = r["gloss"].partition("→")
+            out[gloss.strip()] = {**r, "clip": clip.strip()}
+        return out
 
 
 def split_sentences(path: Path) -> list[tuple[str, str]]:
@@ -119,7 +127,8 @@ def main() -> None:
             })
 
     with open(HERE / "coverage.csv", "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(report[0]))
+        # 줄바꿈을 \n으로 고정: 운영체제마다 결과 파일이 달라지지 않게
+        w = csv.DictWriter(f, fieldnames=list(report[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(report)
 
@@ -134,11 +143,11 @@ def main() -> None:
     for g in glosses:
         s = sources.get(g)
         if s is None:
-            print(f"  {g}: vocab_sources.csv에 없음 (데이터 찾기 필요)")
-        elif int(s["train_total"]) < MIN_TRAIN or "Citizen" not in s["motion_db_source"]:
-            print(f"  {g}: 학습 영상 {s['train_total']}개, 출처 {s['motion_db_source']}")
-        elif "대체" in s["note"]:
-            print(f"  {g}: 대체 수어 {s['sign_variant']} 사용")
+            print(f"  {g}: 출처 표에 없음 (데이터 찾기 필요)")
+        elif int(s["total"]) < MIN_TRAIN:
+            print(f"  {g}: 학습 영상 {s['total']}개, 모션 DB {s['motion_db']}")
+        elif s["clip"]:
+            print(f"  {g}: {s['clip']} 클립 사용 ({s['change']})")
     print(f"\n문장별 결과: {HERE / 'coverage.csv'}")
 
 

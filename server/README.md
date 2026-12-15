@@ -16,9 +16,39 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 
 `http://127.0.0.1:8000/health`에서 HTTP 200과 `{"status":"ok"}`를 확인한다. 이 경로는 FastAPI 프로세스가 HTTP 요청에 응답하는지만 확인한다. Kafka, PostgreSQL, Redis 연결 상태는 포함하지 않는다.
 
+## 입력 메시지 정리
+
+`server.text_normalization.to_text_clean`은 공유 JSON 스키마로 검사한
+`input.raw` 메시지를 `text.clean` 형식으로 변환하는 함수다. 음성·자막은
+공백을 정리하고, 카메라 payload는 그대로 전달한다. 원본 `trace_id`와
+시간 구간은 유지하고 서버가 만든 메시지에 새 `msg_id`를 붙인다. 빈 문장과
+시작이 종료보다 늦은 구간은 함수가 오류로 반환한다(`ValueError`).
+서버 호출부는 정규화 중 `ValueError`가 발생하면 실패 이유를 기록하고
+`dead.letter`로 보낸다. 실제 발행은 서버 호출 경로와 Kafka를 연결할 때 구현한다.
+
 ## 테스트
 
 ```bash
 python -m pip install -r server/requirements-dev.txt
 python -m pytest server/tests
 ```
+
+## Docker Compose로 개발 환경 실행
+
+저장소 루트의 `.env`에 로컬 PostgreSQL 비밀번호 `POSTGRES_PASSWORD`를 설정한 뒤 실행한다.
+
+```bash
+docker compose up --build -d --wait
+docker compose ps
+```
+
+| 서비스 | 개발 PC에서 접속 | Compose 내부에서 접속 |
+| --- | --- | --- |
+| FastAPI | `http://127.0.0.1:8000/health` | `server:8000` |
+| Kafka | `localhost:9092` | `kafka:29092` |
+| PostgreSQL | `localhost:5432` | `postgres:5432` |
+| Redis | `localhost:6379` | `redis:6379` |
+
+이 구성은 로컬 개발용이다. Compose는 각 서비스의 헬스체크를 수행하며 FastAPI의 `/health`는 기존 서버 프로세스 검사다. PostgreSQL 이미지에 pgvector가 들어 있으며, 실제 RAG DB의 확장 활성화와 테이블 정의는 별도 작업에서 한다. Kafka 토픽과 워커 연결도 후속 작업이다.
+
+사용을 마치면 `docker compose stop`으로 서비스를 중지한다. Kafka와 PostgreSQL 데이터는 볼륨에 남는다.
