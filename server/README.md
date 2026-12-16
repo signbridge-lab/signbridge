@@ -41,6 +41,31 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 서버 호출부는 정규화 중 `ValueError`가 발생하면 실패 이유를 기록하고
 `dead.letter`로 보낸다. 실제 발행은 서버 호출 경로와 Kafka를 연결할 때 구현한다.
 
+## 동요 요청·진행 상태 목업
+
+앱이 보내는 유튜브 링크를 `POST /songs`에 접수하고 HTTP 202와 `jobId`, `traceId`를
+반환한다. 본문에는 `url`이 필요하고 `title`은 선택이다. 앱은 `GET /jobs/{jobId}`로
+상태를 조회한다. 등록되지 않은 작업 ID는 HTTP 404를 반환한다.
+
+로컬 서버를 실행하기 전에 브라우저가 재생할 수 있는 자체 테스트용 MP4 경로를 셸에 지정한다.
+Windows PowerShell 예시
+
+```powershell
+$env:SIGNBRIDGE_SONG_MOCK_VIDEO = 'C:/path/to/test-clip.mp4'
+python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
+```
+
+- 설정한 파일이 있으면 접수 3초 뒤 `done` 상태와 `songId`, 첫 `ready` 항목을 반환한다.
+  앱의 ‘지금 보기’가 열리면 `GET /songs/{songId}`에서 곡 상세를 확인할 수 있다.
+  `GET /songs`는 샘플 곡을 노출하며 상태와 상세 응답은 같은 영상 URL을 제공한다.
+- 설정한 파일이 없으면 3초 뒤 `failed`와 이유를 반환한다. 환경 변수를 생략하면
+  준비 대기 상태를 확인할 수 있고 곡 목록은 빈 배열을 반환한다.
+- 앱의 `EXPO_PUBLIC_API_URL`을 앱에서 도달할 수 있는 서버 주소로 설정한다. Expo Web을
+  테스트할 때는 같은 출처로 API와 웹 빌드를 제공하거나 개발 프록시를 사용한다.
+
+작업 정보는 로컬 프로세스 메모리에 유지된다. 등록한 링크는 검증에만 사용한다.
+곡과 영상은 연결 테스트용이며 실제 동요 음원 다운로드, 가사 추출, 번역 및 Kafka 연결은 후속 작업이다.
+
 ## 테스트
 
 ```bash
