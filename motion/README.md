@@ -38,6 +38,52 @@ python motion/data/build_manifest.py --data C:/signbridge-data `
 모션 DB 영상의 `split`은 원본 데이터셋 값 그대로라 `train`일 수 있다. 학습·평가 코드는
 `split`만 보지 말고 반드시 `role == "train_eval"`로 먼저 거른다.
 
+### 데이터셋별 입력 manifest
+
+`--data` 폴더에는 데이터셋마다 받은 영상 목록(manifest)이 있어야 한다. 아래 열은 꼭 있어야 한다.
+
+| 파일 | 꼭 있어야 하는 열 |
+| --- | --- |
+| `asl-citizen/videos/manifest.csv` | `gloss`, `asllex_entry`, `split`, `participant`, `use`, `file`, `path` |
+| `wlasl/videos/manifest.csv`, `manifest_youtube.csv` | `gloss`, `video_id`, `signer_id`, `split`, `path` |
+| `popsign/<단어 폴더>/manifest.csv` | `split`, `signer`, `file` |
+
+- `asllex_entry`는 그 영상의 ASL-LEX 항목 이름이다(예: `me`, `eat_1`). ASL Citizen의
+  `splits/*.csv`에 있는 `ASL-LEX Code`를 ASL-LEX 표의 항목과 맞춰서 얻는다. #77부터
+  `build_manifest.py`가 이 열을 읽으므로, 열이 없는 manifest로 돌리면 `KeyError`로 멈춘다.
+- 지금 쓰는 ASL Citizen manifest는 처음 만들 때부터 이 열이 있어서 새로 만들 필요가 없다.
+
+### 데이터셋 준비 (manifest 만들기)
+
+새 PC에서는 아래 순서로 영상을 받고 manifest를 만든 뒤 `build_manifest.py`를 돌린다.
+모두 `--data` 폴더(예: `C:/signbridge-data`)에 쓰고, 이미 받은 영상은 다시 받지 않는다.
+
+| 데이터셋 | 미리 받아 둘 것 | 스크립트 |
+| --- | --- | --- |
+| ASL Citizen | `asl-citizen/ASL_Citizen.zip`(라이선스 동의 후 각자 받음), 그 안의 `splits/` 폴더를 `asl-citizen/ASL_Citizen/splits/`에 풀어 둠, ASL-LEX 2.0 항목 표 `asllex/signdata-11-5-20.csv` | `prepare_asl_citizen.py` |
+| WLASL | `wlasl/WLASL_v0.3.json` (github.com/dxli94/WLASL) | `check_wlasl_links.py` → `download_wlasl.py` → `clip_wlasl_youtube.py` |
+| PopSign | 없음 (스크립트가 받음) | `download_popsign.py` |
+
+```powershell
+python motion/data/prepare_asl_citizen.py --data C:/signbridge-data
+python motion/data/check_wlasl_links.py C:/signbridge-data/wlasl/WLASL_v0.3.json --out C:/signbridge-data/wlasl/link_check_100.csv
+python motion/data/download_wlasl.py --links C:/signbridge-data/wlasl/link_check_100.csv --out C:/signbridge-data/wlasl/videos
+python motion/data/clip_wlasl_youtube.py C:/signbridge-data/wlasl --write-urls
+# C:/signbridge-data/wlasl/youtube_raw 폴더에서 (yt-dlp, node 필요)
+yt-dlp --no-playlist --js-runtimes node -f "bv*[ext=mp4][vcodec^=avc1][height<=720]/bv*[ext=mp4][height<=720]/b[ext=mp4]/b" `
+  -o "%(id)s.%(ext)s" --download-archive archive.txt --sleep-requests 1 --sleep-interval 1 --ignore-errors -a urls.txt
+python motion/data/clip_wlasl_youtube.py C:/signbridge-data/wlasl
+python motion/data/download_popsign.py --data C:/signbridge-data
+```
+
+- ASL Citizen: 글로스 → ASL-LEX 항목 → ASL Citizen 영상 순서로 맞춘다. 출처 표에 `clip`이 있으면 그 이름으로
+  찾는다(I → `me`). 단어별 개수가 출처 표와 다르면 아무것도 쓰지 않고 실패한다.
+- WLASL: 링크 확인 결과는 실행할 때마다 달라질 수 있다(사이트가 닫히거나 영상이 내려감). 그러면 출처 표
+  개수와 달라져 `build_manifest.py --strict`가 실패하니, 차이를 보고 표를 고칠지 정한다.
+- 유튜브 영상: 연구용으로 개인 PC에서만 받아 쓰고 레포·팀 드라이브에 올리지 않는다(위 라이선스 표).
+  구간을 잘라 낸 뒤에는 `youtube_raw/`의 원본을 지워도 된다(다시 실행해도 자른 영상은 그대로 쓴다).
+- PopSign: split마다 영상 이름순으로 수어자를 돌아가며 고른다. `--dry-run`이면 고를 파일만 보여 준다.
+
 ### 테스트
 
 ```powershell
