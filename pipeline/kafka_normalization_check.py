@@ -3,39 +3,15 @@
 import argparse
 import json
 from contextlib import closing
-from pathlib import Path
 from time import monotonic
 from uuid import uuid4
 
-from jsonschema import Draft202012Validator
 from kafka import KafkaConsumer, KafkaProducer, TopicPartition
-from referencing import Registry, Resource
 
+from pipeline.normalization_worker import INPUT, OUTPUT, SCHEMA_ROOT, validators
 from server.text_normalization import to_text_clean
 
-SCHEMA_ROOT = Path(__file__).resolve().parents[1] / "shared" / "schemas"
-INPUT = "input.raw"
-OUTPUT = "text.clean"
 TIMEOUT_SECONDS = 15
-
-
-def validators():
-    schema_paths = [
-        SCHEMA_ROOT / "envelope.schema.json",
-        *(SCHEMA_ROOT / "topics").glob("*.schema.json"),
-    ]
-    schemas = {path.name: json.loads(path.read_text(encoding="utf-8")) for path in schema_paths}
-    registry = Registry().with_resources(
-        (schema["$id"], Resource.from_contents(schema)) for schema in schemas.values()
-    )
-    return {
-        topic: Draft202012Validator(
-            schemas[f"{topic}.schema.json"],
-            registry=registry,
-            format_checker=Draft202012Validator.FORMAT_CHECKER,
-        )
-        for topic in (INPUT, OUTPUT)
-    }
 
 
 def read_record(consumer, topic, key):
@@ -48,7 +24,7 @@ def read_record(consumer, topic, key):
     raise TimeoutError(f"No matching record received from {topic}")
 
 
-def check(bootstrap_server):
+def check(bootstrap_server, via_worker=False):
     schema = validators()
     message = json.loads(
         (SCHEMA_ROOT / "examples" / "valid" / "input.raw.subtitle.json").read_text(encoding="utf-8")
@@ -79,17 +55,17 @@ def check(bootstrap_server):
         received = json.loads(raw_record.value)
         schema[INPUT].validate(received)
 
-        normalized = to_text_clean(received)
-        schema[OUTPUT].validate(normalized)
-        producer.send(OUTPUT, key=key, value=json.dumps(normalized).encode("utf-8")).get(TIMEOUT_SECONDS)
+        if not via_worker:
+            normalized = to_text_clean(received)
+            schema[OUTPUT].validate(normalized)
+            producer.send(OUTPUT, key=key, value=json.dumps(normalized).encode("utf-8")).get(TIMEOUT_SECONDS)
         clean_record = read_record(consumer, OUTPUT, key)
         result = json.loads(clean_record.value)
         schema[OUTPUT].validate(result)
 
     expected_payload = {**message["payload"], "text": expected_text}
     if (
-        result != normalized
-        or result["trace_id"] != message["trace_id"]
+        result["trace_id"] != message["trace_id"]
         or result["msg_id"] == message["msg_id"]
         or result["payload"] != expected_payload
     ):
@@ -108,4 +84,6 @@ def check(bootstrap_server):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bootstrap-server", default="localhost:9092", help="Local Kafka broker")
-    check(parser.parse_args().bootstrap_server)
+    parser.add_argument("--via-worker", action="store_true", help="Wait for the running worker to publish text.clean")
+    args = parser.parse_args()
+    check(args.bootstrap_server, via_worker=args.via_worker)

@@ -22,7 +22,7 @@
 토픽 초기화 뒤, 테스트 전용 Kafka를 사용해 저장소 루트에서 실행한다.
 
 ```powershell
-python -m pip install -r shared/schemas/requirements.txt kafka-python==2.3.2
+python -m pip install -r pipeline/requirements.txt
 python -m pipeline.kafka_normalization_check --bootstrap-server localhost:9092
 ```
 
@@ -32,5 +32,32 @@ Kafka에서 해당 메시지를 읽어 입력 스키마를 검사하고, 서버�
 새 `msg_id`, 텍스트와 시간 구간을 확인한다. 성공하면 두 토픽의 파티션과 오프셋,
 정규화된 텍스트, `"result": "pass"`가 출력된다.
 
-샘플 메시지가 토픽에 기록되므로 팀 공용 브로커 대신 테스트 전용 로컬 브로커에서
-실행한다. 상시 워커, 재시도, 실패 메시지 발행과 운영 배포는 후속 작업이다.
+샘플 메시지가 토픽에 기록되므로 테스트 전용 로컬 브로커에서 실행한다.
+위 명령은 상시 워커가 실행되지 않은 환경에서 한 건을 직접 연결해 검증한다.
+
+## 상시 정규화 워커
+
+로컬 토픽을 초기화한 뒤 저장소 루트에서 워커를 별도 프로세스로 실행한다.
+
+```powershell
+python -m pip install -r pipeline/requirements.txt
+python -m pipeline.normalization_worker --bootstrap-server localhost:9092
+```
+
+다른 터미널에서 샘플을 넣고 워커가 발행한 결과를 확인한다.
+
+```powershell
+python -m pipeline.kafka_normalization_check --bootstrap-server localhost:9092 --via-worker
+```
+
+- 같은 소비자 그룹으로 재시작하면 마지막으로 기록한 다음 오프셋부터 읽는다.
+  기본 그룹은 `signbridge-normalization`이고 새 그룹은 처음부터 읽는다.
+- 입력 JSON·스키마 오류는 재시도 없이 `dead.letter`에 보낸다. 정규화 또는 출력
+  스키마 오류는 최초 실행 뒤 세 번 재시도한 후 `dead.letter`에 보낸다.
+  파싱 가능한 원본의 `image_b64` 값은 제거하고, 파싱할 수 없는 원문은 이미지
+  제거 여부를 보장할 수 없어 생략한다. 유효한 원본 `trace_id`가 없으면 새 값을 쓴다.
+- `text.clean` 또는 `dead.letter` 발행을 Kafka가 확인한 뒤에만 입력 오프셋을 기록한다.
+  발행 실패 시 워커가 오류로 종료되고, 재시작하면 중단된 입력부터 다시 읽을 수 있다.
+  발행은 성공했지만 오프셋 기록 전에 중단되면 같은 입력이 재처리될 수 있다.
+
+운영 배포와 후속 소비자의 중복 처리 기준은 별도로 검증한다.
