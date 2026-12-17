@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | ASL Citizen | Microsoft Research 라이선스. 공유 금지(각자 받음), 프로젝트 종료 후 삭제 | 모션 DB(기준 수어자 P52), 학습·평가 |
 | WLASL | 연구용(C-UDA). 유튜브 출처 영상은 연구용으로 개인 PC에서만 받아 쓰고, 레포·팀 드라이브에 올리지 않는다 | 학습·평가, SAY·SKY 모션 DB |
-| PopSign ASL v2.1 | CC BY 4.0 (Georgia Tech). 셀카 화면이라 모션 DB에는 쓰지 않는다 | SKY·SAY·DONKEY·HE 학습·평가 보충 |
+| PopSign ASL v2.1 | CC BY 4.0 (Georgia Tech). 셀카 화면이라 모션 DB에는 쓰지 않는다 | 한 손 수어 24개 단어 학습·평가 보충 (아래 품질 정리) |
 
 ## 영상 목록 만들기 (`data/build_manifest.py`)
 
@@ -33,10 +33,99 @@ python motion/data/build_manifest.py --data C:/signbridge-data `
   --words HAPPY,SAD,BOOK,FISH,SKY --out C:/signbridge-data/manifests/test5.csv --strict
 ```
 
+같은 폴더의 품질 정리 목록 3개도 읽는다(아래 "손 인식 품질로 영상 정리"). 같은 데이터셋에서 한 수어자의
+학습·평가 영상이 여러 split에 나뉘면 `--strict` 없이도 실패하고 목록을 쓰지 않는다.
+
 목록 열: `gloss`, `dataset`(asl_citizen·wlasl·popsign), `video_id`, `signer`, `split`(train·val·test),
 `role`(motion_db·train_eval), `path`. 목록에는 PC마다 다른 경로가 들어가므로 레포에 넣지 않는다.
 모션 DB 영상의 `split`은 원본 데이터셋 값 그대로라 `train`일 수 있다. 학습·평가 코드는
 `split`만 보지 말고 반드시 `role == "train_eval"`로 먼저 거른다.
+
+### 데이터셋별 입력 manifest
+
+`--data` 폴더에는 데이터셋마다 받은 영상 목록(manifest)이 있어야 한다. 아래 열은 꼭 있어야 한다.
+
+| 파일 | 꼭 있어야 하는 열 |
+| --- | --- |
+| `asl-citizen/videos/manifest.csv` | `gloss`, `asllex_entry`, `split`, `participant`, `use`, `file`, `path` |
+| `wlasl/videos/manifest.csv`, `manifest_youtube.csv` | `gloss`, `video_id`, `signer_id`, `split`, `path` |
+| `popsign/<폴더>/<split>/<파일>` | manifest 대신 `data/popsign_picks.csv`에 적힌 영상 파일이 있어야 한다 |
+
+- `asllex_entry`는 그 영상의 ASL-LEX 항목 이름이다(예: `me`, `eat_1`). ASL Citizen의
+  `splits/*.csv`에 있는 `ASL-LEX Code`를 ASL-LEX 표의 항목과 맞춰서 얻는다. #77부터
+  `build_manifest.py`가 이 열을 읽으므로, 열이 없는 manifest로 돌리면 `KeyError`로 멈춘다.
+- 지금 쓰는 ASL Citizen manifest는 처음 만들 때부터 이 열이 있어서 새로 만들 필요가 없다.
+
+### 데이터셋 준비 (manifest 만들기)
+
+새 PC에서는 아래 순서로 영상을 받고 manifest를 만든 뒤 `build_manifest.py`를 돌린다.
+모두 `--data` 폴더(예: `C:/signbridge-data`)에 쓰고, 이미 받은 영상은 다시 받지 않는다.
+
+| 데이터셋 | 미리 받아 둘 것 | 스크립트 |
+| --- | --- | --- |
+| ASL Citizen | `asl-citizen/ASL_Citizen.zip`(라이선스 동의 후 각자 받음), 그 안의 `splits/` 폴더를 `asl-citizen/ASL_Citizen/splits/`에 풀어 둠, ASL-LEX 2.0 항목 표 `asllex/signdata-11-5-20.csv` | `prepare_asl_citizen.py` |
+| WLASL | `wlasl/WLASL_v0.3.json` (github.com/dxli94/WLASL) | `check_wlasl_links.py` → `download_wlasl.py` → `clip_wlasl_youtube.py` |
+| PopSign | 없음 (스크립트가 받음) | `download_popsign.py` |
+
+```powershell
+python motion/data/prepare_asl_citizen.py --data C:/signbridge-data
+python motion/data/check_wlasl_links.py C:/signbridge-data/wlasl/WLASL_v0.3.json --out C:/signbridge-data/wlasl/link_check_100.csv
+python motion/data/download_wlasl.py --links C:/signbridge-data/wlasl/link_check_100.csv --out C:/signbridge-data/wlasl/videos
+python motion/data/clip_wlasl_youtube.py C:/signbridge-data/wlasl --write-urls
+# C:/signbridge-data/wlasl/youtube_raw 폴더에서 (yt-dlp, node 필요)
+yt-dlp --no-playlist --js-runtimes node -f "bv*[ext=mp4][vcodec^=avc1][height<=720]/bv*[ext=mp4][height<=720]/b[ext=mp4]/b" `
+  -o "%(id)s.%(ext)s" --download-archive archive.txt --sleep-requests 1 --sleep-interval 1 --ignore-errors -a urls.txt
+python motion/data/clip_wlasl_youtube.py C:/signbridge-data/wlasl
+python motion/data/download_popsign.py --data C:/signbridge-data
+```
+
+- ASL Citizen: 글로스 → ASL-LEX 항목 → ASL Citizen 영상 순서로 맞춘다. 출처 표에 `clip`이 있으면 그 이름으로
+  찾는다(I → `me`). 단어별 개수가 출처 표와 다르면 아무것도 쓰지 않고 실패한다.
+- WLASL: 링크 확인 결과는 실행할 때마다 달라질 수 있다(사이트가 닫히거나 영상이 내려감). 그러면 출처 표
+  개수와 달라져 `build_manifest.py --strict`가 실패하니, 차이를 보고 표를 고칠지 정한다.
+- 유튜브 영상: 연구용으로 개인 PC에서만 받아 쓰고 레포·팀 드라이브에 올리지 않는다(위 라이선스 표).
+  구간을 잘라 낸 뒤에는 `youtube_raw/`의 원본을 지워도 된다(다시 실행해도 자른 영상은 그대로 쓴다).
+- PopSign: `data/popsign_picks.csv`에 적힌 영상만 받는다. `--dry-run`이면 받을 파일만 보여 준다.
+
+### 손 인식 품질로 영상 정리 (`data/check_quality.py`, #96)
+
+100단어 영상의 키포인트를 모두 뽑아(`spark/extract_keypoints.py`) 영상마다 손 인식 품질을 보고,
+학습·평가에 쓸 영상을 정리했다. 결과는 아래 세 목록으로 레포에 두고, `build_manifest.py`가 읽는다.
+목록에는 영상 ID만 있고 경로나 영상은 없다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `data/exclude_videos.csv` | 학습·평가에서 빼는 ASL Citizen·WLASL 영상 (dataset, video_id, gloss, 품질 수치) |
+| `data/popsign_picks.csv` | 쓸 PopSign 영상 (gloss, folder, split, file) |
+| `data/wlasl_signer_split.csv` | WLASL 수어자별 split (signer, split) |
+
+품질 수치 (영상마다, 손이 하나라도 잡히면 "손 있음")
+- `in_span`: 첫 손 프레임 ~ 마지막 손 프레임 구간에서 손이 잡힌 비율. 앞뒤 손 내린 구간은 보지 않는다.
+- `max_gap`: 그 구간 안에서 손을 연속으로 놓친 가장 긴 프레임 수 (30fps)
+- `hand_frames`: 손이 잡힌 프레임 수
+
+정한 규칙
+- 뺄 영상: `in_span < 0.8` 이면서 `max_gap > 8`(0.3초 넘게 놓침), 또는 `hand_frames < 10`.
+  짧게 끊긴 영상은 남기고 키포인트 보간으로 메운다(다음 작업).
+- ASL Citizen·WLASL은 이미 모든 영상을 쓰고 있어 빼기만 한다. 모자란 단어는 PopSign으로 채운다.
+- PopSign은 **한 손 수어 단어에만** 쓴다. 휴대폰을 든 셀카라 한 손만 나와서, 두 손 수어는 동작이 다르다.
+  후보 영상의 키포인트를 먼저 뽑아 `in_span >= 0.8` 이면서 `hand_frames >= 20`인 것만, 수어자가 몰리지 않게 골랐다.
+  고른 영상은 기준 영상과 나란히 놓고 같은 동작인지 눈으로 확인했다.
+- WLASL의 원래 split은 영상 기준이라 같은 수어자가 train과 test에 함께 있었다. 수어자 기준으로 다시 나눴다
+  (train 0.64, val 0.18, test 0.18 목표, 모든 단어 val 3개·test 7개 이상). ASL Citizen·PopSign은 원래 수어자 기준이다.
+- 모션 DB 영상은 품질 정리 대상이 아니다(학습·평가에 쓰지 않음).
+
+결과: 학습·평가 3,635 → 3,490개, 단어당 평균 34.9개(최소 COME 24개). 30개 미만인 COME·WOMAN·I·HIS·TOY·DONKEY는
+학습 뒤 단어별 정확도를 따로 확인한다.
+
+```powershell
+# 키포인트를 다시 뽑았을 때 품질 표와 제외 목록 다시 만들기
+python motion/data/check_quality.py C:/signbridge-data/keypoints/all100 `
+  --out C:/signbridge-data/keypoints/all100_quality.csv --exclude-out motion/data/exclude_videos.csv
+```
+
+모션 DB인지는 키포인트 파일의 `role` 열로 구분한다. 제외 목록을 다시 만들 때는 제외하기 전 모든 후보 영상의
+키포인트가 있는 폴더를 준다(이미 뺀 영상의 키포인트가 없으면 그 영상은 목록에서 빠진다).
 
 ### 테스트
 
