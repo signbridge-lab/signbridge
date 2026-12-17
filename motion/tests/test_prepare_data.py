@@ -72,53 +72,15 @@ def test_plan_rows_reports_count_mismatch():
     assert len(problems) == 1 and problems[0].startswith("EAT(eat)")
 
 
-def test_popsign_wanted_uses_folder_names_and_nonzero_counts():
-    table = [
-        {"gloss": "HE", "popsign_train": "1", "popsign_val": "0", "popsign_test": "0"},
-        {
-            "gloss": "SKY",
-            "popsign_train": "11",
-            "popsign_val": "3",
-            "popsign_test": "10",
-        },
-        {
-            "gloss": "HAPPY",
-            "popsign_train": "0",
-            "popsign_val": "0",
-            "popsign_test": "0",
-        },
+def test_popsign_plan_groups_picks_by_folder():
+    picks = [
+        {"gloss": "HE", "folder": "hesheit", "split": "train", "file": "a-he-1.mp4"},
+        {"gloss": "SKY", "folder": "sky", "split": "test", "file": "b-sky-1.mp4"},
+        {"gloss": "HE", "folder": "hesheit", "split": "val", "file": "c-he-1.mp4"},
     ]
-    assert popsign.wanted(table) == {
-        "hesheit": {"train": 1},
-        "sky": {"train": 11, "val": 3, "test": 10},
-    }
-    with pytest.raises(KeyError):
-        popsign.wanted(
-            [
-                {
-                    "gloss": "CAT",
-                    "popsign_train": "1",
-                    "popsign_val": "0",
-                    "popsign_test": "0",
-                }
-            ]
-        )
-
-
-def test_popsign_pick_rotates_signers_in_name_order():
-    names = ["b-sky-2.mp4", "a-sky-2.mp4", "a-sky-1.mp4", "c-sky-1.mp4", "a-sky-1.mp4"]
-    assert popsign.pick(names, 4) == [
-        "a-sky-1.mp4",
-        "b-sky-2.mp4",
-        "c-sky-1.mp4",
-        "a-sky-2.mp4",
-    ]
-    assert popsign.pick(names, 10) == [
-        "a-sky-1.mp4",
-        "b-sky-2.mp4",
-        "c-sky-1.mp4",
-        "a-sky-2.mp4",
-    ]
+    plan = popsign.plan(picks)
+    assert list(plan) == ["hesheit", "sky"]
+    assert [r["file"] for r in plan["hesheit"]] == ["a-he-1.mp4", "c-he-1.mp4"]
 
 
 @pytest.mark.parametrize(
