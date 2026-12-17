@@ -247,7 +247,7 @@ Whisper 단어 :  Mary 12.40–12.71 · had 12.71–12.95 · a 12.95–13.02 · 
 
 | 구성 요소 | 기술 | 하는 일 |
 | --- | --- | --- |
-| 도서관 수어 독서대 | Raspberry Pi 3B, 카메라, YOLO(NCNN·ONNX), GPIO 버튼, 7인치 화면 | 책 페이지의 글자 영역을 검출해 페이지 순서와 함께 전송, 앱 웹 빌드를 키오스크로 재생 |
+| 도서관 수어 독서대 | Raspberry Pi 3B, 카메라, YOLO(NCNN·ONNX), OCR(Tesseract), GPIO 버튼, 7인치 화면 | 책 페이지의 글자 영역을 검출·OCR해 텍스트만 페이지 순서와 함께 전송, 앱 웹 빌드를 키오스크로 재생 |
 | 오디오·자막 입력 | Whisper API, Demucs, SRT/VTT 파서 | 동요 반주 제거 후 가사·단어 타임스탬프 생성 |
 | 서버·이벤트 버스 | FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS | 정규화, 토픽 연결, 책·페이지 저장 API, WebSocket, 지표·실패 메시지 관리 |
 | LLM 워커 | LLM API, RAG(pgvector), 어휘 100개 제한 | 비슷한 예문·규칙을 검색해 참고(RAG)하고 문장 → ASL 글로스. 없는 단어는 유사어 대체 → 지문자 |
@@ -287,7 +287,7 @@ Kafka 토픽: `input.raw` → `text.clean` → `sign.gloss` → `sign.motion`, �
 | AWS (EC2 등) | 서버·Kafka·DB 배포와 시연 (1/25~ 최초 배포, 중간 발표 1/22까지는 로컬) | AWS Budgets 알림, 안 쓸 때 인스턴스 중지. 장애 대비 로컬 백업 환경 |
 | RunPod | 로컬에서 느린 모델 학습 | 학습할 때만 실행, 끝나면 즉시 중지 |
 | MacBook Pro | 3D 작업(Blender), 기본 학습(MPS), 로컬 개발 | 팀 장비 |
-| Raspberry Pi 3B + 카메라 + 7인치 화면 | 도서관 수어 독서대: 책 촬영, YOLO 추론, 입력 전송, 키오스크 화면 | 팀 보유. API 키는 Pi에 두지 않는다. 버튼·LED 소품 1만 원 안팎(제안) |
+| Raspberry Pi 3B + 카메라 + 7인치 화면 | 도서관 수어 독서대: 책 촬영, YOLO 추론·OCR, 텍스트 전송, 키오스크 화면 | 팀 보유. API 키는 Pi에 두지 않는다. 버튼·LED 소품 1만 원 안팎(제안) |
 
 - **콘텐츠**: 퍼블릭 도메인 동화 원문(이솝·그림·안데르센)과 저작권 만료 동요, 팀이 직접 녹음한 영상만 시연에 쓴다. 최근 번역·각색본·삽화는 따로 확인한다.
 - **유튜브**: 약관상 다운로드 위험이 있어 연구·시연용으로만 쓰고, 처리 후 바로 지우며 저장·재배포하지 않는다. 막히면 오디오 파일 올리기로 대체한다.
@@ -399,7 +399,7 @@ Kafka 토픽: `input.raw` → `text.clean` → `sign.gloss` → `sign.motion`, �
 | 이름 | 역할 | 맡는 일 |
 | --- | --- | --- |
 | 김형준 | 3D 아바타 · PM · 기술 리드 · 모바일 앱 | Blender/VRM 리타기팅과 렌더링, 표정·손 품질, 라이브러리 사전 렌더링. JSON 스키마(`shared/schemas`) 관리, 일정·예산·평가 관리, 사용자 평가 섭외. Expo 모바일 앱(겸임) |
-| 이종연 | 엣지 · 비전 | Raspberry Pi 3B로 도서관 수어 독서대(책 스캔, 버튼·LED, 키오스크 화면), YOLO 글자 영역 검출 파인튜닝·엣지 최적화. 팀 문서 RAG QA 봇. 12/19~1/29 모션 데이터 작업 지원 |
+| 이종연 | 엣지 · 비전 | Raspberry Pi 3B로 도서관 수어 독서대(책 스캔, 버튼·LED, 키오스크 화면), YOLO 글자 영역 검출 파인튜닝·파이 OCR·엣지 최적화. 팀 문서 RAG QA 봇. 12/19~1/29 모션 데이터 작업 지원 |
 | 박은서 | 오디오 · LLM | 유튜브 동요·파일 입력(Whisper, Demucs, 자막 파서), 번역 RAG를 쓰는 LLM 글로스 워커와 라이브러리 사전 변환, 평가 데이터 100문장, 자동 채점 |
 | 신경호 | 백엔드 · 통합 | FastAPI 서버, 라이브러리·나만의 책 저장 API, Kafka 파이프라인, PostgreSQL(pgvector)·Redis, 문서 QA API, Docker·AWS 배포, CI, 처리 시간 측정 |
 | 황유민 | 모션 데이터 · ML | MediaPipe 키포인트 추출, Spark 배치 전처리, 모션 DB와 모션 워커, PyTorch 수어 단어 인식 모델 |

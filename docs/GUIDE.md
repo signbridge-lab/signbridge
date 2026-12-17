@@ -29,7 +29,7 @@ AI 도구를 쓸 때는 같은 맥락에서 시작하도록 [AI 프롬프트](pr
 
 | 이름 | 파트 | H/W | 핵심 S/W | 주요 산출물 |
 | --- | --- | --- | --- | --- |
-| [이종연](guides/01-edge-vision.md) | 엣지·비전 (도서관 수어 독서대) | Raspberry Pi 3B, Pi 카메라 모듈, 7인치 터치 화면, 큰 버튼·페이지 넘김 센서·LED(GPIO) | Picamera2, OpenCV, YOLO, NCNN·ONNX, gpiozero, systemd, Chromium 키오스크 | 도서관 수어 독서대(책 스캔·화면 재생·버튼), 엣지 최적화 속도표, 파인튜닝된 YOLO 모델, 팀 문서 RAG QA 봇 |
+| [이종연](guides/01-edge-vision.md) | 엣지·비전 (도서관 수어 독서대) | Raspberry Pi 3B, Pi 카메라 모듈, 7인치 터치 화면, 큰 버튼·페이지 넘김 센서·LED(GPIO) | Picamera2, OpenCV, YOLO, NCNN·ONNX, Tesseract OCR, gpiozero, systemd, Chromium 키오스크 | 도서관 수어 독서대(책 스캔·화면 재생·버튼), 엣지 최적화 속도표, 파인튜닝된 YOLO 모델, 팀 문서 RAG QA 봇 |
 | [박은서](guides/02-audio-llm.md) | 오디오·LLM | 개인 노트북, 테스트용 마이크·스피커 | Whisper API, Demucs, LLM API, sentence-transformers, pgvector | 유튜브 동요·파일 올리기 입력 모듈, LLM 워커(번역 RAG·라이브러리 사전 변환 포함), 번역 지식 베이스, 평가 데이터 100문장, 자동 채점 스크립트 |
 | [신경호](guides/03-backend-integration.md) | 백엔드·통합 | 개인 노트북, AWS EC2 | FastAPI, Kafka, PostgreSQL(pgvector), Redis, Docker | 서버(동화 라이브러리·나만의 책 저장 API, 문서 QA API 포함), Kafka 파이프라인, 배포 환경, CI |
 | [황유민](guides/04-motion-ml.md) | 모션 데이터·ML | 개인 노트북, (필요 시) RunPod GPU | MediaPipe, PySpark, PyTorch | 모션 DB, 모션 워커, 수어 인식 모델 |
@@ -97,7 +97,7 @@ AI 도구를 쓸 때는 같은 맥락에서 시작하도록 [AI 프롬프트](pr
 ```mermaid
 flowchart TB
     subgraph IN[입력]
-        CAM["도서관 수어 독서대 (이종연)<br/>Raspberry Pi + 카메라 + YOLO<br/>큰 버튼 · 7인치 키오스크 화면"]
+        CAM["도서관 수어 독서대 (이종연)<br/>Raspberry Pi + 카메라 + YOLO · OCR<br/>텍스트만 전송 · 큰 버튼 · 7인치 키오스크 화면"]
         AUD["음성 (박은서)<br/>유튜브 동요·오디오 파일<br/>Whisper · Demucs"]
         SUB["자막 (박은서)<br/>SRT/VTT 파서"]
     end
