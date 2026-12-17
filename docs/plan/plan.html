@@ -129,7 +129,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <div class="grid2" style="margin-bottom:5mm">
     <div class="card"><div class="no">WHY · 왜</div><h4>농아동은 '읽어 줄 사람'이 없다</h4><p>농아동의 90~95%는 수어를 모르는 청인 부모에게서 태어난다. 모국어(수어)로 이야기를 들을 기회가 적어 언어·읽기 발달이 늦어지고, 수어로 된 동화 영상은 사람이 직접 찍어야 해서 수가 적다.</p></div>
     <div class="card"><div class="no">WHAT · 무엇을</div><h4>책장을 넘기면 수어가 나오는 앱</h4><p>저작권 없는 동화 라이브러리, 카메라로 스캔해 만드는 '나만의 책', 유튜브 동요의 소리에서 가사를 알아듣는 수어 동요, 자막·오디오 파일 변환까지 하나의 앱에서 제공한다. 도서관에는 라즈베리파이 <b>수어 독서대</b>를 두어 폰 없는 아이도 쓰고, 같은 독서대를 수업·수어 교육용 교보재로도 활용할 수 있다.</p></div>
-    <div class="card"><div class="no">HOW · 어떻게</div><h4>글 → 글로스 → 모션 → 아바타</h4><p>YOLO·Whisper로 글자와 가사를 얻고, LLM이 ASL 사전·예문을 검색해 참고하며(RAG) ASL 글로스로 번역한다. 모션 DB에서 단어별 동작을 찾아 이어 붙이고, Blender 3D 아바타가 표정·손을 살려 영상으로 렌더링한다.</p></div>
+    <div class="card"><div class="no">HOW · 어떻게</div><h4>글 → 글로스 → 모션 → 아바타</h4><p>YOLO·OCR(파이)·Whisper로 글자와 가사를 얻고, LLM이 ASL 사전·예문을 검색해 참고하며(RAG) ASL 글로스로 번역한다. 모션 DB에서 단어별 동작을 찾아 이어 붙이고, Blender 3D 아바타가 표정·손을 살려 영상으로 렌더링한다.</p></div>
     <div class="card" style="border-color:var(--red)"><div class="no">GOAL · 목표</div><h4>1차 1/12 → 최종 2/25</h4><p><b>1차(2027-01-12)</b>: 앱 서가의 동화 1권과 유튜브 동요 1곡이 끝까지 수어 영상으로 재생. <b>최종(2027-02-25)</b>: 라이브러리·나만의 책·동요·파일 4가지 입력이 모두 60초 안에 수어로 시작해 끊김 없이 재생, 성능·사용자 평가 수치로 품질 증명.</p></div>
   </div>
 
@@ -568,7 +568,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>박은서<br><span class="small">오디오·LLM</span></td><td>동화 1권 글로스, 동요 1곡 파이프라인, 번역 RAG 연결</td><td>유튜브 동요·파일 입력 Kafka 연결, 독서대 OCR 텍스트 입력·오타 보정, 동화 단순화·가사 풀어쓰기, 라이브러리 사전 변환, 자동 채점, 글로스 정확도 3조건 비교, (선택) 박자 동기화</td></tr>
     <tr><td>신경호<br><span class="small">백엔드·통합</span></td><td>직접 호출 통합, 최소 라이브러리·동요 API, <span class="mono">v0.4</span></td><td>Kafka 전환(토픽 6개, <span class="mono">dead.letter</span>), 라이브러리·나만의 책 저장 API, <span class="mono">POST /qa</span>, WebSocket, AWS 배포, 재처리 시연, 단계별 처리 시간표, <span class="mono">v1.0</span>, (선택) 프롬프트 인젝션 방어</td></tr>
     <tr><td>황유민<br><span class="small">모션·ML</span></td><td>모션 DB 30단어 이상, 모션 워커 1차</td><td>모션 DB 100단어, 수어 인식 모델(Top-1·Top-5, 증강), 자동 채점용 모델 전달, Spark vs 단일 처리 시간 비교, (선택) Spark 스트리밍 지표</td></tr>
-    <tr><td>이종연<br><span class="small">엣지·비전·QA 봇</span></td><td>Pi YOLO 속도표, 카메라 시험 연결, 앱 웹 빌드 Pi 키오스크 시험(제안), 문서 QA CLI 1차</td><td>YOLO 파인튜닝·Pi 배포·mAP 비교표, 카메라 '나만의 책' 입력(Kafka, 페이지 번호), 도서관 수어 독서대(버튼·LED·키오스크·systemd), 형식·양자화별 속도표, 실제 환경 테스트, 문서 QA <span class="mono">POST /qa</span> 연결·질문 30개 평가, 시연 독서대 세팅</td></tr>
+    <tr><td>이종연<br><span class="small">엣지·비전·QA 봇</span></td><td>Pi YOLO 속도표, 카메라 시험 연결, 앱 웹 빌드 Pi 키오스크 시험(제안), 문서 QA CLI 1차</td><td>YOLO 파인튜닝·Pi 배포·mAP 비교표, 카메라 '나만의 책' 입력(파이 OCR 텍스트, Kafka, 페이지 번호), 도서관 수어 독서대(버튼·LED·키오스크·systemd), 형식·양자화별 속도표, 실제 환경 테스트, 문서 QA <span class="mono">POST /qa</span> 연결·질문 30개 평가, 시연 독서대 세팅</td></tr>
   </table>
 
   <h3>점검 규칙</h3>
@@ -681,7 +681,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <table>
     <tr><th style="width:36%">항목</th><th style="width:20%">결정 시점·담당</th><th>현재 안</th></tr>
     <tr><td>라이브러리 동화 편수와 목록</td><td>12/11~12/14 · 김형준</td><td>어휘 100개로 80% 이상 표현되는 동화 위주</td></tr>
-    <tr><td>책·페이지 단위 메시지 스키마</td><td>12/19~1/1 · 김형준</td><td><span class="mono">source</span>에 <span class="mono">library</span> 추가, payload에 <span class="mono">book_id</span>·<span class="mono">page_no</span> (제안)</td></tr>
+    <tr><td>책·페이지 단위 메시지 스키마</td><td>12/19~1/1 · 김형준</td><td><span class="mono">page</span>(책·페이지·영역 번호), 독서대는 <span class="mono">ocr_text</span>(제안)</td></tr>
     <tr><td>3D / 2D 아바타</td><td>12/15~12/18 PoC 후</td><td>3D(VRM) 우선, 실패 시 2D 스켈레톤</td></tr>
     <tr><td>앱의 영상 준비 알림 방식</td><td>12/19~1/1 · 김형준·신경호</td><td>WebSocket 또는 폴링</td></tr>
     <tr><td>독서대 세부 범위</td><td>12/18 측정 후</td><td>버튼·LED·키오스크 우선, 나머지 선택</td></tr>
