@@ -145,9 +145,9 @@
 **한 문장이 수어가 되기까지** (예: 동요 "Mary had a little lamb.")
 
 ```
-소리            →  정규화          →  글로스                     →  모션             →  아바타
-Demucs 반주 제거    서버가 문장 정리     LLM 번역                       모션 DB에서          리타기팅·표정
-Whisper 가사 인식   trace_id 유지       MARY(지문자) HAVE SMALL LAMB   단어별 동작 연결      Blender 렌더링
+링크             →  가사 인식          →  정규화          →  글로스                       →  모션             →  아바타
+유튜브 링크에서       Demucs 반주 제거      서버가 문장 정리     LLM 풀어쓰기·번역                모션 DB에서          리타기팅·표정
+오디오만 받기         Whisper 받아쓰기      trace_id 유지       MARY(지문자) HAVE SMALL LAMB     단어별 동작 연결      Blender 렌더링
 ```
 
 ### 동요: 음원에서 가사 텍스트를 얻는 방법

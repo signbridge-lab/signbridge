@@ -99,7 +99,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
 .cover .goals div{border-left:3px solid var(--red);padding:1mm 0 1mm 4mm;font-size:9.4pt;color:var(--sub);line-height:1.5}
 .cover .goals div:last-child{border-color:var(--ink)}
 .cover .goals b{display:block;color:var(--ink);font-size:9pt;margin-bottom:.6mm}
-</style>
+.flow.f6{gap:1.2mm}.flow.f6 div{padding:2.6mm 1.4mm;font-size:8pt}.flow.f6 span{font-size:8pt}.flow i.g{font-style:normal;display:inline-block;margin-top:1mm;font-size:7.2pt}</style>
 </head>
 <body>
 
@@ -285,10 +285,11 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <div class="cap">C1 링크 넣기 · C2 가사 듣는 중(재생 시작까지 카운트다운) · C3 동요 재생(가사·글로스 동기 표시) · D1 보기 설정(수어 속도, 글자 크기, 글로스, 또렷한 색).</div>
 
   <h3>한 문장이 수어가 되기까지 (예: 동요 "Mary had a little lamb.")</h3>
-  <div class="flow">
-    <div><b>소리</b>Demucs 반주 제거<br>Whisper 가사 인식</div><span>→</span>
+  <div class="flow f6">
+    <div><b>링크</b>유튜브 링크에서<br>오디오만 받기</div><span>→</span>
+    <div><b>가사 인식</b>Demucs 반주 제거<br>Whisper 받아쓰기</div><span>→</span>
     <div><b>정규화</b>서버가 문장 정리<br>trace_id 유지</div><span>→</span>
-    <div><b>글로스</b>LLM 번역<br><span class="mono">MARY(지문자) HAVE SMALL LAMB</span></div><span>→</span>
+    <div><b>글로스</b>LLM 풀어쓰기·번역<br><i class="mono g">MARY(지문자) HAVE SMALL LAMB</i></div><span>→</span>
     <div><b>모션</b>모션 DB에서<br>단어별 동작 연결</div><span>→</span>
     <div><b>아바타</b>리타기팅·표정<br>Blender 렌더링</div>
   </div>
