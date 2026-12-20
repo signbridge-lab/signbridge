@@ -1,0 +1,10 @@
+{
+  "_note": "NOT 위치 규칙(부정하는 단어 바로 앞) 확인용 5문장. expect_not_before = NOT 바로 뒤에 와야 하는 글로스. 평가용 정답 100문장과 겹치면 안 된다.",
+  "sentences": [
+    {"id": "neg-01", "kind": "story", "text": "The boy did not want to eat the bread.", "expect_type": "negation", "expect_not_before": "WANT", "watch": "무엇을 부정하는지 (먹기가 아니라 원하기)"},
+    {"id": "neg-02", "kind": "story", "text": "The cat is not happy.", "expect_type": "negation", "expect_not_before": "HAPPY", "watch": "동사가 없는 문장: 형용사 앞"},
+    {"id": "neg-03", "kind": "story", "text": "I never go out at night.", "expect_type": "negation", "expect_not_before": "GO", "watch": "never도 NOT으로"},
+    {"id": "neg-04", "kind": "story", "text": "Do you not want to go?", "expect_type": "yn_question", "expect_not_before": "WANT", "watch": "질문+부정: sentence_type은 질문 우선(제안)"},
+    {"id": "neg-05", "kind": "story", "text": "The cat came, but the boy did not go.", "expect_type": "negation", "expect_not_before": "GO", "watch": "긴 문장에서도 부정 대상이 분명한지"}
+  ]
+}

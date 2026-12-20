@@ -1,0 +1,3 @@
+# API 응답 캐시와 실행 결과는 각자 PC에만 둔다 (공유할 표는 README에 정리)
+.cache/
+results/
