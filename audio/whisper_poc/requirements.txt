@@ -4,3 +4,4 @@ demucs
 faster-whisper
 soundfile
 numpy
+openai
