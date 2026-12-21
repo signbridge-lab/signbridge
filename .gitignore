@@ -226,3 +226,34 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- SignBridge: 데이터·미디어·모델 파일은 커밋하지 않는다 ---
+# 원본 데이터셋 영상, 유튜브·동요 원본 음원, 큰 모델 파일은 레포에 올리지 않는다 (CLAUDE.md 보안·비용).
+# 데이터는 레포 밖 폴더(예: C:/signbridge-data)에 두고, 꼭 필요한 작은 파일만 git add -f로 의도해서 올린다.
+# 영상
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+# 음원
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+# 데이터셋 압축 파일
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+# 모델 가중치·데이터 파일
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+*.tflite
+*.task
+*.parquet
