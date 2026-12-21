@@ -15,6 +15,8 @@ router = APIRouter(tags=["song jobs"])
 YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
 DEMO_SONG_ID = "twinkle"
 DEMO_DELAY_SECONDS = 3
+# 앱(app/src/api/client.ts)의 동요 처리 단계 수: 소리 받기, 가사 듣기, 글로스, 영상 만들기.
+SONG_STEP_COUNT = 4
 
 
 class SongRequest(BaseModel):
@@ -24,6 +26,8 @@ class SongRequest(BaseModel):
 
 class ReadyClip(BaseModel):
     index: int
+    text: str
+    gloss: list[str]
     videoUrl: str
 
 
@@ -35,6 +39,8 @@ class SongJob(BaseModel):
     error: str | None = None
     songId: str | None = None
     ready: list[ReadyClip] = Field(default_factory=list)
+    total: int | None = None
+    step: int = 0
 
 
 class SongLine(BaseModel):
@@ -59,6 +65,12 @@ jobs: dict[str, tuple[str, float]] = {}
 def demo_video_path() -> Path | None:
     configured = getenv("SIGNBRIDGE_SONG_MOCK_VIDEO")
     return Path(configured) if configured else None
+
+
+def current_step(elapsed: float) -> int:
+    """경과 시간에 따라 0부터 마지막 단계 번호까지 올라가는 목업 진행 단계."""
+    seconds_per_step = DEMO_DELAY_SECONDS / (SONG_STEP_COUNT - 1)
+    return min(SONG_STEP_COUNT - 1, int(elapsed / seconds_per_step))
 
 
 def demo_song(request: Request) -> DemoSong:
@@ -92,19 +104,38 @@ def get_song_job(job_id: str, request: Request) -> SongJob:
         raise HTTPException(status_code=404, detail="Job not found")
 
     title, created_at = job
-    video = demo_video_path()
-    if video is None or monotonic() - created_at < DEMO_DELAY_SECONDS:
-        return SongJob(title=title)
-    if not video.is_file():
-        return SongJob(title=title, status="failed", error="목업 영상 파일을 찾을 수 없어요.")
-
+    elapsed = monotonic() - created_at
     song = demo_song(request)
+    total = len(song.lines)
+    step = current_step(elapsed)
+    video = demo_video_path()
+    if video is None or elapsed < DEMO_DELAY_SECONDS:
+        return SongJob(title=title, total=total, step=step)
+    if not video.is_file():
+        return SongJob(
+            title=title,
+            status="failed",
+            error="목업 영상 파일을 찾을 수 없어요.",
+            total=total,
+            step=step,
+        )
+
+    first_line = song.lines[0]
     return SongJob(
         title=title,
         status="done",
         startsIn=0,
         songId=song.id,
-        ready=[ReadyClip(index=0, videoUrl=song.lines[0].videoUrl)],
+        ready=[
+            ReadyClip(
+                index=0,
+                text=first_line.text,
+                gloss=first_line.gloss,
+                videoUrl=first_line.videoUrl,
+            )
+        ],
+        total=total,
+        step=step,
     )
 
 

@@ -35,6 +35,8 @@ def test_create_song_job_and_read_status(monkeypatch):
         "error": None,
         "songId": None,
         "ready": [],
+        "total": 1,
+        "step": 0,
     }
 
 
@@ -109,16 +111,51 @@ def test_ready_song_job_links_to_song_detail_and_video(monkeypatch, tmp_path):
         assert result["startsIn"] == 0
         assert result["error"] is None
         assert result["songId"] == "twinkle"
+        assert result["total"] == 1
+        assert result["step"] == song_jobs.SONG_STEP_COUNT - 1
         assert len(result["ready"]) == 1
         assert result["ready"][0]["index"] == 0
+        assert result["ready"][0]["text"] == "Twinkle, twinkle, little star"
+        assert result["ready"][0]["gloss"] == ["STAR", "TWINKLE", "SMALL"]
 
         detail = client.get(f"/songs/{result['songId']}")
         assert detail.status_code == 200
         assert client.get("/songs").json() == [detail.json()]
         assert client.get("/songs/unknown").status_code == 404
         url = result["ready"][0]["videoUrl"]
-        assert detail.json()["lines"][0]["videoUrl"] == url
+        first_line = detail.json()["lines"][0]
+        assert first_line["videoUrl"] == url
+        assert first_line["text"] == result["ready"][0]["text"]
+        assert first_line["gloss"] == result["ready"][0]["gloss"]
         media = client.get(url, headers={"Range": "bytes=0-3"})
         assert media.status_code == 206
         assert media.headers["content-type"] == "video/mp4"
         assert media.content == b"test"
+
+
+def test_processing_step_advances_with_elapsed_time(monkeypatch):
+    monkeypatch.delenv("SIGNBRIDGE_SONG_MOCK_VIDEO", raising=False)
+    monkeypatch.setattr(song_jobs, "monotonic", lambda: 100)
+    with TestClient(app) as client:
+        created = client.post(
+            "/songs",
+            json={"url": "https://youtu.be/abcdefghijk"},
+        )
+        job_id = created.json()["jobId"]
+
+        steps = []
+        for now in (100, 101, 102, 103, 130):
+            monkeypatch.setattr(song_jobs, "monotonic", lambda now=now: now)
+            body = client.get(f"/jobs/{job_id}").json()
+            assert body["status"] == "processing"
+            assert body["total"] == 1
+            steps.append(body["step"])
+
+    assert steps == [0, 1, 2, 3, 3]
+
+
+def test_current_step_stays_within_app_steps():
+    assert song_jobs.current_step(0) == 0
+    assert song_jobs.current_step(0.99) == 0
+    assert song_jobs.current_step(2.5) == 2
+    assert song_jobs.current_step(1_000) == song_jobs.SONG_STEP_COUNT - 1
