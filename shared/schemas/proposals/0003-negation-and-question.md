@@ -1,7 +1,7 @@
 # 0003. NOT 위치와 "질문 + 부정" 문장의 표정
 
 - 작성: 김형준 (스키마·아바타), 2026-12-21. 이슈 #102, 질문 출처 PR #101 (박은서 SB-17 PoC)
-- 상태: **제안**. NOT 위치는 황유민(모션), 표정 처리 방식은 박은서(LLM)와 맞춘 뒤 12/25 스키마 확정 때 정한다.
+- 상태: **제안**. NOT 위치는 황유민(모션), 표정 처리 방식은 박은서(LLM)와 맞춘 뒤 1/15 스키마 확정 때 정한다.
 - 스키마 파일(`topics/sign.gloss.schema.json`)은 **바꾸지 않는다**. 이 문서는 "이렇게 쓰자"는 제안이다.
 
 ## 한눈에 보기
@@ -52,7 +52,15 @@
 
 ## 4. 실행 시 검사 (LLM 워커)
 
-- `sentence_type == "negation"`인데 `signs`에 `NOT`이 없으면 다시 생성하거나 `statement`로 고친다. 이유는 metrics에 남긴다.
+- `sentence_type == "negation"`인데 `signs`에 `NOT`이 없으면 한 번 다시 생성한다. 다시 생성해도 같으면 `statement`로 고쳐 보낸다(메시지는 스키마상 정상이므로 `dead.letter`로 보내지 않는다).
+- 고친 기록은 LLM 단계 metrics(`stage=llm`, `event=done`)의 `extra`에 0002 5번의 `substitutions`와 나란히 남긴다(키 이름 제안, `extra`는 알려진 키 외 자유라 스키마 변경 없음):
+  ```json
+  "extra": {
+    "substitutions": [{"from": "Geppetto", "to": null}],
+    "sentence_type_fix": {"from": "negation", "to": "statement", "reason": "no_not_gloss", "regenerated": true}
+  }
+  ```
+  `reason` 값은 우선 `no_not_gloss` 하나. 서버는 `sentence_type_fix` 개수로 집계한다. 1/15 확정 때 metrics 스키마의 알려진 키로 올릴지 신경호와 정한다.
 - 스키마로 막지 않는 이유: 0002 1번처럼 글로스 내용 검사는 실행 시 검사에서 한다.
 
 ## 0002와의 관계
