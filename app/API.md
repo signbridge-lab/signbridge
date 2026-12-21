@@ -6,7 +6,7 @@
 
 ## 1차 프로토타입·중간 발표(1/22)까지
 
-1차는 앱 안의 가짜 데이터로 돌리므로 서버가 없어도 된다. 아래는 1/25 이후 연결할 형태다.
+1차(1/18~1/22 통합)에는 앱(폰)과 독서대(Pi)가 같은 와이파이로 팀 노트북 서버(`docker compose up`)에 접속해 아래 책·동요 API를 쓴다(동화 1권·동요 1곡, 서버 안쪽은 HTTP 직접 호출). 서버가 준비되기 전에는 앱 안의 가짜 데이터(`src/data/mock.ts`)로 화면을 만든다. 1/25부터 바뀌는 것은 서버 안쪽 전송(직접 호출 → Kafka)이고, 앱이 쓰는 API 모양은 그대로다.
 
 ### `GET /books` — 서가
 
@@ -31,8 +31,6 @@
 - 화질 두 가지 요청: 휴대폰용 720p, **Pi 키오스크용 480p**. 예: `?quality=low` 또는 `videoUrlLow` 필드(어느 쪽이든 합의).
 - 있으면 좋은 것(선택): 단어별 시작 시각 `glossTimes: [0.0, 0.6, ...]` → 지금 하는 단어 강조가 정확해진다.
 
-## 최종 단계(1/25~)
-
 ### `GET /songs`, `GET /songs/{id}`
 
 ```json
@@ -42,9 +40,9 @@
               "gloss": ["STAR", "TWINKLE", "SMALL"], "videoUrl": "https://.../1.mp4" }] }
 ```
 
-### `POST /songs` · `POST /subtitles` · `POST /audio` — 새 변환 요청
+### `POST /songs` — 동요 변환 요청
 
-- 요청: 유튜브 링크(`{ "url": "..." }`) 또는 파일(multipart).
+- 요청: 유튜브 링크(`{ "url": "..." }`).
 - 응답: `{ "jobId": "...", "traceId": "..." }`
 
 ### `GET /jobs/{jobId}` — 진행 상태 (지연 스트리밍)
@@ -59,7 +57,14 @@
 - 앱은 `startsIn` 카운트다운(시안 B5·C2)을 보여 주고, 다음 문장 영상을 미리 받아 끊김 없이 이어 튼다.
 - 처리 중 화면(`src/app/make/[id].tsx`)에 단계를 보여 주려고 아래 필드도 있으면 좋다(제안): `kind`(book·song·subtitle·audio), `title`, `step`(지금 단계 번호), `delay`(입력 뒤 첫 영상까지 걸린 초), 끝나면 `bookId` 또는 `songId`, 실패하면 `status: "failed"`와 `error`.
 
+## 최종 단계(1/25~1/29, 4가지 입력·저장 API)
+
+### `POST /subtitles` · `POST /audio` — 파일 올리기
+
+- 요청: 자막 파일(SRT/VTT) 또는 오디오 파일(multipart).
+- 응답: `POST /songs`와 같은 `{ "jobId": "...", "traceId": "..." }`, 진행 상태도 `GET /jobs/{jobId}`로 본다.
+
 ### `GET /my-books`, `POST /my-books` — 나만의 책 (제안)
 
 - `GET /my-books`: `GET /books`와 같은 형태, `category: "mine"`.
-- `POST /my-books { "title": "..." }` → `{ "jobId": "..." }`. 실제 쪽 사진은 도서관 독서대(Pi)가 찍어 서버로 보낸다. 앱에서 만들기를 시작할지, Pi 버튼으로만 시작할지는 **TEAM DECISION NEEDED**(이종연·신경호와 1/11~1/15에 정함).
+- `POST /my-books { "title": "..." }` → `{ "jobId": "..." }`. 쪽 글자는 도서관 독서대(Pi)가 OCR로 읽어 텍스트만 서버로 보낸다(사진은 Pi 밖으로 안 나감). 앱에서 만들기를 시작할지, Pi 버튼으로만 시작할지는 **TEAM DECISION NEEDED**(이종연·신경호와 1/11~1/15에 정함).
