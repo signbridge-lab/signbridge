@@ -31,6 +31,47 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 응답 형태를 확인하기 위한 예시다. 실행 후 `http://127.0.0.1:8000/docs`에서
 세 경로를 호출할 수 있다. 응답 필드는 [앱 API 제안](../app/API.md)을 따랐다.
 
+## 팀 문서 QA 목업
+
+`POST /qa`는 팀 검토용 API 초안이다. 요청 본문에 `question`을 전달한다.
+질문은 앞뒤 공백을 제거한 뒤 1~1,000자로 검사한다. 근거가 있는 답변은
+`answered`와 함께 출처를 제공하고, 근거가 부족하면 `not_found`와 빈 출처 목록을
+반환한다. 두 정상 응답은 HTTP 200으로 반환된다. 질문이 없거나 길이 조건에 맞지
+않으면 HTTP 422를 반환한다.
+
+```json
+{"question": "1차 프로토타입의 범위는 무엇인가요?"}
+```
+
+```json
+{
+  "status": "answered",
+  "answer": "라이브러리 동화 1권을 책장 넘기며 수어로 재생하고 유튜브 동요 1곡을 재생합니다.",
+  "sources": [{"source_path": "docs/GUIDE.md", "section_title": "일정과 마일스톤"}]
+}
+```
+
+`팀 작업실의 의자는 몇 개인가요?`를 보내면 아래 응답을 확인할 수 있다.
+
+```json
+{"status": "not_found", "answer": "팀 문서에서 답을 찾지 못했습니다.", "sources": []}
+```
+
+검증할 때는 로컬에서만 목업을 켠다. 목업은 위에 정의한 질문 한 건에 고정 응답을
+반환한다. 환경 변수를 설정하지 않은 서버에서 이 경로는 HTTP 503을 반환한다.
+Windows PowerShell에서는 다음과 같이 실행한다.
+
+```powershell
+$env:SIGNBRIDGE_QA_MOCK = '1'
+python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
+```
+
+HTTP 요청은 `http://127.0.0.1:8000/docs`에서 `POST /qa`를 열어 보낼 수 있다.
+실제 모듈을 연결할 때는 `server.routers.qa.get_qa_answerer`에서 질문 문자열을
+받아 답변과 출처를 반환하는 어댑터를 제공한다. 이종연님과 모듈 호출 형식 및 실패
+처리 규칙을 맞춘 뒤 실제 검색에 연결한다. 시연 서버를 공개하기 전에는 팀 내부
+인증과 호출 횟수 제한을 적용한다.
+
 ## 입력 메시지 정리
 
 `server.text_normalization.to_text_clean`은 공유 JSON 스키마로 검사한
@@ -89,6 +130,43 @@ docker compose ps
 | PostgreSQL | `localhost:5432` | `postgres:5432` |
 | Redis | `localhost:6379` | `redis:6379` |
 
-이 구성은 로컬 개발용이다. Compose는 각 서비스의 헬스체크를 수행하며 FastAPI의 `/health`는 기존 서버 프로세스 검사다. PostgreSQL 이미지에 pgvector가 들어 있으며, 실제 RAG DB의 확장 활성화와 테이블 정의는 별도 작업에서 한다. Kafka 토픽과 워커 연결도 후속 작업이다.
+이 구성은 로컬 개발용이다. Compose는 각 서비스의 헬스체크를 수행하며 FastAPI의 `/health`는 기존 서버 프로세스 검사다. PostgreSQL에는 아래 절차로 RAG 저장소를 초기화한다.
 
 사용을 마치면 `docker compose stop`으로 서비스를 중지한다. Kafka와 PostgreSQL 데이터는 볼륨에 남는다.
+
+## RAG 저장소 초기화
+
+번역 지식 베이스와 팀 문서 검색은 같은 PostgreSQL의 두 테이블을 사용한다.
+
+| 테이블 | 저장하는 내용 | 적재 기준 |
+| --- | --- | --- |
+| `gloss_kb` | 사전 항목, 글로스 규칙, 영어→글로스 예문. 원본을 찾을 수 있는 경로 또는 출처를 `source_ref`에 기록하고, 품사·글로스 목록 등 종류별 필드는 `metadata`에 저장한다. | 같은 `(embedding_model, entry_id)`는 갱신한다. |
+| `doc_chunks` | 팀 문서의 절 제목, 청크 텍스트, 원본 파일 경로. 답변의 출처 표시에 `source_path`와 `section_title`을 사용한다. | 같은 `(embedding_model, source_path, chunk_no)`는 갱신한다. `chunk_no`는 문서 전체에서 0부터 매긴다. |
+
+PostgreSQL 컨테이너를 시작하고, 저장소 루트에서 아래 명령을 실행한다. 입력하는
+벡터 차원은 팀이 선택한 공유 임베딩 모델의 출력 길이다. 예시로 쓸 차원을 임의로
+운영 테이블에 적용하지 않도록 실행 시 직접 받는다. 두 테이블의 차원은 초기화 시
+고정되며, 같은 차원으로 다시 실행해도 기존 행을 유지한다.
+
+```powershell
+docker compose up -d --wait postgres
+$ragDimensions = [int](Read-Host '공유 임베딩 차원')
+$ragDbUser = if ($env:POSTGRES_USER) { $env:POSTGRES_USER } else { 'signbridge' }
+$ragDbName = if ($env:POSTGRES_DB) { $env:POSTGRES_DB } else { 'signbridge' }
+Get-Content -Raw -LiteralPath .\server\db\001_rag_storage.sql |
+    docker compose exec -T postgres psql -X -U $ragDbUser -d $ragDbName -v "embedding_dimensions=$ragDimensions"
+if ($LASTEXITCODE -ne 0) { throw 'RAG 저장소 초기화 실패' }
+Get-Content -Raw -LiteralPath .\server\db\check_rag_storage.sql |
+    docker compose exec -T postgres psql -X -U $ragDbUser -d $ragDbName
+if ($LASTEXITCODE -ne 0) { throw 'RAG 저장소 검증 실패' }
+```
+
+위 PowerShell 예시는 DB 사용자와 이름을 현재 셸에서 가져오며, 설정하지 않으면
+Compose 기본값을 사용한다. 값이 `.env`에만 있다면 해당 사용자와 DB 이름을
+`$ragDbUser`, `$ragDbName`에 지정한다.
+
+검색할 때는 질의 벡터를 만든 것과 동일한 `embedding_model`만 필터링하고
+`embedding <=> 질의 벡터`의 오름차순으로 정렬한다. 번역 예문이나 규칙만 필요하면
+`kind`도 필터링한다. 점검 SQL은 임시 행을 넣어 검색 순서, 출처와 재적재,
+잘못된 벡터 길이 거절을 확인하고 테스트 행을 롤백한다. 모델 변경으로 벡터 차원이
+달라지면 재임베딩과 별도 마이그레이션이 필요하다.

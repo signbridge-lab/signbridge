@@ -38,6 +38,23 @@ python motion/data/build_manifest.py --data C:/signbridge-data `
 모션 DB 영상의 `split`은 원본 데이터셋 값 그대로라 `train`일 수 있다. 학습·평가 코드는
 `split`만 보지 말고 반드시 `role == "train_eval"`로 먼저 거른다.
 
+### 데이터셋별 입력 manifest
+
+`--data` 폴더에는 데이터셋마다 받은 영상 목록(manifest)이 있어야 한다. 아래 열은 꼭 있어야 한다.
+
+| 파일 | 꼭 있어야 하는 열 |
+| --- | --- |
+| `asl-citizen/videos/manifest.csv` | `gloss`, `asllex_entry`, `split`, `participant`, `use`, `file`, `path` |
+| `wlasl/videos/manifest.csv`, `manifest_youtube.csv` | `gloss`, `video_id`, `signer_id`, `split`, `path` |
+| `popsign/<단어 폴더>/manifest.csv` | `split`, `signer`, `file` |
+
+- `asllex_entry`는 그 영상의 ASL-LEX 항목 이름이다(예: `me`, `eat_1`). ASL Citizen의
+  `splits/*.csv`에 있는 `ASL-LEX Code`를 ASL-LEX 표의 항목과 맞춰서 얻는다. #77부터
+  `build_manifest.py`가 이 열을 읽으므로, 열이 없는 manifest로 돌리면 `KeyError`로 멈춘다.
+- 지금 쓰는 ASL Citizen manifest는 처음 만들 때부터 이 열이 있어서 새로 만들 필요가 없다.
+- 이 manifest들을 만드는 압축 해제·다운로드 스크립트는 아직 레포에 없다(다음 PR에서 추가).
+  그 전에 다른 PC에서 처음 만들려면 황유민에게 먼저 물어본다.
+
 ### 테스트
 
 ```powershell

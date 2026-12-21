@@ -5,4 +5,4 @@
 - 지침: [docs/guides/02-audio-llm.md](../docs/guides/02-audio-llm.md)
 - 규칙: 원본 음원은 커밋하지 않는다. 처리 후 바로 삭제.
 
-아직 코드는 없다. 작업을 시작할 때 이 파일에 실행 방법을 적는다.
+- [whisper_poc/](whisper_poc/README.md): 동요 받아쓰기 PoC (yt-dlp → Demucs → faster-whisper, 정답 가사와 WER 비교)

@@ -1,0 +1,15 @@
+{
+  "_note": "글로스 프롬프트 PoC(SB-17, WBS 2.3.1) 10문장. 동화 5문장은 llm/model_compare/sentences.json(팀이 쓴 쉬운 문장)에서, 가사 5문장은 동요 시험에서 Whisper(small)가 받아 적은 그대로(오류 포함) 가져왔다. 평가용 정답 100문장과 겹치면 안 된다. expect_type은 사람이 정한 기대 문장 종류.",
+  "sentences": [
+    {"id": "story-01", "kind": "story", "text": "The little girl walks to the big house.", "expect_type": "statement", "watch": "어휘 밖 단어(girl, house, little) 처리"},
+    {"id": "story-02", "kind": "story", "text": "The wolf was very hungry and angry.", "expect_type": "statement", "watch": "wolf·hungry 처리, 원문에 없는 단어 추가 여부"},
+    {"id": "story-03", "kind": "story", "text": "Where is my mother?", "expect_type": "wh_question", "watch": "의문사 문장 끝"},
+    {"id": "story-04", "kind": "story", "text": "The boy did not want to eat the bread.", "expect_type": "negation", "watch": "부정 위치"},
+    {"id": "story-05", "kind": "story", "text": "Yesterday the happy bird sang in the tree.", "expect_type": "statement", "watch": "시간 단어 맨 앞"},
+    {"id": "lyric-01", "kind": "song", "text": "When the blazing sun is gone, when he nothing shines upon,", "expect_type": "statement", "watch": "옛말 가사를 쉬운 뜻으로 풀기 (해가 지고 아무것도 비추지 않을 때)"},
+    {"id": "lyric-02", "kind": "song", "context": "Dashing through the snow in a one horse open sleigh, or the fields we'd go, laughing all the way.", "text": "What fun it is to ride and sing a slaying song tonight.", "expect_type": "statement", "watch": "받아쓰기 오류 slaying(죽이기) → sleighing(썰매) 바로잡기"},
+    {"id": "lyric-03", "kind": "song", "text": "He followed her to school one day, school one day, school one day.", "expect_type": "statement", "watch": "반복 줄이기"},
+    {"id": "lyric-04", "kind": "song", "context": "Why does the lamb love Mary so? Love Mary so? The eager children cry.", "text": "Why Mary loves the lamb you know?", "expect_type": "statement", "watch": "선생님의 대답. 'Why,'는 감탄사라 질문이 아님"},
+    {"id": "lyric-05", "kind": "song", "text": "Oh, what fun it is to ride in a one-horse open sleigh, a day or two ago.", "expect_type": "statement", "watch": "받아쓰기가 두 줄을 이어 붙임. 앞뒤 뜻이 다른 줄"}
+  ]
+}
