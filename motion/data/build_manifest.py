@@ -3,16 +3,22 @@
 입력은 모두 레포 밖 데이터 폴더(--data)에 있다. 영상은 레포에 넣지 않는다.
 - ASL Citizen: <data>/asl-citizen/videos/manifest.csv  (gloss, asllex_entry, split, participant, use, file, path)
 - WLASL:       <data>/wlasl/videos/manifest.csv, manifest_youtube.csv  (gloss, video_id, signer_id, split, path)
-- PopSign:     <data>/popsign/<word>/manifest.csv  (split, signer, file)
+- PopSign:     <data>/popsign/<폴더>/<split>/<파일>  (받을 영상은 popsign_picks.csv, download_popsign.py로 받음)
 - 단어별 출처 표: --table, 기본값은 이 폴더의 vocab_sources.csv
   (gloss, clip, motion_db, wlasl, citizen_*, popsign_*). 단어 목록은 llm/vocab/vocab_100.csv와 같다.
   clip은 데이터셋이 같은 손짓을 다른 이름으로 부를 때 그 이름이다(예: I → ASL Citizen의 ME).
+- 이 폴더의 품질 정리 목록 (check_quality.py 기준, #96)
+  exclude_videos.csv: 손 인식이 심각하게 낮아 학습·평가에서 빼는 ASL Citizen·WLASL 영상
+  popsign_picks.csv: 쓸 PopSign 영상 (한 손 수어 단어만, 손 인식 통과한 영상)
+  wlasl_signer_split.csv: WLASL 수어자별 split (원래 split은 영상 기준이라 수어자 기준으로 다시 나눔)
 
 규칙
 - role=motion_db: 모션 DB용 영상(단어당 1개). ASL Citizen 기준 수어자 P52, 표에서 motion_db=WLASL이면
   WLASL 직접 링크 영상 중 해상도가 가장 큰 것. 모션 DB 영상은 인식 모델 학습·평가에 쓰지 않는다.
 - role=train_eval: 학습·평가용. WLASL은 표의 개수만큼 직접 링크 영상 → 유튜브 순, video_id 순으로 고른다.
 - 표의 개수와 실제 목록이 다르면 경고를 내고, --strict면 실패한다.
+- 같은 데이터셋에서 한 수어자의 학습·평가 영상이 여러 split에 나뉘면 --strict 없이도 실패한다
+  (같은 사람이 학습과 평가에 섞이면 점수가 부풀려진다).
 - ASL Citizen 영상의 원래 항목 이름(asllex_entry, 예: me, eat_1)이 우리 글로스나 표의 clip과 다르면
   잘못 분류된 영상으로 보고 같은 방식으로 경고·실패한다.
 
@@ -32,9 +38,11 @@ from pathlib import Path
 
 FIELDS = ["gloss", "dataset", "video_id", "signer", "split", "role", "path"]
 SEED_SIGNER = "P52"
-DEFAULT_TABLE = Path(__file__).with_name("vocab_sources.csv")
-# PopSign 폴더 이름 → 우리 글로스
-POPSIGN_WORDS = {"sky": "SKY", "say": "SAY", "donkey": "DONKEY", "hesheit": "HE"}
+HERE = Path(__file__).parent
+DEFAULT_TABLE = HERE / "vocab_sources.csv"
+DEFAULT_EXCLUDE = HERE / "exclude_videos.csv"
+DEFAULT_PICKS = HERE / "popsign_picks.csv"
+DEFAULT_WLASL_SPLIT = HERE / "wlasl_signer_split.csv"
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -74,9 +82,11 @@ def label_problems(
     ]
 
 
-def citizen_rows(data: Path) -> list[dict[str, str]]:
+def citizen_rows(data: Path, exclude: set[tuple[str, str]]) -> list[dict[str, str]]:
     rows = []
     for r in read_csv(data / "asl-citizen" / "videos" / "manifest.csv"):
+        if ("asl_citizen", Path(r["file"]).stem) in exclude:
+            continue
         rows.append(
             {
                 "gloss": r["gloss"],
@@ -120,12 +130,16 @@ def pick_wlasl(
     return picked
 
 
-def wlasl_candidates(data: Path) -> dict[str, list[dict[str, str]]]:
+def wlasl_candidates(
+    data: Path, exclude: set[tuple[str, str]]
+) -> dict[str, list[dict[str, str]]]:
     folder = data / "wlasl" / "videos"
     out: dict[str, list[dict[str, str]]] = {}
     for name, youtube in (("manifest.csv", "0"), ("manifest_youtube.csv", "1")):
         for r in read_csv(folder / name):
             if r["result"] not in ("ok", "exists"):
+                continue
+            if ("wlasl", r["video_id"]) in exclude:
                 continue
             out.setdefault(r["gloss"], []).append(
                 {
@@ -141,25 +155,48 @@ def wlasl_candidates(data: Path) -> dict[str, list[dict[str, str]]]:
     return out
 
 
-def popsign_rows(data: Path) -> list[dict[str, str]]:
-    rows = []
-    for folder, gloss in POPSIGN_WORDS.items():
-        manifest = data / "popsign" / folder / "manifest.csv"
-        if not manifest.exists():
+def popsign_rows(data: Path, picks: list[dict[str, str]]) -> list[dict[str, str]]:
+    """popsign_picks.csv에 적힌 영상만 쓴다. 수어자는 파일 이름의 첫 '-' 앞이다."""
+    return [
+        {
+            "gloss": r["gloss"],
+            "dataset": "popsign",
+            "video_id": Path(r["file"]).stem,
+            "signer": r["file"].split("-")[0],
+            "split": r["split"],
+            "role": "train_eval",
+            "path": str(data / "popsign" / r["folder"] / r["split"] / r["file"]),
+        }
+        for r in picks
+    ]
+
+
+def apply_wlasl_split(
+    rows: list[dict[str, str]], signer_split: dict[str, str]
+) -> list[str]:
+    """WLASL 학습·평가 영상의 split을 수어자 표로 바꾼다. 표에 없는 수어자는 문제로 돌려준다."""
+    missing = set()
+    for r in rows:
+        if r["dataset"] != "wlasl" or r["role"] != "train_eval":
             continue
-        for r in read_csv(manifest):
-            rows.append(
-                {
-                    "gloss": gloss,
-                    "dataset": "popsign",
-                    "video_id": Path(r["file"]).stem,
-                    "signer": r["signer"],
-                    "split": r["split"],
-                    "role": "train_eval",
-                    "path": str(manifest.parent / r["split"] / r["file"]),
-                }
-            )
-    return rows
+        if r["signer"] in signer_split:
+            r["split"] = signer_split[r["signer"]]
+        else:
+            missing.add(r["signer"])
+    return [f"WLASL 수어자 {s}가 수어자별 split 표에 없음" for s in sorted(missing)]
+
+
+def signer_overlaps(rows: list[dict[str, str]]) -> list[str]:
+    """같은 데이터셋에서 학습·평가 영상이 여러 split에 나뉜 수어자를 찾는다."""
+    splits: dict[tuple[str, str], set[str]] = {}
+    for r in rows:
+        if r["role"] == "train_eval":
+            splits.setdefault((r["dataset"], r["signer"]), set()).add(r["split"])
+    return [
+        f"{dataset} 수어자 {signer}가 여러 split에 있음: {sorted(s)}"
+        for (dataset, signer), s in sorted(splits.items())
+        if len(s) > 1
+    ]
 
 
 def expected_counts(t: dict[str, str]) -> Counter:
@@ -187,14 +224,21 @@ def actual_counts(rows: list[dict[str, str]]) -> Counter:
 
 
 def build(
-    data: Path, table: list[dict[str, str]], words: list[str] | None
-) -> tuple[list, list, list[str]]:
+    data: Path,
+    table: list[dict[str, str]],
+    words: list[str] | None,
+    exclude: list[dict[str, str]] = (),
+    picks: list[dict[str, str]] = (),
+    wlasl_split: list[dict[str, str]] = (),
+) -> tuple[list, list, list[str], list[str]]:
+    """목록, 표와 개수 차이, 라벨 문제, 수어자 split 문제를 돌려준다."""
     tables = {table_gloss(t["gloss"]): t for t in table}
     words = words or list(tables)
-    citizen = citizen_rows(data)
+    skip = {(r["dataset"], r["video_id"]) for r in exclude}
+    citizen = citizen_rows(data, skip)
     labels = label_problems(citizen, tables, words)
-    popsign = popsign_rows(data)
-    wlasl = wlasl_candidates(data)
+    popsign = popsign_rows(data, picks)
+    wlasl = wlasl_candidates(data, skip)
 
     manifest, problems = [], []
     for gloss in words:
@@ -207,13 +251,18 @@ def build(
         if want != got:
             problems.append((gloss, dict(want), dict(got)))
         manifest += [{k: r[k] for k in FIELDS} for r in rows]
-    return manifest, problems, labels
+    split_signers = {r["signer"]: r["split"] for r in wlasl_split}
+    splits = apply_wlasl_split(manifest, split_signers) + signer_overlaps(manifest)
+    return manifest, problems, labels, splits
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--table", type=Path, default=DEFAULT_TABLE)
+    parser.add_argument("--exclude", type=Path, default=DEFAULT_EXCLUDE)
+    parser.add_argument("--popsign-picks", type=Path, default=DEFAULT_PICKS)
+    parser.add_argument("--wlasl-split", type=Path, default=DEFAULT_WLASL_SPLIT)
     parser.add_argument(
         "--words", default="", help="쉼표로 구분, 비우면 표의 모든 단어"
     )
@@ -224,12 +273,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     words = [w.strip().upper() for w in args.words.split(",") if w.strip()] or None
-    manifest, problems, labels = build(args.data, read_csv(args.table), words)
+    manifest, problems, labels, splits = build(
+        args.data,
+        read_csv(args.table),
+        words,
+        read_csv(args.exclude),
+        read_csv(args.popsign_picks),
+        read_csv(args.wlasl_split),
+    )
     for gloss, want, got in problems:
         print(f"경고: {gloss} 표와 개수가 다름\n  표   {want}\n  실제 {got}")
     for message in labels:
         print(f"경고: {message}")
-    if (problems or labels) and args.strict:
+    for message in splits:
+        print(f"오류: {message}")
+    if splits or ((problems or labels) and args.strict):
         return 1
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
