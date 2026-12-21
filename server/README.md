@@ -105,6 +105,43 @@ docker compose ps
 | PostgreSQL | `localhost:5432` | `postgres:5432` |
 | Redis | `localhost:6379` | `redis:6379` |
 
-이 구성은 로컬 개발용이다. Compose는 각 서비스의 헬스체크를 수행하며 FastAPI의 `/health`는 기존 서버 프로세스 검사다. PostgreSQL 이미지에 pgvector가 들어 있으며, 실제 RAG DB의 확장 활성화와 테이블 정의는 별도 작업에서 한다. Kafka 토픽과 워커 연결도 후속 작업이다.
+이 구성은 로컬 개발용이다. Compose는 각 서비스의 헬스체크를 수행하며 FastAPI의 `/health`는 기존 서버 프로세스 검사다. PostgreSQL에는 아래 절차로 RAG 저장소를 초기화한다.
 
 사용을 마치면 `docker compose stop`으로 서비스를 중지한다. Kafka와 PostgreSQL 데이터는 볼륨에 남는다.
+
+## RAG 저장소 초기화
+
+번역 지식 베이스와 팀 문서 검색은 같은 PostgreSQL의 두 테이블을 사용한다.
+
+| 테이블 | 저장하는 내용 | 적재 기준 |
+| --- | --- | --- |
+| `gloss_kb` | 사전 항목, 글로스 규칙, 영어→글로스 예문. 원본을 찾을 수 있는 경로 또는 출처를 `source_ref`에 기록하고, 품사·글로스 목록 등 종류별 필드는 `metadata`에 저장한다. | 같은 `(embedding_model, entry_id)`는 갱신한다. |
+| `doc_chunks` | 팀 문서의 절 제목, 청크 텍스트, 원본 파일 경로. 답변의 출처 표시에 `source_path`와 `section_title`을 사용한다. | 같은 `(embedding_model, source_path, chunk_no)`는 갱신한다. `chunk_no`는 문서 전체에서 0부터 매긴다. |
+
+PostgreSQL 컨테이너를 시작하고, 저장소 루트에서 아래 명령을 실행한다. 입력하는
+벡터 차원은 팀이 선택한 공유 임베딩 모델의 출력 길이다. 예시로 쓸 차원을 임의로
+운영 테이블에 적용하지 않도록 실행 시 직접 받는다. 두 테이블의 차원은 초기화 시
+고정되며, 같은 차원으로 다시 실행해도 기존 행을 유지한다.
+
+```powershell
+docker compose up -d --wait postgres
+$ragDimensions = [int](Read-Host '공유 임베딩 차원')
+$ragDbUser = if ($env:POSTGRES_USER) { $env:POSTGRES_USER } else { 'signbridge' }
+$ragDbName = if ($env:POSTGRES_DB) { $env:POSTGRES_DB } else { 'signbridge' }
+Get-Content -Raw -LiteralPath .\server\db\001_rag_storage.sql |
+    docker compose exec -T postgres psql -X -U $ragDbUser -d $ragDbName -v "embedding_dimensions=$ragDimensions"
+if ($LASTEXITCODE -ne 0) { throw 'RAG 저장소 초기화 실패' }
+Get-Content -Raw -LiteralPath .\server\db\check_rag_storage.sql |
+    docker compose exec -T postgres psql -X -U $ragDbUser -d $ragDbName
+if ($LASTEXITCODE -ne 0) { throw 'RAG 저장소 검증 실패' }
+```
+
+위 PowerShell 예시는 DB 사용자와 이름을 현재 셸에서 가져오며, 설정하지 않으면
+Compose 기본값을 사용한다. 값이 `.env`에만 있다면 해당 사용자와 DB 이름을
+`$ragDbUser`, `$ragDbName`에 지정한다.
+
+검색할 때는 질의 벡터를 만든 것과 동일한 `embedding_model`만 필터링하고
+`embedding <=> 질의 벡터`의 오름차순으로 정렬한다. 번역 예문이나 규칙만 필요하면
+`kind`도 필터링한다. 점검 SQL은 임시 행을 넣어 검색 순서, 출처와 재적재,
+잘못된 벡터 길이 거절을 확인하고 테스트 행을 롤백한다. 모델 변경으로 벡터 차원이
+달라지면 재임베딩과 별도 마이그레이션이 필요하다.
