@@ -5,6 +5,7 @@
 - 지침: [docs/guides/05-avatar-pm.md](../../docs/guides/05-avatar-pm.md), 지침서 1.5·2.6·3.6·5.6
 - 규칙: 바꿀 때는 PR로, 김형준 승인 필요(CODEOWNERS). 영향받는 팀원에게 알린다.
 - 상태: **초안 v2** (2026-12-14, 신경호와 맞추는 중). 확정은 12/25. v1(12/10)은 지침서 필드만, v2는 [proposals/0001](proposals/0001-open-questions.md)의 추천안 일부(책·페이지 `page`, metrics, dead.letter)와 [0002 글로스 형식 제안](proposals/0002-sign-gloss-format.md)(박은서, #60)의 지문자·시간 0 규칙을 넣었다. 남은 질문은 0001
+- [0003 NOT 위치·질문+부정 표정 제안](proposals/0003-negation-and-question.md)(김형준, #102): 스키마 변경 없이 아바타가 `NOT` 글로스를 보고 고개 젓기를 더한다(제안, 12/25 확정 때 결정).
 
 ## 파일
 
