@@ -54,12 +54,11 @@ def load_vocab() -> tuple[list[dict], dict[str, str]]:
 
 
 def load_sources() -> dict[str, dict]:
-    """단어별 출처 표. 'FAIRY→WOMAN'처럼 적힌 칸은 앞쪽이 우리 글로스, 뒤쪽이 실제 클립이다."""
+    """단어별 출처 표. clip 열은 실제로 쓰는 영상 이름이고, 글로스와 같으면 비어 있다."""
     with open(SOURCES, encoding="utf-8-sig", newline="") as f:
         out = {}
         for r in csv.DictReader(f):
-            gloss, _, clip = r["gloss"].partition("→")
-            out[gloss.strip()] = {**r, "clip": clip.strip()}
+            out[r["gloss"].strip()] = {**r, "clip": r["clip"].strip()}
         return out
 
 

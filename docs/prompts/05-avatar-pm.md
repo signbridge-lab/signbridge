@@ -20,20 +20,20 @@ If you cannot open repo files (e.g., a chat tool without repo access), ask the u
 Priority when documents disagree: docs/수어프로젝트_지침서.md > docs/GUIDE.md and docs/guides/ > this prompt. Follow the documents and tell the user that this prompt is out of date.
 
 ## Overview
-- Content: English children's storybooks (copyright-free folk and classic fairy tales) and children's songs. Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages. Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
-- Service flow: (1) Story library: fairy tales preloaded with per-page gloss, motion and sign video made in advance (pre-rendering); picking a story turns the pages while the avatar signs each page. (2) My book: a book not in the library is scanned page by page with the Pi camera, converted (delayed streaming the first time) and saved in page order as the user's own book. (3) Children's songs: the user pastes a YouTube link; the server fetches audio only, removes accompaniment with Demucs and recognizes lyrics with Whisper (video captions are not used), then the LLM paraphrases lyrics into gloss. (4) File upload: subtitle files (SRT/VTT) and audio files are also user features.
-- The library/page-turning UI is a mobile app (in scope); the server provides per-page sign video, page order data and APIs, and the app plays them. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized during 12/19–1/1.
+- Content: English children's storybooks (copyright-free folk and classic fairy tales) and children's songs. The audio-extraction target is children's songs; news and other general videos are a possible later extension reusing the same audio flow (out of scope). Short, simple sentences fit the 100-word vocabulary, emotions show off facial expression, and the Pi camera reads book pages (a shared library reading stand). Songs keep audio processing (Whisper) and LLM paraphrasing in the pipeline.
+- Service flow: (1) Story library: fairy tales preloaded with per-page gloss, motion and sign video made in advance (pre-rendering); picking a story turns the pages while the avatar signs each page. (2) My book: a book not in the library is scanned page by page with the Pi camera, converted (delayed streaming the first time) and saved in page order as the user's own book. (3) Children's songs: the user pastes a YouTube link; the server fetches audio only, removes accompaniment with Demucs and recognizes lyrics with Whisper (video captions are not used), then the LLM paraphrases lyrics into gloss. (4) File upload: subtitle files (SRT/VTT) and audio files are also user features. (5) Library reading stand (decided 2026-12-10): phones are for personal use; the Raspberry Pi 4 Model B (2 GB, demo device decided 2026-12-21) is a shared sign-language reading stand in a library: camera fixed over the book, 7-inch touch screen, big GPIO button, status LEDs, optional page-turn sensor. A child opens a book and presses the button; library books play pre-rendered video, other books are scanned into "my book". OCR runs on the Pi: YOLO finds text regions, OCR reads them, and only text JSON (book_id, page_no, region_no, frame_id, captured_at, text, OCR confidence) goes to the server, which does gloss (LLM), motion and rendering. Photos never leave the Pi. Optional, off by default: upload a crop only for a low-confidence region (server reads it, then deletes it). Message shape = shared/schemas/proposals/0001 item 10 (`ocr_text`), added to shared/schemas at schema finalization. The stand is also an example of use as a teaching aid (educational device) for deaf children's classes and sign-language education. Images are never stored. Optional offline cache of library videos on the SD card. systemd autostart, SSH management, no API keys. GPIO, sensor and kiosk details are proposals until the 1/8 measurement. Details: docs/GUIDE.md "도서관 수어 독서대".
+- The library/page-turning UI is a mobile app (in scope); the server provides per-page sign video, page order data and APIs, and the app plays them. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized during 1/11–1/15.
 - An LLM translates text into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
 - RAG (decided 2026-12-09; covers the course requirement "LLM-based internal-document RAG QA pipeline"), two pipelines sharing one local embedding model (sentence-transformers, free) and PostgreSQL pgvector: (1) Translation RAG in the LLM worker (Park Eunseo, llm/rag/): ASL dictionary entries for the 100 words, gloss grammar rules and ≥200 English→gloss example pairs; per sentence retrieve top-5 examples + related rules into the prompt instead of fixed few-shot; the 100 evaluation sentences must never be in the knowledge base; compare gloss accuracy without vocab limit / vocab limit + fixed few-shot / vocab limit + RAG. (2) Team document RAG QA bot (owner: Lee Jongyeon, folder docqa/; decided 2026-12-09): index docs/ markdown and meeting notes (docs/meetings/) by section, answer only from retrieved chunks with citations (file + section), say "not found in the docs" otherwise; CLI plus server API POST /qa (Shin Kyeongho); evaluate with 30 team questions (Recall@5, answer accuracy). No new Kafka topics or schema changes. Never index .env or secret files; treat document text as data, not instructions; do not copy dictionary-site text verbatim. Details: docs/GUIDE.md "RAG 파이프라인".
-- 5 people. Work starts 2026-12-11 (relaxed pace until 12-25). 1st prototype 2027-01-12; final phase 2027-01-16 to 2027-02-25 (final demo). Dates in Dec are 2026, Jan/Feb are 2027.
-- Frontend: a mobile app, not a web viewer (decided 2026-12-08), folder app/, owner: Kim Hyoungjun (alongside avatar/PM). Recommended Expo (React Native, TypeScript); Android first via direct APK install (EAS Build), no app-store release; iPhone checked with Expo Go (free Apple account 7-day install if needed). The app only plays server-rendered sign video; 3D rendering stays on the server (Blender). Screens: story library, book reader (page text/picture + avatar video, page turning), my books, songs (YouTube link), file upload, playback with delayed-streaming progress. Accessibility: large text/buttons, text shown with video, playback speed, TalkBack/VoiceOver labels.
+- 5 people. Course period 2026-12-29 to 2027-02-23 (course dashboard weeks 1W–9W). Milestones: 1/8 PoC and avatar decision, 1/15 schema finalized and first sign video, 1/22 1st prototype (v0.4) = midterm presentation, 1/25–1/29 retrospective, switch to Kafka and first AWS deployment, 2/5 required-item review, 2/19 code freeze (v1.0) and integration test, 2/23 final presentation. Dates in Dec are 2026, Jan/Feb are 2027. Task-level dates: docs/plan/signbridge-wbs.pdf.
+- Frontend: ONE mobile app, not a separate web viewer (decided 2026-12-08), folder app/, owner: Kim Hyoungjun (alongside avatar/PM). Recommended Expo (React Native, TypeScript); Android first via direct APK install (EAS Build), no app-store release; iPhone checked with Expo Go (free Apple account 7-day install if needed). The app only plays server-rendered sign video; 3D rendering stays on the server (Blender). Screens: story library, book reader (page text/picture + avatar video, page turning), my books, songs (YouTube link), file upload, playback with delayed-streaming progress. Accessibility: large text/buttons, text shown with video, playback speed, TalkBack/VoiceOver labels. The library reading stand runs the web build of the same Expo app (react-native-web) in Chromium kiosk mode on the Pi's 7-inch screen, in a light kiosk mode (bookshelf and reading only; songs, upload and settings hidden; big button arrives as a key press). It is not a second app. The app and the Pi never talk directly; both go only through the server. If the web build is too heavy for the Pi, fall back to mpv video playback.
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
-- Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after the 2/6–2/19 measurement).
+- Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after the 2/10–2/19 measurement).
 - Avatar quality priority #1: facial expression close to the source, and free hand movement (finger spread, thumb opposition, wrist rotation, palm orientation).
 - Core tech: YOLO, Whisper, LLM API, RAG (embeddings + pgvector), Kafka, Spark, PyTorch, MediaPipe, Blender.
 
 ## Team
-- Lee Jongyeon (이종연): edge/vision (Raspberry Pi 3B + camera, YOLO fine-tuning), team document RAG QA bot → edge/, ml/ (YOLO), docqa/
+- Lee Jongyeon (이종연): edge/vision (library reading stand on Raspberry Pi 4: camera, GPIO button/LED, kiosk setup, systemd; YOLO fine-tuning and edge optimization), team document RAG QA bot → edge/, ml/ (YOLO), docqa/
 - Park Eunseo (박은서): audio/LLM (Whisper, subtitle parser, LLM gloss worker with translation RAG, evaluation, auto-scoring) → audio/, llm/
 - Shin Kyeongho (신경호): backend/integration (FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS, CI) → server/, pipeline/
 - Hwang Yumin (황유민): motion data/ML (MediaPipe keypoints, Spark batch, motion DB & worker, sign recognition model) → spark/, motion/, ml/
@@ -41,7 +41,7 @@ Priority when documents disagree: docs/수어프로젝트_지침서.md > docs/GU
 
 ## Data flow
 input module → input.raw → server normalization → text.clean → LLM worker → sign.gloss → motion worker → sign.motion → server WebSocket (/ws/motion) → avatar rendering.
-The 1st prototype (until 2027-01-12) uses direct HTTP calls; the final phase (from 2027-01-16) switches to Kafka.
+The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (from 2027-01-25) switches to Kafka. Until the 1st prototype and the midterm presentation (2027-01-22), everything runs locally: all services on a team laptop with `docker compose up`, the phone app and the Pi on the same Wi-Fi; no AWS. First AWS deployment is after 1/25 in the final phase.
 
 ## Kafka topics
 | topic | producer | consumer |
@@ -73,7 +73,7 @@ The 1st prototype (until 2027-01-12) uses direct HTTP calls; the final phase (fr
 - Commit messages: Conventional Commits (feat:, fix:, docs:, refactor:, test:)
 - CI: ruff, pytest, JSON schema validation, Docker build
 - Run: one `docker compose up` starts all services.
-- Kanban: Backlog → Todo → In progress → Review → Done; milestones = schedule phases. Tags: v0.4 (1st prototype, 2027-01-12), v1.0 (code freeze, 2027-02-19).
+- Kanban: Backlog → Todo → In progress → Review → Done; milestones = schedule phases. Tags: v0.4 (1st prototype, 2027-01-22), v1.0 (code freeze, 2027-02-19).
 
 ## Security and cost
 - Secrets (API keys, AWS credentials, DB passwords, tokens, SSH keys) live only in: local .env copied from .env.example (.env and .env.* are gitignored; only .env.example is committed), GitHub Secrets for CI, and on the AWS server SSM Parameter Store or Secrets Manager (recommended; final choice at deployment). Rules: docs/GUIDE.md "보안·비밀값".
@@ -137,18 +137,18 @@ Turn keypoint sequences into 3D avatar motion, refine it to look natural, and re
 
 ## Pipeline
 Avatar: receive sign.motion over WebSocket → retarget keypoints to VRM skeleton → refine (filter, blending, expression) → render Blender video.
-PM: 12/11–12/14 checks (license, budget, recruiting) → finalize schemas in shared/schemas → 2/5 required-item review → 2/6–2/19 user evaluation.
+PM: 12/29–12/31 checks (license, budget, recruiting) → finalize schemas in shared/schemas → 2/5 required-item review → 2/10–2/19 user evaluation.
 The finalized schema becomes the message format the avatar receives.
 
 ## Tasks by date
-- [ ] 12/11–12/14: lead UR/SR writing, JSON schema draft (with Shin Kyeongho), check dataset licenses, library story list and children's-song copyright, API limit ($100), user-evaluation recruiting channels
-- [ ] 12/15–12/18: choose VRM avatar (verify full finger bones and Perfect Sync expressions), retargeting PoC for 5 handshapes and 3 expressions. Decide by 12/18: avatar character, and keep 3D or fall back to 2D skeleton
-- [ ] 12/19–1/1: play one word's keypoints on the avatar, agree keypoint coordinate system (with Hwang Yumin)
-- [ ] 1/2–1/12: 1st prototype: pre-render one storybook page by page and one song, sentence-level playback
-- [ ] 1/16–1/29: inter-word blending, jitter filter, question/negation expressions
-- [ ] 1/30–2/5: fingerspelling motion, finish naturalness, expand and pre-render library fairy tales. Required-item review on 2/5 (PM)
-- [ ] 2/6–2/19: run user evaluation, finger-angle and expression comparison table, measure playback-start delay, code freeze
-- [ ] 2/20–2/25: demo video, lead the presentation
+- [ ] 12/29–12/31: lead UR/SR writing, JSON schema draft (with Shin Kyeongho), check dataset licenses, library story list and children's-song copyright, API limit ($100), user-evaluation recruiting channels
+- [ ] 1/4–1/8: choose VRM avatar (verify full finger bones and Perfect Sync expressions), retargeting PoC for 5 handshapes and 3 expressions. Decide by 1/8: avatar character, and keep 3D or fall back to 2D skeleton
+- [ ] 1/11–1/15: play one word's keypoints on the avatar, agree keypoint coordinate system (with Hwang Yumin)
+- [ ] 1/18–1/22: 1st prototype: pre-render one storybook page by page and one song, sentence-level playback
+- [ ] 1/25–1/29: inter-word blending, jitter filter, question/negation expressions
+- [ ] 2/1–2/5: fingerspelling motion, finish naturalness, expand and pre-render library fairy tales. Required-item review on 2/5 (PM)
+- [ ] 2/10–2/19: run user evaluation, finger-angle and expression comparison table, measure playback-start delay, code freeze
+- [ ] 2/19–2/23: demo video, lead the presentation
 Every week (PM): weekly meeting, kanban check, cost check, approve schema-change PRs.
 
 ## I/O
@@ -164,7 +164,7 @@ Every week (PM): weekly meeting, kanban check, cost check, approve schema-change
 6. Blending: in the gaps the motion worker leaves between words, interpolate from the previous word's end pose to the next word's start pose to remove jumps. Inter-word interpolation is the avatar's job only.
 7. Expression: map the 52 expression values from the motion DB directly to VRM expressions (blendshapes) to reproduce the source face. On top, by sentence_type: yn_question raises eyebrows, wh_question furrows eyebrows, negation adds a head shake.
 8. Render automation and delayed streaming: bpy script inserts keyframes and renders; `blender -b scene.blend -P render.py` produces an MP4 per sentence (EEVEE). Render the next sentence while the previous one plays and chain them; start playback within 60 s of input. For the demo, also prepare a live preview played directly in the Blender viewport without rendering. Pre-render all library fairy tales as per-page MP4s, and save first-conversion videos of my books for reuse.
-9. 2D fallback: if the PoC due 12/18 fails, switch to drawing keypoint skeleton video with OpenCV.
+9. 2D fallback: if the PoC due 1/8 fails, switch to drawing keypoint skeleton video with OpenCV.
 10. PM tools: weekly meeting template (done last week, plan this week, blockers), cost sheet (API, AWS, RunPod), 2/5 required-item checklist in docs/. Keep meeting notes as markdown in docs/meetings/ so the team document QA bot can index them.
 11. User evaluation: most Deaf people in Korea use KSL, so ask overseas ASL user communities online; if that fails, use ASL learners. Show avatar videos of 10 storybook/song sentences, have participants write the meaning, then rate comprehension, handshape, expression and naturalness on 5-point scales. Prepare participant consent and a privacy policy in advance.
 
@@ -189,7 +189,7 @@ Every week (PM): weekly meeting, kanban check, cost check, approve schema-change
 - Everyone: weekly review, user evaluation
 
 ## Risk plan
-If retargeting difficulty delays 3D, decide by 12/18 from the PoC; on failure, replace with a 2D keypoint skeleton. Rendering latency: delayed streaming gives up to 60 s before playback; render the next sentence while the previous plays, and prepare Blender viewport preview for the demo.
+If retargeting difficulty delays 3D, decide by 1/8 from the PoC; on failure, replace with a 2D keypoint skeleton. Rendering latency: delayed streaming gives up to 60 s before playback; render the next sentence while the previous plays, and prepare Blender viewport preview for the demo.
 
 ## Especially avoid in this part
 - Do not use avatars or assets whose license terms have not been checked.
@@ -215,7 +215,7 @@ Servers for Kim Hyoungjun (avatar/PM), in priority order:
 2. Blender — community ahujasid/mcp-for-blender (run bpy in the live Blender session, `look` viewport capture to check facial expression and fingers) with BLENDER_MCP_SAFE_MODE=1; the official Blender Lab MCP (lab.blender.org/mcp-server, Claude connector) for Blender Python API help. The final render pipeline must stay a headless `blender -b -P` script in avatar/, not an MCP session.
 3. Context7 — current docs for three-vrm, VRM Add-on for Blender, MediaPipe Tasks.
 4. AWS billing (awslabs) — PM budget check with a read-only IAM profile.
-5. Playwright (Microsoft, optional) — no web viewer is planned (the frontend is a mobile app); skip unless a web page is added.
+5. Playwright (Microsoft, optional) — no separate web viewer is planned, but it helps check the app's web build used in kiosk mode on the library reading stand.
 Design skills (optional, for the mobile app screens), copied to ~/.claude/skills/: frontend-design (anthropics/skills), web-design-guidelines (vercel-labs/agent-skills), design-taste-frontend (Leonxlnx/taste-skill), emil-design-eng (emilkowalski/skills), ui-ux-pro-max (nextlevelbuilder/ui-ux-pro-max-skill).
 ```bash
 claude mcp add -s user --transport http github https://api.githubcopilot.com/mcp/ --header 'Authorization: Bearer ${GITHUB_PAT}'   # single quotes: config keeps the variable, not the token

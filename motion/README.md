@@ -69,6 +69,7 @@ python motion/data/prepare_asl_citizen.py --data C:/signbridge-data
 python motion/data/check_wlasl_links.py C:/signbridge-data/wlasl/WLASL_v0.3.json --out C:/signbridge-data/wlasl/link_check_100.csv
 python motion/data/download_wlasl.py --links C:/signbridge-data/wlasl/link_check_100.csv --out C:/signbridge-data/wlasl/videos
 python motion/data/clip_wlasl_youtube.py C:/signbridge-data/wlasl --write-urls
+# 유튜브 약관상 연구용·개인 PC에서만 받는다. 레포·팀 드라이브에 올리거나 재배포하지 않는다.
 # C:/signbridge-data/wlasl/youtube_raw 폴더에서 (yt-dlp, node 필요)
 yt-dlp --no-playlist --js-runtimes node -f "bv*[ext=mp4][vcodec^=avc1][height<=720]/bv*[ext=mp4][height<=720]/b[ext=mp4]/b" `
   -o "%(id)s.%(ext)s" --download-archive archive.txt --sleep-requests 1 --sleep-interval 1 --ignore-errors -a urls.txt
@@ -81,7 +82,7 @@ python motion/data/download_popsign.py --data C:/signbridge-data
 - WLASL: 링크 확인 결과는 실행할 때마다 달라질 수 있다(사이트가 닫히거나 영상이 내려감). 그러면 출처 표
   개수와 달라져 `build_manifest.py --strict`가 실패하니, 차이를 보고 표를 고칠지 정한다.
 - 유튜브 영상: 연구용으로 개인 PC에서만 받아 쓰고 레포·팀 드라이브에 올리지 않는다(위 라이선스 표).
-  구간을 잘라 낸 뒤에는 `youtube_raw/`의 원본을 지워도 된다(다시 실행해도 자른 영상은 그대로 쓴다).
+  구간을 잘라 낸 뒤 `youtube_raw/`의 원본은 지운다(다시 실행해도 자른 영상은 그대로 쓴다).
 - PopSign: split마다 영상 이름순으로 수어자를 돌아가며 고른다. `--dry-run`이면 고를 파일만 보여 준다.
 
 ### 테스트
