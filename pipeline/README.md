@@ -5,25 +5,39 @@
 - 지침: [백엔드·통합 가이드](../docs/guides/03-backend-integration.md)
 - 규칙: 토픽 이름은 지침서 그대로 쓴다.
 
-## 로컬 Kafka 토픽 초기화
+## 한 번에 실행하기
 
-저장소 루트에서 Docker Desktop을 켜고, 로컬 Compose용 `POSTGRES_PASSWORD`를 설정한다.
+저장소 루트의 `.env`에 로컬 Compose용 `POSTGRES_PASSWORD`를 설정하고 실행한다.
+Windows, 맥, 리눅스에서 명령이 같다.
 
-1. `docker compose up -d --wait kafka`로 Kafka를 시작한다.
-2. PowerShell에서 `.\pipeline\init-kafka-topics.ps1`을 실행한다. 스크립트 파일 실행이 제한된 환경에서는 본문을 PowerShell 창에 붙여 넣어 실행한다.
-3. `Verified all six SignBridge Kafka topics.`가 표시되면 성공이다.
+```bash
+docker compose up --build -d --wait
+docker compose logs kafka-init
+```
+
+1. Kafka가 준비되면 `kafka-init`이 토픽 6개를 만들고 파티션 수를 확인한 뒤 종료한다.
+2. `kafka-init`이 성공해야 정규화 워커(`normalization-worker`)가 시작된다.
+3. 로그에 `Verified all six SignBridge Kafka topics.`가 표시되면 성공이다.
 
 대상 토픽은 `input.raw`, `text.clean`, `sign.gloss`, `sign.motion`, `metrics`, `dead.letter`다.
 로컬 기준으로 `text.clean`은 파티션 3개, 나머지는 1개이며 복제 수는 모두 1이다.
-다시 실행해도 기존 토픽은 유지된다.
+다시 실행해도 기존 토픽과 메시지는 유지된다. 이미 있는 토픽의 파티션 수가 다르면
+`kafka-init`이 실패하고 워커는 시작되지 않는다. 토픽 구성은 `init-kafka-topics.sh`에서만 관리한다.
 
 ## 서버 정규화 연결 확인
 
-토픽 초기화 뒤, 테스트 전용 Kafka를 사용해 저장소 루트에서 실행한다.
+실행 중인 워커에 샘플 한 건을 넣고 결과를 확인한다.
 
-```powershell
-python -m pip install -r pipeline/requirements.txt
-python -m pipeline.kafka_normalization_check --bootstrap-server localhost:9092
+```bash
+docker compose run --rm --no-deps normalization-worker python -m pipeline.kafka_normalization_check --bootstrap-server kafka:29092 --via-worker
+```
+
+워커 없이 정규화 함수만 확인할 때는 워커를 멈추고 `--via-worker`를 뺀다.
+
+```bash
+docker compose stop normalization-worker
+docker compose run --rm --no-deps normalization-worker python -m pipeline.kafka_normalization_check --bootstrap-server kafka:29092
+docker compose start normalization-worker
 ```
 
 이 스크립트는 공유 자막 예시에 매번 새 `trace_id`를 부여하고 `input.raw`에 발행한다.
@@ -33,21 +47,16 @@ Kafka에서 해당 메시지를 읽어 입력 스키마를 검사하고, 서버�
 정규화된 텍스트, `"result": "pass"`가 출력된다.
 
 샘플 메시지가 토픽에 기록되므로 테스트 전용 로컬 브로커에서 실행한다.
-위 명령은 상시 워커가 실행되지 않은 환경에서 한 건을 직접 연결해 검증한다.
 
 ## 상시 정규화 워커
 
-로컬 토픽을 초기화한 뒤 저장소 루트에서 워커를 별도 프로세스로 실행한다.
+워커는 Compose로 함께 실행된다. 오류로 종료되면 자동으로 다시 시작한다.
+코드를 고치며 직접 실행할 때는 Compose 워커를 멈추고 저장소 루트에서 실행한다.
 
-```powershell
+```bash
+docker compose stop normalization-worker
 python -m pip install -r pipeline/requirements.txt
 python -m pipeline.normalization_worker --bootstrap-server localhost:9092
-```
-
-다른 터미널에서 샘플을 넣고 워커가 발행한 결과를 확인한다.
-
-```powershell
-python -m pipeline.kafka_normalization_check --bootstrap-server localhost:9092 --via-worker
 ```
 
 - 같은 소비자 그룹으로 재시작하면 마지막으로 기록한 다음 오프셋부터 읽는다.

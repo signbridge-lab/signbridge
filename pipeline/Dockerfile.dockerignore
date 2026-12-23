@@ -1,0 +1,6 @@
+*
+!pipeline/requirements.txt
+!pipeline/*.py
+!server/__init__.py
+!server/text_normalization.py
+!shared/schemas/**
