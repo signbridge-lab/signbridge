@@ -26,6 +26,26 @@ services:
       retries: 8
       start_period: 30s
 
+  kafka-init:
+    image: apache/kafka:4.1.2
+    entrypoint: [sh, /init-kafka-topics.sh]
+    volumes:
+      - ./pipeline/init-kafka-topics.sh:/init-kafka-topics.sh:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  normalization-worker:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: on-failure
+
   postgres:
     image: pgvector/pgvector:pg16
     environment:
