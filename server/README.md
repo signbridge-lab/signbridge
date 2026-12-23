@@ -26,10 +26,28 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 | `GET /books/tortoise-hare` | 앱 책 읽기 화면에서 사용하는 책 정보 |
 | `GET /books/tortoise-hare/pages` | 페이지 번호순의 본문과 예시 글로스 |
 
-책 ID가 없으면 HTTP 404를 반환한다. 수어 영상이 준비될 때까지
-`videoUrl`은 `null`이다. 데이터는 서버에 고정되어 있으며 글로스는
-응답 형태를 확인하기 위한 예시다. 실행 후 `http://127.0.0.1:8000/docs`에서
+책 ID가 없으면 HTTP 404를 반환한다. 본문과 글로스는 서버에 고정되어 있으며
+글로스는 응답 형태를 확인하기 위한 예시다. 실행 후 `http://127.0.0.1:8000/docs`에서
 세 경로를 호출할 수 있다. 응답 필드는 [앱 API 제안](../app/API.md)을 따랐다.
+
+### 쪽별 수어 영상
+
+영상 파일을 아래 위치에 넣으면 `GET /books/{id}/pages`의 `videoUrl`에 재생 주소가
+들어간다. 파일이 없는 쪽은 `null`이고, 앱은 ‘수어 영상 준비 중’을 표시한다.
+서버를 다시 켤 필요는 없다.
+
+```text
+server/media/books/<책 ID>/<쪽 번호>.mp4
+예: server/media/books/tortoise-hare/1.mp4
+```
+
+- 형식은 앱 API 제안과 같은 MP4(H.264, 소리 없음)다.
+- 영상은 `GET /media/books/{id}/{쪽 번호}.mp4`로 제공한다. 등록된 책의 영상만
+  내보내고, 구간 요청(HTTP Range)을 지원한다.
+- 다른 폴더를 쓰려면 `SIGNBRIDGE_MEDIA_DIR`에 그 경로를 지정한다. 직접 실행할 때는
+  셸 환경에, Compose로 실행할 때는 저장소 루트의 `.env`에 넣는다.
+- `server/media/`의 영상은 `.gitignore`와 `.dockerignore`로 저장소와 이미지에서
+  제외한다. Compose는 이 폴더를 읽기 전용으로 컨테이너에 연결한다.
 
 ## 팀 문서 QA 목업
 
