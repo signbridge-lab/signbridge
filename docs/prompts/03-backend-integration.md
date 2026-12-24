@@ -174,7 +174,7 @@ Until the 1st prototype (1/22), build the same flow with direct calls, no Kafka.
     - Failed messages: after 3 retries, send to dead.letter; pipeline keeps running.
     - Malformed messages: if schema check fails, don't drop; send to dead.letter with the reason.
     - External API delay: timeout on LLM/Whisper calls (e.g., 10 s); retry or fall back to fingerspelling.
-    - Worker failure: check each worker's GET /health; auto-restart with Docker `restart: unless-stopped`.
+    - Worker failure: check each worker's GET /health; auto-restart after an error exit with Docker `restart: on-failure`. After Docker itself restarts, bring everything back with `docker compose up -d --wait`. How the AWS server recovers from a reboot is decided at deployment.
     - WebSocket disconnect: when the avatar reconnects, resend missed sentences by trace_id.
     - Error logging: log every error with trace_id so you can find which sentence failed.
 14. Library/my-book storage: PostgreSQL tables for books, pages and per-sentence results (gloss, motion key, video path). Store pre-rendered results for library books and first-conversion results for my books in page order. Keep video files on server disk or S3 with only paths in the DB. Reopening a book must not rerun the pipeline.

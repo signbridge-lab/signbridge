@@ -1,0 +1,7 @@
+yt-dlp
+imageio-ffmpeg
+demucs
+faster-whisper
+soundfile
+numpy
+openai

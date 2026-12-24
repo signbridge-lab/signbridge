@@ -1,0 +1,11 @@
+{
+  "msg_id": "e4dad830-f725-4b11-9855-d5040d115015",
+  "source": "llm",
+  "created_at": "2026-12-10T09:00:03Z",
+  "trace_id": "6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13",
+  "payload": {
+    "signs": [{ "gloss": "have", "type": "word" }],
+    "sentence_type": "statement",
+    "start_ms": 0, "end_ms": 1000
+  }
+}

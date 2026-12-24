@@ -1,0 +1,31 @@
+{
+  "_note": "예문에 없는 새 문장으로 검색해 본다. relevant = 번역할 때 참고가 될 예문(같은 문법 모양이나 같은 뜻). 사람이 정한 기준이라 주관이 들어 있다. ko = 팀 문서(docs/GUIDE.md) 절 찾기 질문, 답이 있는 절 제목.",
+  "en": [
+    {"id": "q01", "text": "Where is the cat?", "relevant": ["e01", "e04", "e02", "e03"], "why": "의문사(WHERE) 문장"},
+    {"id": "q02", "text": "What do you want?", "relevant": ["e02", "e01", "e03", "e04", "e05"], "why": "의문사(WHAT) 문장"},
+    {"id": "q03", "text": "Does the boy want to swim?", "relevant": ["e05", "e06", "e07"], "why": "예/아니오 질문"},
+    {"id": "q04", "text": "The donkey does not want to work.", "relevant": ["e08", "e09", "e10", "e11"], "why": "부정"},
+    {"id": "q05", "text": "My father can not run.", "relevant": ["e09", "e08"], "why": "CAN NOT 부정"},
+    {"id": "q06", "text": "Every morning the woman walks to the ocean.", "relevant": ["e12", "e14", "e13"], "why": "시간 먼저"},
+    {"id": "q07", "text": "At night the boy sleeps at home.", "relevant": ["e13", "e12", "e14"], "why": "시간 먼저"},
+    {"id": "q08", "text": "The son was very sad.", "relevant": ["e16", "e17", "e11", "e07"], "why": "감정"},
+    {"id": "q09", "text": "The fox smiled and helped his friend.", "relevant": ["e19", "e21"], "why": "감정+동작"},
+    {"id": "q10", "text": "Alice has a big book.", "relevant": ["e27", "e28", "e29"], "why": "이름 지문자"},
+    {"id": "q11", "text": "The poor woman buys a toy.", "relevant": ["e24", "e29"], "why": "사고팔기"},
+    {"id": "q12", "text": "How I wonder what you are.", "relevant": ["e30", "e02", "e03"], "why": "노래 가사·의문사"},
+    {"id": "q13", "text": "The kitty is unable to leap.", "relevant": ["e09"], "why": "같은 뜻 다른 단어(kitty=cat, leap=jump)"},
+    {"id": "q14", "text": "The small child felt frightened.", "relevant": ["e17"], "why": "같은 뜻 다른 단어(frightened=scared)"}
+  ],
+  "ko": [
+    {"id": "k01", "text": "카프카 토픽은 몇 개고 이름이 뭐야?", "answer": ["Kafka 토픽"]},
+    {"id": "k02", "text": "API 키가 유출되면 어떻게 해야 해?", "answer": ["보안·비밀값"]},
+    {"id": "k03", "text": "PR은 누가 승인해?", "answer": ["GitHub"]},
+    {"id": "k04", "text": "번역 RAG 지식 베이스에는 어떤 자료를 넣어?", "answer": ["RAG 파이프라인"]},
+    {"id": "k05", "text": "LLM이랑 Whisper API 예산은 얼마야?", "answer": ["인프라와 예산"]},
+    {"id": "k06", "text": "앱은 어떤 프레임워크로 만들어?", "answer": ["모바일 앱"]},
+    {"id": "k07", "text": "선택 항목은 언제부터 시작할 수 있어?", "answer": ["운영 규칙", "선택 (우선순위 순)"]},
+    {"id": "k08", "text": "trace_id는 누가 만들고 메시지에 어떤 필드가 있어?", "answer": ["공통 메시지 형식 (모든 Kafka 메시지)"]},
+    {"id": "k09", "text": "라즈베리파이에 카메라는 어떻게 연결해?", "answer": ["라즈베리파이 배선 (엣지 셋업)"]},
+    {"id": "k10", "text": "글로스가 무슨 뜻이야?", "answer": ["용어 정리"]}
+  ]
+}

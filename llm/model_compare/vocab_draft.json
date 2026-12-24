@@ -1,0 +1,13 @@
+{
+  "_note": "임시 어휘 목록 (모델 비교 PoC 전용). 정식 어휘 100개는 황유민과 함께 12/14까지 정한다. 정식 목록이 나오면 이 파일을 교체한다.",
+  "words": [
+    "I", "YOU", "MY", "YOUR", "GIRL", "BOY", "MOTHER", "FATHER", "BROTHER", "SISTER",
+    "FRIEND", "WOLF", "BIRD", "SPIDER", "LAMB", "CAT", "DOG", "FISH",
+    "HOUSE", "TREE", "STAR", "BOAT", "WATER", "RAIN", "SUN", "SNOW", "BREAD", "STREAM",
+    "WALK", "GO", "COME", "EAT", "SLEEP", "SING", "WANT", "HAVE", "SEE", "LOOK", "WONDER",
+    "CLIMB", "UP", "DOWN", "IN", "WHERE", "WHAT", "WHO",
+    "BIG", "SMALL", "LITTLE", "WHITE", "GENTLE", "VERY", "NOT",
+    "HAPPY", "SAD", "ANGRY", "SCARED", "HUNGRY",
+    "YESTERDAY", "TODAY", "TOMORROW"
+  ]
+}

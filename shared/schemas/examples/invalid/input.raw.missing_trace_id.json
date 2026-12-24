@@ -1,0 +1,6 @@
+{
+  "msg_id": "9ef5f3eb-a2d0-4fcc-b300-e0bf8bcc0d10",
+  "source": "audio",
+  "created_at": "2026-12-10T09:00:00Z",
+  "payload": { "text": "Mary had a little lamb.", "start_ms": 12400, "end_ms": 15800 }
+}
