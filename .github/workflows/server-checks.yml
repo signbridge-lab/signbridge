@@ -2,7 +2,7 @@ name: Server and schema checks
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
 
 permissions:
   contents: read
