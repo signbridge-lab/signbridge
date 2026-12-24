@@ -1,0 +1,103 @@
+name: Module checks
+
+# 경로 조건을 두지 않고 모든 PR에서 실행한다.
+# 다른 폴더의 변경이 테스트를 깨뜨릴 수 있기 때문이다
+# (예: motion 테스트는 llm/vocab/vocab_100.csv를 읽는다).
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  llm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: python -m pip install -r llm/requirements.txt pytest ruff
+
+      - name: Lint the LLM code
+        run: python -m ruff check llm
+
+      - name: Test the LLM code
+        run: python -m pytest llm
+
+  motion-and-spark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: motion/requirements.txt
+
+      - name: Install test dependencies
+        run: python -m pip install -r motion/requirements.txt
+
+      - name: Lint the motion and Spark code
+        run: python -m ruff check motion spark
+
+      - name: Test the motion and Spark code
+        run: python -m pytest motion/tests spark/tests
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Check the app types
+        run: npm run typecheck
+
+  worker-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build the normalization worker image
+        run: docker build --tag signbridge-worker:ci --file pipeline/Dockerfile .
+
+      # Dockerfile은 필요한 파일만 골라 복사하므로, 빌드가 되어도 빠진 파일이 있으면 실행에 실패한다.
+      - name: Load the worker code and schemas inside the image
+        run: >-
+          docker run --rm signbridge-worker:ci
+          python -c "from pipeline.normalization_worker import validators; validators()"
