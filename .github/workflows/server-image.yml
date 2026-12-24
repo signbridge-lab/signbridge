@@ -2,7 +2,7 @@ name: Server image build
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
     paths:
       - 'server/**'
       - '.github/workflows/server-image.yml'
