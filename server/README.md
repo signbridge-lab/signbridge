@@ -155,6 +155,35 @@ docker compose ps
 
 이 구성은 로컬 개발용이다. Compose는 각 서비스의 헬스체크를 수행하며 FastAPI의 `/health`는 기존 서버 프로세스 검사다. PostgreSQL에는 아래 절차로 RAG 저장소를 초기화한다.
 
+### 같은 Wi-Fi에서 Android·Pi 연결
+
+FastAPI는 기본적으로 개발 PC의 `127.0.0.1:8000`에서만 접근할 수 있다.
+시연 때는 `SIGNBRIDGE_SERVER_BIND_IP`에 노트북의 시연 Wi-Fi IPv4 주소를
+지정하고 Compose를 실행한다. 아래 주소는 예시다.
+
+macOS·Linux
+
+```bash
+SIGNBRIDGE_SERVER_BIND_IP=192.168.1.45 docker compose up --build -d --wait
+```
+
+Windows PowerShell
+
+```powershell
+$env:SIGNBRIDGE_SERVER_BIND_IP = '192.168.1.45'
+docker compose up --build -d --wait
+```
+
+같은 Wi-Fi에 연결된 기기에서 `http://192.168.1.45:8000/health`가 HTTP 200을
+반환하는지 확인한다. Expo 앱의 `EXPO_PUBLIC_API_URL`과 Pi의 HTTP API 기본
+주소에도 같은 서버 주소를 사용한다. Kafka·PostgreSQL·Redis의 호스트 포트는
+계속 `127.0.0.1`에 묶인다.
+
+기본 접속으로 복구하려면 `SIGNBRIDGE_SERVER_BIND_IP` 설정을 해제한 뒤
+`docker compose up -d --wait server`를 실행한다. PowerShell에서 위 예시대로
+설정했다면 `Remove-Item Env:SIGNBRIDGE_SERVER_BIND_IP`로 해제한다.
+
+
 사용을 마치면 `docker compose stop`으로 서비스를 중지한다. Kafka와 PostgreSQL 데이터는 볼륨에 남는다.
 
 ## RAG 저장소 초기화
