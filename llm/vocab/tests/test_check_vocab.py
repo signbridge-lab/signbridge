@@ -1,4 +1,6 @@
-"""load_sources() 가 출처 표의 clip 열을 그대로 읽는지 확인한다 (API 호출 없음)."""
+"""출처 표 읽기와 NO/NOT 나누기를 확인한다 (API 호출 없음)."""
+
+import pytest
 
 from llm.vocab import check_vocab
 
@@ -18,3 +20,24 @@ def test_load_sources_reads_clip_column(tmp_path, monkeypatch):
     assert sources["I"]["clip"] == "ME"
     assert sources["HAPPY"]["clip"] == ""
     assert sources["I"]["total"] == "33"
+
+
+@pytest.mark.parametrize(
+    ("sentence", "expected"),
+    [
+        ("Geppetto has no money.", "fs-GEPPETTO NOT HAVE MONEY"),  # 앞의 동사 앞
+        ("No friend comes.", "FRIEND NOT COME"),  # 뒤의 동사 앞
+        ("No school!", "NOT SCHOOL"),  # 동사 없음: 명사 앞
+        ("He runs, but no school.", "HE RUN BUT NOT SCHOOL"),  # 다른 절의 동사는 보지 않음
+        ("No.", "NO"),  # 대답
+        ("No, he has no money.", "NO HE NOT HAVE MONEY"),  # 대답 + 부정
+        ("He does not lie.", "HE NOT LIE"),
+        ("The cat can not jump.", "CAT CAN NOT JUMP"),
+    ],
+)
+def test_no_and_not_are_split(sentence, expected):
+    rows, forms = check_vocab.load_vocab()
+    forms = {**forms, "runs": "RUN"}
+    verbs = {r["gloss"] for r in rows if r["category"] == "행동"}
+    glosses, _ = check_vocab.analyze(sentence, forms, verbs)
+    assert " ".join(glosses) == expected

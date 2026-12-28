@@ -4,7 +4,7 @@
   A_basic   : 어휘 제한만
   B_rules   : A + 글로스 문법 규칙과 예시 2개 (12/10 모델 비교 때 쓴 지시문)
   C_lyrics  : B + 가사 풀어쓰기, 받아쓰기 오류 바로잡기, 감탄사·앞 줄 문맥 규칙
-  C_neg     : C + NOT 위치 규칙 (부정하는 단어 바로 앞) ← 제안하는 기본 지시문
+  C_neg     : C + NOT 위치 규칙 (부정하는 단어 바로 앞)과 NO/NOT 나누기 ← 기본 지시문
 
 - 출력 검사(스키마·어휘)와 요금 계산은 llm/model_compare/compare.py 것을 그대로 쓴다.
 - 키는 저장소 루트 .env 의 LLM_API_KEY 에서 읽는다(값을 출력하지 않는다).
@@ -63,16 +63,24 @@ Song lyrics and speech-recognition input:
 
 NEGATION = """
 Negation word order:
-- Put NOT immediately before the word it negates: the verb, or the adjective when there is no verb. Keep the other words in English order.
+- Put NOT immediately before the word it negates: the verb; if there is no verb, the adjective; if there is neither, the noun. Keep the other words in English order.
 - Find the word the English "not" belongs to. "did not want to eat" negates WANT: NOT WANT EAT, never WANT NOT EAT.
-- Treat never, nothing, no and don't/doesn't/didn't as NOT.
+- Treat never, nothing and don't/doesn't/didn't as NOT.
+- "no" before a noun (no money, no school) is also NOT, and the same placement applies: before the verb when there is one, otherwise before the noun. Never write NO for it.
+- Use NO only for "no" as an answer ("No.", "No, ..."). An answer that is only NO has sentence_type statement.
 - A question that is also negative keeps its question sentence_type (yn_question or wh_question).
 
 Examples:
 English: The boy did not want to eat.
 Gloss: BOY NOT WANT EAT  (negation)
 English: The dog is not happy.
-Gloss: DOG NOT HAPPY  (negation)"""
+Gloss: DOG NOT HAPPY  (negation)
+English: The woman has no book.
+Gloss: WOMAN NOT HAVE BOOK  (negation)
+English: No toys!
+Gloss: NOT TOY  (negation)
+English: No.
+Gloss: NO  (statement)"""
 
 PROMPTS = {"A_basic": BASE, "B_rules": BASE + RULES, "C_lyrics": BASE + RULES + LYRICS,
            "C_neg": BASE + RULES + LYRICS + NEGATION}

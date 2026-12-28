@@ -41,33 +41,43 @@ python -m pytest llm/prompt_poc
 - 두 줄이 붙은 가사는 셋 다 뜻을 섞었다. 지시문으로는 해결되지 않으므로 노래 파이프라인에서 Whisper 문장 구간(segment) 단위로 끊어서 넘긴다.
 - NOT 위치가 지시문마다 달랐다: A `BOY BREAD EAT WANT NOT`, B `BOY NOT WANT EAT BREAD`, C `BOY WANT NOT EAT BREAD`(C는 "안 먹기를 원한다"로 뜻이 바뀜). → 아래 규칙을 추가했다.
 
-### NOT 위치 규칙 확인 5문장 (`negation.json`, `C_neg`)
+### NOT 위치 규칙 확인 8문장 (`negation.json`, `C_neg`, 2026-12-28)
 
 | id | 영어 | 글로스 | 종류 |
 |---|---|---|---|
 | neg-01 | The boy did not want to eat the bread. | `BOY NOT WANT EAT BREAD(fs)` | negation |
 | neg-02 | The cat is not happy. | `CAT NOT HAPPY` | negation |
-| neg-03 | I never go out at night. | `NIGHT I NOT GO OUT(fs)` | negation |
+| neg-03 | I never go out at night. | `NIGHT I NOT GO` | negation |
 | neg-04 | Do you not want to go? | `YOU NOT WANT GO` | yn_question |
 | neg-05 | The cat came, but the boy did not go. | `CAT COME BUT BOY NOT GO` | negation |
+| neg-06 | The fox has no home. | `FOX NOT HAVE HOME` | negation |
+| neg-07 | No books! | `NOT BOOK` | negation |
+| neg-08 | No, I am sad. | `NO I SAD` | statement |
 
-형식 5/5, 문장 종류 5/5, NOT 위치 5/5, 비용 $0.044. 문장 수가 적어서 정답 글로스 100문장(2.1.4)으로 다시 확인한다.
+형식 8/8, 문장 종류 8/8, NOT 위치 8/8, 비용 $0.076. neg-06~08은 `NO`/`NOT` 나누기를 더하면서 새로 넣었다. neg-03은 12월 지시문에서 `GO OUT(fs)`였는데 이번에는 `OUT`이 빠졌다. 문장 수가 적고 한 번씩만 돌렸으므로 정답 글로스 100문장(2.1.4)으로 다시 확인한다.
 
-## 팀 확인 요청: NOT 위치 규칙 (제안)
+## NOT 위치 규칙 (2026-12-28 기준)
 
-> **NOT은 부정하는 단어 바로 앞에 둔다.** 동사가 있으면 동사 앞, be동사 문장처럼 동사가 없으면 형용사 앞.
-> never·nothing·no·don't도 NOT으로 쓴다. 질문이면서 부정인 문장은 `sentence_type`을 질문 쪽(`yn_question`/`wh_question`)으로 둔다.
+#102에서 김형준 님과 맞춘 내용이다. 제안서 [0003](../../shared/schemas/proposals/0003-negation-and-question.md)에 정리돼 있고, 황유민 님 모션 확인을 거쳐 1/15 스키마 확정 때 최종으로 정한다.
+
+> **NOT은 부정하는 단어 바로 앞에 둔다.** 동사가 있으면 동사 앞, be동사 문장처럼 동사가 없으면 형용사 앞, 둘 다 없으면 명사 앞.
+> never·nothing·don't도 NOT으로 쓴다. **`no`는 나눠 쓴다**: 대답하는 "No."는 `NO`, 문장 속 부정은 `NOT`. 질문이면서 부정인 문장은 `sentence_type`을 질문 쪽(`yn_question`/`wh_question`)으로 둔다.
 
 고른 이유:
 - 뜻이 분명하다. NOT 바로 뒤 단어가 부정되는 단어라서, 긴 문장에서도 무엇을 부정하는지 헷갈리지 않는다.
-- 영어 "did **not** want"와 순서가 같아 LLM이 일정하게 따른다(위 5/5).
+- 영어 "did **not** want"와 순서가 같아 LLM이 일정하게 따른다(위 8/8).
 - 아바타는 NOT 동작부터 고개 젓기 표정을 시작하면 된다.
 - ASL에서는 문장 끝 NOT도 쓰이지만, 결과를 일정하게 하고 정답 글로스와 비교하기 쉽게 하려고 한 가지로 정했다.
 
-확인할 것:
-1. NOT 위치를 이 규칙으로 정해도 되는지 (김형준 님, 황유민 님)
-2. 질문+부정 문장은 `sentence_type` 하나만 고를 수 있어 고개 젓기 표정이 빠진다. 질문 우선으로 해도 되는지, 아니면 스키마 변경 제안이 필요한지 (김형준 님)
-3. never 같은 단어를 NOT으로 바꾸면 "절대"의 느낌이 약해진다. 괜찮은지
+| 영어 | 글로스 |
+|---|---|
+| The woman has no book. | `WOMAN NOT HAVE BOOK` |
+| No toys! | `NOT TOY` |
+| No. (대답) | `NO` |
+
+맞춘 것 (0003):
+- 질문+부정 문장은 질문 종류로 두고, 고개 젓기는 아바타가 `NOT` 글로스를 보고 붙인다.
+- never를 NOT으로 바꿔 약해지는 "절대"의 느낌은 1차 뒤에 다시 본다.
 
 ## 다른 팀 결정 거리
 - MOTHER, HUNGRY, YESTERDAY, SING, BREAD, TREE 같은 기본 단어가 100단어에 없어 지문자로 나온다. 아이에게는 길고 어렵다. 어휘 보강 여부를 정해야 한다.

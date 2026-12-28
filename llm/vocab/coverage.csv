@@ -8,7 +8,7 @@ pinocchio,2,He names the boy Pinocchio.,HE NAME BOY fs-PINOCCHIO,,1.00
 pinocchio,3,Pinocchio can walk and talk!,fs-PINOCCHIO CAN WALK TALK,,1.00
 pinocchio,3,Geppetto is very happy.,fs-GEPPETTO VERY HAPPY,,1.00
 pinocchio,3,"""You are my son,"" he says.",YOU MY SON HE SAY,,1.00
-pinocchio,4,Geppetto has no money.,fs-GEPPETTO HAVE NO MONEY,,1.00
+pinocchio,4,Geppetto has no money.,fs-GEPPETTO NOT HAVE MONEY,,1.00
 pinocchio,4,But he buys Pinocchio a book.,BUT HE BUY fs-PINOCCHIO BOOK,,1.00
 pinocchio,4,"""Go to school,"" he says.",GO SCHOOL HE SAY,,1.00
 pinocchio,5,But Pinocchio does not go to school.,BUT fs-PINOCCHIO NOT GO SCHOOL,,1.00
@@ -34,7 +34,7 @@ pinocchio,11,"""I am sorry,"" he says.",I SORRY HE SAY,,1.00
 pinocchio,11,"The fairy smiles, and his nose is small again.",WOMAN SMILE HIS NOSE SMALL AGAIN,,1.00
 pinocchio,12,Then a friend comes.,THEN FRIEND COME,,1.00
 pinocchio,12,"""Come to Toy Land!",COME TOY PLACE,,1.00
-pinocchio,12,No school!,NO SCHOOL,,1.00
+pinocchio,12,No school!,NOT SCHOOL,,1.00
 pinocchio,12,"Play every day!"" Pinocchio goes.",PLAY EVERYDAY fs-PINOCCHIO GO,,1.00
 pinocchio,13,They play and play.,THEY PLAY PLAY,,1.00
 pinocchio,13,"But one morning, they have donkey ears!",BUT ONE MORNING THEY HAVE DONKEY EAR,,1.00
