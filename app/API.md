@@ -6,14 +6,14 @@
 
 ## 1차 프로토타입·중간 발표(1/22)까지
 
-1차(1/18~1/22 통합)에는 앱(폰)과 독서대(Pi)가 같은 와이파이로 팀 노트북 서버(`docker compose up`)에 접속해 아래 책·동요 API를 쓴다(동화 1권·동요 1곡, 서버 안쪽은 HTTP 직접 호출). 서버가 준비되기 전에는 앱 안의 가짜 데이터(`src/data/mock.ts`)로 화면을 만든다. 1/25부터 바뀌는 것은 서버 안쪽 전송(직접 호출 → Kafka)이고, 앱이 쓰는 API 모양은 그대로다.
+1차(1/18~1/22 통합)에는 앱(폰)과 독서대(Pi)가 같은 와이파이로 팀 노트북 서버(`docker compose up`)에 접속해 아래 책·동요 API를 쓴다(동화 '피노키오' 18쪽·동요 '반짝반짝 작은 별', 서버 안쪽은 HTTP 직접 호출). 서버가 준비되기 전에는 앱 안의 가짜 데이터(`src/data/mock.ts`)로 화면을 만든다. 1/25부터 바뀌는 것은 서버 안쪽 전송(직접 호출 → Kafka)이고, 앱이 쓰는 API 모양은 그대로다.
 
 ### `GET /books` — 서가
 
 ```json
-[{ "id": "tortoise-hare", "title": "The Tortoise and the Hare", "titleKo": "토끼와 거북이",
-   "category": "classic", "pageCount": 5,
-   "cover": { "bg": "#7E9C77", "fg": "#F4F1EA", "motif": "hare" } }]
+[{ "id": "pinocchio", "title": "Pinocchio", "titleKo": "피노키오",
+   "category": "classic", "pageCount": 18,
+   "cover": { "bg": "#7E9C77", "fg": "#F4F1EA", "motif": "forest" } }]
 ```
 
 - `cover`는 평면 도형 표지용 색·모양. 삽화 이미지는 쓰지 않는다(저작권).
@@ -22,9 +22,9 @@
 ### `GET /books/{id}/pages` — 책 읽기
 
 ```json
-[{ "pageNo": 1, "text": "A hare lived in the forest. He was very fast.",
-   "gloss": ["FOREST", "RABBIT", "LIVE", "FAST"],
-   "videoUrl": "https://.../media/books/tortoise-hare/1.mp4" }]
+[{ "pageNo": 1, "text": "Geppetto is an old man. He is poor and sad. He wants a son.",
+   "gloss": ["fs-GEPPETTO", "OLD", "MAN", "HE", "POOR", "SAD", "HE", "WANT", "SON"],
+   "videoUrl": "https://.../media/books/pinocchio/1.mp4" }]
 ```
 
 - `videoUrl`: 미리 렌더링한 쪽별 수어 영상(MP4, H.264, 소리 없음). 아직 없으면 `null`.
@@ -36,8 +36,8 @@
 ```json
 { "id": "twinkle", "title": "Twinkle, Twinkle, Little Star", "titleKo": "반짝반짝 작은 별",
   "duration": 134, "color": "#22304A",
-  "lines": [{ "t": 7, "text": "Twinkle, twinkle, little star",
-              "gloss": ["STAR", "TWINKLE", "SMALL"], "videoUrl": "https://.../1.mp4" }] }
+  "lines": [{ "t": 7, "text": "Twinkle, twinkle, little star,",
+              "gloss": ["SHINE", "SHINE", "SMALL", "STAR"], "videoUrl": "https://.../1.mp4" }] }
 ```
 
 ### `POST /songs` — 동요 변환 요청

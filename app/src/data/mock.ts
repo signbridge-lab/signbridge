@@ -2,7 +2,9 @@ import { coverColors } from '../theme';
 import type { Book, Page, Song } from './types';
 
 // 1차 프로토타입·중간 발표(2027-01-22)용 가짜 데이터.
-// 글은 공공 저작물 이야기(이솝·전래동화)를 팀이 쉬운 문장으로 새로 쓴 것이다.
+// 1차 콘텐츠는 동화 '피노키오'(18쪽)와 동요 '반짝반짝 작은 별'이다(2026-12-28 확정). 나머지 책·동요는 서가 모양을 보는 예시다.
+// 두 콘텐츠의 글은 llm/vocab/texts/, 글로스는 llm/vocab/coverage.csv의 임시 추정이다. LLM 워커의 글로스가 나오면 바꾼다.
+// 글은 공공 저작물 이야기를 팀이 쉬운 문장으로 새로 쓴 것이다.
 // 영상은 아직 그 문장의 수어가 아니다. 새 아동 아바타로 렌더링한 낱말 샘플 5개
 // (감사·커피·우유·춥다·자다, public/mock-media/)를 돌려 쓴다.
 export const mockVideos = [
@@ -17,12 +19,12 @@ const B = mockVideos[1];
 
 export const books: Book[] = [
   {
-    id: 'tortoise-hare',
-    title: 'The Tortoise and the Hare',
-    titleKo: '토끼와 거북이',
+    id: 'pinocchio',
+    title: 'Pinocchio',
+    titleKo: '피노키오',
     category: 'classic',
-    pageCount: 5,
-    cover: { bg: coverColors.sage, fg: '#F4F1EA', motif: 'hare' },
+    pageCount: 18,
+    cover: { bg: coverColors.sage, fg: '#F4F1EA', motif: 'forest' },
   },
   {
     id: 'three-little-pigs',
@@ -51,12 +53,25 @@ export const books: Book[] = [
 ];
 
 const pages: Record<string, Page[]> = {
-  'tortoise-hare': [
-    { pageNo: 1, text: 'A hare lived in the forest. He was very fast.', gloss: ['FOREST', 'RABBIT', 'LIVE', 'FAST'], videoUrl: A },
-    { pageNo: 2, text: 'A tortoise lived there too. She was very slow.', gloss: ['TURTLE', 'ALSO', 'LIVE', 'SLOW'], videoUrl: B },
-    { pageNo: 3, text: 'The hare laughed at the slow tortoise.', gloss: ['RABBIT', 'LAUGH-AT', 'TURTLE', 'SLOW'], videoUrl: A },
-    { pageNo: 4, text: '"Let\'s have a race," said the tortoise.', gloss: ['TURTLE', 'SAY', 'RACE', 'WE'], videoUrl: B },
-    { pageNo: 5, text: 'The hare slept. The tortoise kept going and won.', gloss: ['RABBIT', 'SLEEP', 'TURTLE', 'GO-ON', 'WIN'], videoUrl: A },
+  pinocchio: [
+    { pageNo: 1, text: 'Geppetto is an old man. He is poor and sad. He wants a son.', gloss: ['fs-GEPPETTO', 'OLD', 'MAN', 'HE', 'POOR', 'SAD', 'HE', 'WANT', 'SON'], videoUrl: null },
+    { pageNo: 2, text: 'One day, Geppetto finds wood. He makes a boy from the wood. He names the boy Pinocchio.', gloss: ['ONE', 'DAY', 'fs-GEPPETTO', 'FIND', 'WOOD', 'HE', 'MAKE', 'BOY', 'FROM', 'WOOD', 'HE', 'NAME', 'BOY', 'fs-PINOCCHIO'], videoUrl: null },
+    { pageNo: 3, text: 'Pinocchio can walk and talk! Geppetto is very happy. "You are my son," he says.', gloss: ['fs-PINOCCHIO', 'CAN', 'WALK', 'TALK', 'fs-GEPPETTO', 'VERY', 'HAPPY', 'YOU', 'MY', 'SON', 'HE', 'SAY'], videoUrl: null },
+    { pageNo: 4, text: 'Geppetto has no money. But he buys Pinocchio a book. "Go to school," he says.', gloss: ['fs-GEPPETTO', 'HAVE', 'NO', 'MONEY', 'BUT', 'HE', 'BUY', 'fs-PINOCCHIO', 'BOOK', 'GO', 'SCHOOL', 'HE', 'SAY'], videoUrl: null },
+    { pageNo: 5, text: 'But Pinocchio does not go to school. He sells the book. He wants to play.', gloss: ['BUT', 'fs-PINOCCHIO', 'NOT', 'GO', 'SCHOOL', 'HE', 'SELL', 'BOOK', 'HE', 'WANT', 'PLAY'], videoUrl: null },
+    { pageNo: 6, text: 'A cricket talks to Pinocchio. "Be good. Go home to your father." Pinocchio is angry. He does not listen.', gloss: ['BUG', 'TALK', 'fs-PINOCCHIO', 'GOOD', 'GO', 'HOME', 'YOUR', 'FATHER', 'fs-PINOCCHIO', 'ANGRY', 'HE', 'NOT', 'LISTEN'], videoUrl: null },
+    { pageNo: 7, text: 'A man gives Pinocchio money. Pinocchio wants to go home to his father.', gloss: ['MAN', 'GIVE', 'fs-PINOCCHIO', 'MONEY', 'fs-PINOCCHIO', 'WANT', 'GO', 'HOME', 'HIS', 'FATHER'], videoUrl: null },
+    { pageNo: 8, text: 'Then he meets a fox and a cat. They are bad. They take his money and run.', gloss: ['THEN', 'HE', 'MEET', 'FOX', 'CAT', 'THEY', 'BAD', 'THEY', 'TAKE', 'HIS', 'MONEY', 'RUN'], videoUrl: null },
+    { pageNo: 9, text: 'Pinocchio is scared and sad. A fairy finds him and helps him.', gloss: ['fs-PINOCCHIO', 'SCARED', 'SAD', 'WOMAN', 'FIND', 'HE', 'HELP', 'HE'], videoUrl: null },
+    { pageNo: 10, text: '"Where is your money?" says the fairy. Pinocchio tells a lie. His nose grows long! He lies again, and his nose grows and grows.', gloss: ['WHERE', 'YOUR', 'MONEY', 'SAY', 'WOMAN', 'fs-PINOCCHIO', 'LIE', 'LIE', 'HIS', 'NOSE', 'GROW', 'LONG', 'HE', 'LIE', 'AGAIN', 'HIS', 'NOSE', 'GROW', 'GROW'], videoUrl: null },
+    { pageNo: 11, text: 'Pinocchio cries. "I am sorry," he says. The fairy smiles, and his nose is small again.', gloss: ['fs-PINOCCHIO', 'CRY', 'I', 'SORRY', 'HE', 'SAY', 'WOMAN', 'SMILE', 'HIS', 'NOSE', 'SMALL', 'AGAIN'], videoUrl: null },
+    { pageNo: 12, text: 'Then a friend comes. "Come to Toy Land! No school! Play every day!" Pinocchio goes.', gloss: ['THEN', 'FRIEND', 'COME', 'COME', 'TOY', 'PLACE', 'NO', 'SCHOOL', 'PLAY', 'EVERYDAY', 'fs-PINOCCHIO', 'GO'], videoUrl: null },
+    { pageNo: 13, text: 'They play and play. But one morning, they have donkey ears! Pinocchio is surprised and scared. They are donkeys!', gloss: ['THEY', 'PLAY', 'PLAY', 'BUT', 'ONE', 'MORNING', 'THEY', 'HAVE', 'DONKEY', 'EAR', 'fs-PINOCCHIO', 'SURPRISE', 'SCARED', 'THEY', 'DONKEY'], videoUrl: null },
+    { pageNo: 14, text: 'Pinocchio jumps into the sea. He is a wooden boy again. Then a very big fish eats him!', gloss: ['fs-PINOCCHIO', 'JUMP', 'IN', 'OCEAN', 'HE', 'WOOD', 'BOY', 'AGAIN', 'THEN', 'VERY', 'BIG', 'FISH', 'EAT', 'HE'], videoUrl: null },
+    { pageNo: 15, text: 'In the fish, Pinocchio finds Geppetto! Geppetto came to the sea to find his son. They hug and cry.', gloss: ['IN', 'FISH', 'fs-PINOCCHIO', 'FIND', 'fs-GEPPETTO', 'fs-GEPPETTO', 'COME', 'OCEAN', 'FIND', 'HIS', 'SON', 'THEY', 'HUG', 'CRY'], videoUrl: null },
+    { pageNo: 16, text: 'At night, the fish sleeps. Pinocchio and Geppetto swim home.', gloss: ['NIGHT', 'FISH', 'SLEEP', 'fs-PINOCCHIO', 'fs-GEPPETTO', 'SWIM', 'HOME'], videoUrl: null },
+    { pageNo: 17, text: 'Pinocchio works every day. He helps his father. He goes to school. He does not lie.', gloss: ['fs-PINOCCHIO', 'WORK', 'EVERYDAY', 'HE', 'HELP', 'HIS', 'FATHER', 'HE', 'GO', 'SCHOOL', 'HE', 'NOT', 'LIE'], videoUrl: null },
+    { pageNo: 18, text: 'One morning, Pinocchio wakes up. He is a real boy! "I love you, my son," says Geppetto. They are very happy.', gloss: ['ONE', 'MORNING', 'fs-PINOCCHIO', 'WAKE-UP', 'HE', 'REAL', 'BOY', 'I', 'LOVE', 'YOU', 'MY', 'SON', 'SAY', 'fs-GEPPETTO', 'THEY', 'VERY', 'HAPPY'], videoUrl: null },
   ],
   'three-little-pigs': [
     { pageNo: 1, text: 'Three little pigs left home.', gloss: ['THREE', 'PIG', 'SMALL', 'LEAVE', 'HOME'], videoUrl: B },
@@ -83,10 +98,12 @@ export const songs: Song[] = [
     duration: 134,
     color: coverColors.night,
     lines: [
-      { t: 7, text: 'Twinkle, twinkle, little star', gloss: ['STAR', 'TWINKLE', 'SMALL'], videoUrl: A },
-      { t: 12, text: 'How I wonder what you are', gloss: ['WONDER', 'YOU', 'WHAT'], videoUrl: B },
-      { t: 17, text: 'Up above the world so high', gloss: ['WORLD', 'ABOVE', 'HIGH'], videoUrl: A },
-      { t: 22, text: 'Like a diamond in the sky', gloss: ['SKY', 'fs-DIAMOND'], videoUrl: B },
+      { t: 7, text: 'Twinkle, twinkle, little star,', gloss: ['SHINE', 'SHINE', 'SMALL', 'STAR'], videoUrl: null },
+      { t: 12, text: 'How I wonder what you are!', gloss: ['HOW', 'I', 'WONDER', 'WHAT', 'YOU'], videoUrl: null },
+      { t: 17, text: 'Up above the world so high,', gloss: ['UP', 'UP', 'WORLD', 'HIGH'], videoUrl: null },
+      { t: 22, text: 'Like a diamond in the sky.', gloss: ['SAME', 'DIAMOND', 'IN', 'SKY'], videoUrl: null },
+      { t: 27, text: 'Twinkle, twinkle, little star,', gloss: ['SHINE', 'SHINE', 'SMALL', 'STAR'], videoUrl: null },
+      { t: 32, text: 'How I wonder what you are!', gloss: ['HOW', 'I', 'WONDER', 'WHAT', 'YOU'], videoUrl: null },
     ],
   },
   {
