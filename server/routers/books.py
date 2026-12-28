@@ -1,5 +1,6 @@
 """Sample library data for connecting the app to the server."""
 
+import json
 from os import getenv
 from pathlib import Path
 from typing import Literal
@@ -8,7 +9,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-DEFAULT_MEDIA_DIR = Path(__file__).resolve().parents[1] / "media"
+SERVER_DIR = Path(__file__).resolve().parents[1]
+DATA_DIR = SERVER_DIR / "data"
+DEFAULT_MEDIA_DIR = SERVER_DIR / "media"
 
 
 class Cover(BaseModel):
@@ -35,26 +38,15 @@ class Page(BaseModel):
 
 router = APIRouter(tags=["books"])
 
-_pages = [
-    Page(
-        pageNo=1,
-        text="A hare raced past a tortoise.",
-        gloss=["RABBIT", "RUN", "TURTLE"],
-    ),
-    Page(
-        pageNo=2,
-        text="The hare slept. The tortoise won.",
-        gloss=["RABBIT", "SLEEP", "TURTLE", "WIN"],
-    ),
-]
-_book = Book(
-    id="tortoise-hare",
-    title="The Tortoise and the Hare",
-    titleKo="토끼와 거북이",
-    category="classic",
-    pageCount=len(_pages),
-    cover=Cover(bg="#7E9C77", fg="#F4F1EA", motif="hare"),
-)
+
+def load_book(path: Path) -> tuple[Book, list[Page]]:
+    """책 JSON을 읽어 책 정보와 쪽 목록으로 나눈다. 쪽수는 쪽 목록에서 센다."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    pages = [Page(**page) for page in data.pop("pages")]
+    return Book(**data, pageCount=len(pages)), pages
+
+
+_book, _pages = load_book(DATA_DIR / "pinocchio.json")
 
 
 def page_video_path(book_id: str, page_no: int) -> Path:
