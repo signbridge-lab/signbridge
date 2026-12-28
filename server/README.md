@@ -18,17 +18,22 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 
 ## 동화 라이브러리 목업
 
-앱 연동 테스트용으로 동화 한 권(`tortoise-hare`)과 두 페이지를 반환한다.
+1차 콘텐츠인 동화 ‘피노키오’(`pinocchio`) 18쪽을 반환한다. 앱의 가짜 데이터와 책 ID·쪽수·본문이 같다.
 
 | 요청 | 응답 |
 | --- | --- |
 | `GET /books` | 서가의 동화 목록 |
-| `GET /books/tortoise-hare` | 앱 책 읽기 화면에서 사용하는 책 정보 |
-| `GET /books/tortoise-hare/pages` | 페이지 번호순의 본문과 예시 글로스 |
+| `GET /books/pinocchio` | 앱 책 읽기 화면에서 사용하는 책 정보 |
+| `GET /books/pinocchio/pages` | 페이지 번호순의 본문과 예시 글로스 |
 
-책 ID가 없으면 HTTP 404를 반환한다. 본문과 글로스는 서버에 고정되어 있으며
-글로스는 응답 형태를 확인하기 위한 예시다. 실행 후 `http://127.0.0.1:8000/docs`에서
-세 경로를 호출할 수 있다. 응답 필드는 [앱 API 제안](../app/API.md)을 따랐다.
+책 ID가 없으면 HTTP 404를 반환한다. 실행 후 `http://127.0.0.1:8000/docs`에서 세 경로를
+호출할 수 있다. 응답 필드는 [앱 API 제안](../app/API.md)을 따랐다.
+
+책 내용은 `server/data/pinocchio.json`에 있다. 본문은
+[피노키오 원고](../llm/vocab/texts/pinocchio.md), 글로스는
+[어휘 점검표](../llm/vocab/coverage.csv)의 임시 추정이다. 원고 끝의 ‘The end.’는 앱과
+같게 뺐다. LLM 워커의 글로스가 나오면 이 파일을 바꾸고 서버를 다시 켠다. Docker로
+실행할 때는 이미지를 다시 만든다(`docker compose up --build`).
 
 ### 쪽별 수어 영상
 
@@ -38,7 +43,7 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 
 ```text
 server/media/books/<책 ID>/<쪽 번호>.mp4
-예: server/media/books/tortoise-hare/1.mp4
+예: server/media/books/pinocchio/1.mp4
 ```
 
 - 형식은 앱 API 제안과 같은 MP4(H.264, 소리 없음)다.
