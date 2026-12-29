@@ -72,6 +72,19 @@ services:
       timeout: 3s
       retries: 10
 
+  chroma:
+    image: chromadb/chroma:1.5.9
+    ports:
+      - '127.0.0.1:8003:8000'
+    volumes:
+      - chroma-data:/data
+    healthcheck:
+      # 이미지에 curl과 python이 없어 bash로 확인한다.
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /api/v2/heartbeat HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q heartbeat <&3"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
   server:
     build: ./server
     ports:
@@ -94,3 +107,4 @@ services:
 volumes:
   kafka-data:
   postgres-data:
+  chroma-data:
