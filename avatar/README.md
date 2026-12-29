@@ -6,7 +6,7 @@
 - 규칙: 라이선스를 확인하지 않은 아바타·에셋은 올리지 않는다. 3D 모델의 면은 전부 사각형이어야 한다.
 - **키포인트와 거기서 만든 영상은 레포·공개 링크에 올리지 않는다.** ASL Citizen·WLASL에서 나온 값이다.
 
-> 1차 프로토타입 초안이다. HTTP 형식(#98), 그리는 도구, 닿는 단어 목록은 **팀 합의 전 제안**이고, 영상은 ASL 사용자 검수 전이다.
+> 1차 프로토타입 초안이다. HTTP 형식(#98)과 닿는 단어 목록은 **팀 합의 전 제안**이고, 영상은 ASL 사용자 검수 전이다.
 
 ## 준비와 실행
 
@@ -62,8 +62,8 @@ python -m avatar.renderer --motion sign.motion.json --keypoints keypoints.json -
 | `renderer/video.py` | ffmpeg로 MP4 쓰기 |
 | `renderer/service.py`, `app.py` | 순서대로 처리, 다시 시도, 업로드, HTTP |
 
-그리는 도구는 Blender가 아니라 OpenGL(`moderngl`)이다. 화면 없이 돌고 설치가 pip로 끝난다. Blender로 바꾸더라도
-`pipeline.py`의 `Performance`(프레임별 뼈 회전·자리와 표정)까지는 그대로 쓴다.
+영상은 OpenGL(`moderngl`)로 그린다(2026-12-29 결정, 12/10의 Blender 렌더링 결정을 바꿈). 화면 없이 돌고 빠르다.
+Blender는 모델을 만들고 고치는 데 쓴다.
 
 ## 인형 파일 (`assets/doll.npz`)
 
