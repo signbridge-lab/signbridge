@@ -128,6 +128,62 @@ python motion/data/check_quality.py C:/signbridge-data/keypoints/all100 `
 모션 DB인지는 키포인트 파일의 `role` 열로 구분한다. 제외 목록을 다시 만들 때는 제외하기 전 모든 후보 영상의
 키포인트가 있는 폴더를 준다(이미 뺀 영상의 키포인트가 없으면 그 영상은 목록에서 빠진다).
 
+### 영상 앞뒤 자르기 (`data/trim_segments.py`)
+
+영상 앞뒤에는 손을 내리고 쉬는 구간이 있다. 모션 DB에서 단어 동작을 이어 붙일 때와 인식 모델을 학습할 때
+그 구간을 빼려고, 영상마다 쓸 구간(시작·끝 프레임)을 CSV로 적어 둔다. 영상과 Parquet은 바꾸지 않는다.
+
+규칙 (30fps 기준)
+- 프레임마다 "수어 중"인지 본다. 손이 잡혔고 그 손의 손목이 기준선보다 위에 있으면 수어 중이다. 한 손만 그래도 된다.
+- 기준선은 **어깨에서 어깨 너비의 1.1배 아래**다. 골반이 화면에 보이는 영상은 60여 개뿐이라 골반 대신 어깨 너비로 잰다.
+  1.1은 골반이 보이는 WLASL 영상 59개에서 "어깨~골반의 0.8 지점"으로 자른 결과와 가장 비슷한 값이다.
+  화면 좌표는 픽셀로 바꿔서 잰다(가로와 세로의 1이 다른 길이라서).
+- 처음 수어 중인 프레임 ~ 마지막으로 수어 중인 프레임을 쓴다. 중간에 손이 잠깐 내려가거나 놓친 프레임,
+  어깨보다 위로 올라간 손은 그대로 둔다.
+- 수어 중이 아닌 프레임이 10개(0.33초) 넘게 이어지면 거기서 나누고, 수어 중인 프레임이 가장 많은 덩어리만 쓴다
+  (손을 들었다 내리고 다시 든 영상).
+- 동작이 잘리지 않게 앞뒤로 3프레임(0.1초)을 더 남긴다. 이 여유 프레임에는 손 키포인트가 없을 수 있다.
+- 눈으로 보고 구간을 직접 정한 영상은 [`data/trim_overrides.csv`](data/trim_overrides.csv)에 적는다(`--overrides`).
+
+```powershell
+python motion/data/trim_segments.py C:/signbridge-data/keypoints/all100 C:/signbridge-data/keypoints/popsign_cand `
+  --manifest C:/signbridge-data/manifests/all100_clean.csv --role motion_db `
+  --overrides motion/data/trim_overrides.csv --out C:/signbridge-data/manifests/motion_db_segments.csv
+```
+
+키포인트 폴더는 여러 개 줄 수 있고 앞 폴더부터 찾는다. `role`은 키포인트 파일이 아니라 `--manifest`의 값을 쓴다
+(키포인트 파일의 값은 추출 당시 값이다).
+
+결과 열: `gloss`, `dataset`, `video_id`, `role`, `frames`(전체 프레임 수), `start_frame`·`end_frame`(끝 프레임도 포함),
+`start_ms`·`end_ms`(원본 영상 속 시각), `kept_frames`, `method`, `flags`.
+
+| `method` | 뜻 |
+| --- | --- |
+| `auto` | 위 규칙으로 정함 |
+| `manual` | `trim_overrides.csv`에 적힌 구간 |
+| `hand_span` | 손목이 기준선 위로 올라온 적이 없어서 손이 처음~마지막으로 잡힌 구간을 씀 |
+| `none` | 손이 한 번도 안 잡혀 구간이 없음 |
+
+| `flags` (눈으로 확인할 영상) | 뜻 |
+| --- | --- |
+| `rest_gap` | 중간에 오래 쉬어서 덩어리가 나뉨. 고른 덩어리가 맞는지 본다 |
+| `short` | 여유를 뺀 구간이 15프레임(0.5초)보다 짧음 |
+| `barely_cut` | 영상의 90% 넘게 남음 |
+| `no_raise`, `no_hand` | 위 `hand_span`, `none` |
+
+결과 (키포인트 `all100`·`popsign_cand`, 목록 `all100_clean.csv`)
+
+| | 영상 | 프레임 | 남은 프레임 | 확인할 영상 |
+| --- | --- | --- | --- | --- |
+| 모션 DB | 100 | 13,291 | 4,059 (31%), 단어당 29~64 | `barely_cut` 1 (SKY), 직접 지정 1 (FISH) |
+| 학습·평가 | 3,490 | 255,548 | 139,983 (55%) | `barely_cut` 214, `short` 124, `rest_gap` 4 |
+
+- ASL Citizen은 화면이 가슴 아래에서 끝나서(어깨에서 어깨 너비의 약 0.8배 아래) 손이 화면에 들어와 잡히는 때가
+  곧 수어 시작이다. 그래서 기준선은 ASL Citizen 구간을 거의 바꾸지 않고(2,834개 중 6개), 쉬는 손까지 화면에 보이는
+  WLASL에서 주로 쓰인다(635개 중 177개).
+- `barely_cut`은 대부분 처음부터 수어 구간만 잘려 있는 WLASL·PopSign 영상이다.
+- 구간 목록에는 영상 ID만 있지만, 키포인트를 다시 뽑으면 달라지므로 레포에 넣지 않고 데이터 폴더에 둔다.
+
 ### 테스트
 
 ```powershell
