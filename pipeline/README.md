@@ -70,3 +70,21 @@ python -m pipeline.normalization_worker --bootstrap-server localhost:9092
   발행은 성공했지만 오프셋 기록 전에 중단되면 같은 입력이 재처리될 수 있다.
 
 운영 배포와 후속 소비자의 중복 처리 기준은 별도로 검증한다.
+
+## 정규화 결과를 LLM 목업까지 전달하기
+
+실제 LLM 워커가 연결되기 전에 `input.raw` → 정규화 워커 → `text.clean` → LLM 목업 →
+`sign.gloss` 경로를 확인한다. `docker compose up`으로 워커를 실행한 상태에서 저장소
+루트에서 실행한다. 모델 API를 호출하지 않으므로 인증값과 비용이 필요 없다.
+
+```bash
+python -m pip install -r server/requirements.txt -r pipeline/requirements.txt
+python -m pipeline.llm_handoff_check --bootstrap-server localhost:9092
+python -m pipeline.llm_handoff_check --bootstrap-server localhost:9092 --replay
+```
+
+- 단계마다 스키마, 어휘 100개, `trace_id`, 시간 구간을 검사하고 성공하면 `"result": "pass"`를 출력한다.
+- `--replay`는 같은 입력을 두 번 보낸다. `trace_id`는 같지만 단계별 `msg_id`는 매번 새로 생긴다.
+  그래서 중복 메시지는 `msg_id`만으로 찾을 수 없다.
+- 목업 응답과 출력 검사는 `llm/model_compare/compare.py`의 함수를 그대로 쓴다. 글로스 품질은 확인하지 않는다.
+- 목업 결과가 `sign.gloss`에 기록되므로 테스트 전용 로컬 브로커에서만 실행한다.

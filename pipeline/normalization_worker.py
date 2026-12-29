@@ -27,7 +27,7 @@ PUBLISH_TIMEOUT_SECONDS = 15
 logger = logging.getLogger(__name__)
 
 
-def validators():
+def validators(*topics):
     paths = [SCHEMA_ROOT / "envelope.schema.json", *(SCHEMA_ROOT / "topics").glob("*.schema.json")]
     schemas = {path.name: json.loads(path.read_text(encoding="utf-8")) for path in paths}
     registry = Registry().with_resources(
@@ -39,7 +39,7 @@ def validators():
             registry=registry,
             format_checker=Draft202012Validator.FORMAT_CHECKER,
         )
-        for topic in (INPUT, OUTPUT, FAILURES)
+        for topic in topics or (INPUT, OUTPUT, FAILURES)
     }
 
 

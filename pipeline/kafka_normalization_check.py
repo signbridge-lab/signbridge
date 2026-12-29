@@ -24,6 +24,19 @@ def read_record(consumer, topic, key):
     raise TimeoutError(f"No matching record received from {topic}")
 
 
+def observe_new_records(consumer, topics):
+    consumer.topics()
+    partitions = []
+    for topic in topics:
+        topic_partitions = consumer.partitions_for_topic(topic)
+        if not topic_partitions:
+            raise RuntimeError(f"Missing topic: {topic}. Run local topic initialization first.")
+        partitions.extend(TopicPartition(topic, number) for number in sorted(topic_partitions))
+    consumer.assign(partitions)
+    for partition, offset in consumer.end_offsets(partitions).items():
+        consumer.seek(partition, offset)
+
+
 def check(bootstrap_server, via_worker=False):
     schema = validators()
     message = json.loads(
@@ -39,16 +52,7 @@ def check(bootstrap_server, via_worker=False):
         closing(KafkaConsumer(bootstrap_servers=bootstrap_server, enable_auto_commit=False)) as consumer,
         closing(KafkaProducer(bootstrap_servers=bootstrap_server, acks="all")) as producer,
     ):
-        consumer.topics()
-        partitions = []
-        for topic in (INPUT, OUTPUT):
-            topic_partitions = consumer.partitions_for_topic(topic)
-            if not topic_partitions:
-                raise RuntimeError(f"Missing topic: {topic}. Run local topic initialization first.")
-            partitions.extend(TopicPartition(topic, number) for number in sorted(topic_partitions))
-        consumer.assign(partitions)
-        for partition, offset in consumer.end_offsets(partitions).items():
-            consumer.seek(partition, offset)
+        observe_new_records(consumer, (INPUT, OUTPUT))
 
         producer.send(INPUT, key=key, value=json.dumps(message).encode("utf-8")).get(TIMEOUT_SECONDS)
         raw_record = read_record(consumer, INPUT, key)
