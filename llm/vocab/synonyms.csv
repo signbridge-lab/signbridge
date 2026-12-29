@@ -1,0 +1,65 @@
+word,gloss,rule,note
+large,BIG,replace,
+tiny,SMALL,replace,'아주'라는 뜻은 빠짐
+glad,HAPPY,replace,
+unhappy,SAD,replace,
+afraid,SCARED,replace,
+frightened,SCARED,replace,
+dad,FATHER,replace,
+daddy,FATHER,replace,
+papa,FATHER,replace,
+pal,FRIEND,replace,친한 느낌은 조금 빠짐
+lady,WOMAN,replace,
+insect,BUG,replace,
+speak,TALK,replace,
+weep,CRY,replace,
+grin,SMILE,replace,
+leap,JUMP,replace,
+purchase,BUY,replace,
+discover,FIND,replace,
+create,MAKE,replace,
+awake,WAKE-UP,replace,WAKE-UP 영상이 AWAKE 손짓
+asleep,SLEEP,replace,
+sparkle,SHINE,replace,
+true,REAL,replace,REAL 영상이 TRUE 손짓
+awful,BAD,replace,뜻이 약해짐
+terrible,BAD,replace,뜻이 약해짐
+cash,MONEY,replace,
+daily,EVERYDAY,replace,
+really,REAL,replace,VERY가 아니라 REAL과 같은 손짓
+inside,IN,replace,
+huge,BIG,replace,크기가 약해짐
+cheerful,HAPPY,replace,성격을 말하는 뜻은 약해짐
+shocked,SURPRISE,replace,세기가 약해짐
+hear,LISTEN,replace,저절로 들리는 느낌은 약해짐
+tell,SAY,replace,'누구에게'라는 느낌은 약해짐. tells a lie는 vocab_100.csv의 LIE
+hop,JUMP,replace,
+build,MAKE,replace,짓는 느낌은 약해짐
+nap,SLEEP,replace,짧게 잔다는 뜻은 빠짐
+glow,SHINE,replace,
+evening,NIGHT,replace,
+coin,MONEY,replace,동전이라는 뜻은 빠짐
+kitten,CAT,replace,새끼라는 뜻은 빠짐
+she,HE,replace,가리키는 손짓이라 남녀 구분이 없음
+its,HIS,replace,
+mad,ANGRY,context,'화난' 뜻일 때만. '미친' 뜻이면 바꾸지 않음
+earth,WORLD,context,"'세상' 뜻일 때만. 행성 지구나 땅·흙이면 바꾸지 않음"
+own,HAVE,context,"'가지고 있다'(동사)일 때만. his own, on my own의 own은 바꾸지 않음"
+great,GOOD;BIG,context,"'훌륭한' 뜻이면 GOOD, great big처럼 '큰' 뜻이면 BIG"
+nice,GOOD,context,'좋은' 뜻일 때만. '친절한' 뜻이면 바꾸지 않음
+it,HE,context,가리키는 것이 있을 때만. It is night처럼 가리키는 것이 없으면 글로스에서 뺌
+her,HIS;HE,context,"her+명사(그녀의)는 HIS, 그 밖(그녀를·그녀에게)은 HE"
+joyful,,keep,HAPPY와 같은 손짓인지 사전에서 확인하지 못함
+buddy,,keep,사전에서 항목을 찾지 못함
+elderly,,keep,OLD와 같은 뜻인지 사전 한 곳에서만 확인함
+house,,keep,HOUSE 손짓이 따로 있고 HOME은 건물이라는 뜻을 못 살림
+shout,,keep,SHOUT 손짓이 따로 있고 SAY는 큰 소리라는 뜻이 빠짐
+wish,,keep,WISH 손짓이 따로 있고 WANT는 소원이라는 뜻이 약함
+lion,,keep,CAT과 다른 동물
+dog,,keep,CAT과 다른 동물
+mother,,keep,WOMAN으로 바꾸면 엄마라는 뜻이 사라짐
+girl,,keep,BOY와 성별이 다름
+child,,keep,BOY로 바꾸면 성별이 정해짐
+tree,,keep,WOOD(목재)와 식물 나무는 다름
+river,,keep,OCEAN과 다른 장소
+tall,,keep,HIGH(높이)와 사람 키는 다름

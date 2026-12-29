@@ -11,11 +11,31 @@
 | `vocab_100.csv` | 어휘 100개: 글로스, 분류, 출처(story/song/both), 원고의 영어 형태, 메모 |
 | `check_vocab.py` | 어휘가 원고를 얼마나 덮는지 확인하는 스크립트 (API 안 씀). 모션 데이터는 `motion/data/vocab_sources.csv`를 읽기만 한다 |
 | `coverage.csv` | 문장별 확인 결과 (스크립트가 만듦, 줄바꿈 LF로 고정) |
+| `synonyms.csv` | 어휘에 없는 단어를 비슷한 어휘로 바꾸는 유의어 목록 |
+| `synonyms.py` | 유의어 목록을 읽고 잘못된 줄을 찾는 스크립트 (API 안 씀) |
 
 단어별 모션 데이터 출처와 "글로스 → 실제 손짓 클립" 대응은 황유민 님 표 [`motion/data/vocab_sources.csv`](../../motion/data/vocab_sources.csv) 한 곳에만 둔다.
 
 ```bash
 python -m llm.vocab.check_vocab
+```
+
+## 유의어 목록
+유사도 0.8 기준 대신 쓴다. `multilingual-e5-small`에서는 어휘 100개끼리도 99.9%가 0.8을 넘어서 바꿔도 되는 단어를 가려낼 수 없다(2026-12-29 김형준 동의).
+수어 뜻은 황유민이 단어마다 확인했다(2026-12-29).
+
+| rule | 뜻 | 개수 |
+| --- | --- | --- |
+| `replace` | 단어만 보고 바꿔도 됨 (large → `BIG`) | 43 |
+| `context` | 문장 뜻을 봐야 함. 지시문에 규칙으로 넣을 예정 (mad는 '화난'일 때만 `ANGRY`) | 7 |
+| `keep` | 바꾸지 않음. 지문자로 씀 (lion은 `CAT`이 아님) | 14 |
+
+- 목록에 없는 단어도 지문자로 쓴다.
+- 원고에 나오는 단어(fairy → `WOMAN`, '~처럼'의 like → `SAME` 등)는 `vocab_100.csv`에 있어 여기에 넣지 않는다.
+- 아직 LLM 워커에 연결하지 않았다(1/11~1/15 예정).
+
+```bash
+python -m llm.vocab.synonyms
 ```
 
 ## 확인 결과
