@@ -200,8 +200,10 @@ PostgreSQL 컨테이너를 시작하고, 저장소 루트에서 아래 명령을
 운영 테이블에 적용하지 않도록 실행 시 직접 받는다. 두 테이블의 차원은 초기화 시
 고정되며, 같은 차원으로 다시 실행해도 기존 행을 유지한다.
 
-임베딩 모델과 차원은 아직 팀 결정 전이다. 현재 후보는 `multilingual-e5-small`(384차원)이며
-비교 결과는 [임베딩 PoC](../llm/embedding_poc/README.md)에 있다. 확정되면 이 문단에 모델 이름과 차원을 적는다.
+팀 공유 임베딩 모델은 `intfloat/multilingual-e5-small`, 차원은 `384`다. 번역 RAG와 문서 QA가
+같은 모델을 쓰며, 아래 명령의 차원에 `384`를 입력한다. 비교 결과는
+[임베딩 PoC](../llm/embedding_poc/README.md)에 있다. 이 모델은 저장할 글 앞에 `passage: `,
+검색 질문 앞에 `query: `를 붙여 벡터로 만든다.
 
 Windows PowerShell:
 
