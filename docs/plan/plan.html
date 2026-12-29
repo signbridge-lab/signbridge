@@ -390,7 +390,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>LLM 워커</td><td>LLM API, RAG(pgvector)</td><td>예문 검색(RAG) → ASL 글로스. 없는 단어는 유의어·지문자</td></tr>
     <tr><td>문서 QA 봇</td><td>LangChain, Chroma, Ollama</td><td>팀 문서 검색(RAG) → 출처와 함께 답변. CLI· <span class="mono">POST /qa</span></td></tr>
     <tr><td>모션 데이터·워커</td><td>MediaPipe, PySpark, PyTorch</td><td>공개 수어 영상에서 키포인트 추출(Spark 배치) → 모션 DB, 수어 인식 모델</td></tr>
-    <tr><td>3D 아바타</td><td>스컬타 인형(통역사 복장), Python, OpenGL, Blender(모델 제작)</td><td>리타기팅·떨림 필터·블렌딩·표정 → 수어 영상 렌더링</td></tr>
+    <tr><td>3D 아바타</td><td>스컬타 인형, Python, OpenGL</td><td>리타기팅·떨림 필터·블렌딩·표정 → 수어 영상 렌더링</td></tr>
     <tr><td>모바일 앱</td><td>Expo(React Native)</td><td>앱 화면·영상 재생, 웹 빌드는 독서대 키오스크</td></tr>
   </table>
   <p class="small">Kafka 토픽: <span class="mono">input.raw</span> → <span class="mono">text.clean</span> → <span class="mono">sign.gloss</span> → <span class="mono">sign.motion</span>, 그리고 <span class="mono">metrics</span>(처리 시간), <span class="mono">dead.letter</span>(3회 재시도 실패·스키마 오류). 1차 프로토타입(1/22) 통합은 HTTP 직접 호출, 최종 단계(1/25~)에 Kafka로 전환한다.</p>
