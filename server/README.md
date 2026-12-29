@@ -193,16 +193,17 @@ docker compose up --build -d --wait
 
 ## RAG 저장소 초기화
 
-번역 지식 베이스와 팀 문서 검색은 같은 PostgreSQL의 두 테이블을 사용한다.
+번역 지식 베이스는 PostgreSQL(pgvector)의 `gloss_kb` 테이블을 사용한다. 팀 문서 검색은 Chroma를
+사용하며, 구성은 [팀 지침 · RAG 파이프라인](../docs/GUIDE.md#rag-파이프라인)에 있다. 초기화 SQL이
+함께 만드는 `doc_chunks` 테이블은 사용하지 않는다.
 
 | 테이블 | 저장하는 내용 | 적재 기준 |
 | --- | --- | --- |
 | `gloss_kb` | 사전 항목, 글로스 규칙, 영어→글로스 예문. 원본을 찾을 수 있는 경로 또는 출처를 `source_ref`에 기록하고, 품사·글로스 목록 등 종류별 필드는 `metadata`에 저장한다. | 같은 `(embedding_model, entry_id)`는 갱신한다. |
-| `doc_chunks` | 팀 문서의 절 제목, 청크 텍스트, 원본 파일 경로. 답변의 출처 표시에 `source_path`와 `section_title`을 사용한다. | 같은 `(embedding_model, source_path)`의 기존 청크를 모두 지운 뒤 새로 넣는다. `chunk_no`는 문서 전체에서 0부터 매긴다. |
 
 PostgreSQL 컨테이너를 시작하고, 저장소 루트에서 아래 명령을 실행한다. 입력하는
 벡터 차원은 팀이 선택한 공유 임베딩 모델의 출력 길이다. 예시로 쓸 차원을 임의로
-운영 테이블에 적용하지 않도록 실행 시 직접 받는다. 두 테이블의 차원은 초기화 시
+운영 테이블에 적용하지 않도록 실행 시 직접 받는다. 벡터 차원은 초기화 시
 고정되며, 같은 차원으로 다시 실행해도 기존 행을 유지한다.
 
 임베딩 모델과 차원은 아직 팀 결정 전이다. 현재 후보는 `multilingual-e5-small`(384차원)이며
@@ -237,20 +238,6 @@ docker compose exec -T postgres psql -X -U "$rag_db_user" -d "$rag_db_name" < se
 두 예시 모두 DB 사용자와 이름을 현재 셸에서 가져오며, 설정하지 않으면
 Compose 기본값을 사용한다. 값이 `.env`에만 있다면 해당 사용자와 DB 이름을
 사용자·이름 변수에 직접 지정한다.
-
-### 문서 청크 다시 적재하기
-
-문서를 다시 나눠 청크 수가 줄면, 같은 키를 갱신하는 것만으로는 뒤쪽의 옛 청크가 남아
-검색 결과에 섞인다. 문서 하나를 다시 적재할 때는 한 트랜잭션에서 기존 청크를 모두 지우고 새로 넣는다.
-
-```sql
-BEGIN;
-DELETE FROM doc_chunks WHERE embedding_model = '모델 이름' AND source_path = '문서 경로';
--- 같은 모델·문서의 새 청크를 모두 INSERT
-COMMIT;
-```
-
-문서를 삭제하거나 경로를 옮겼을 때도 옛 `source_path`의 청크를 지운다.
 
 ### 검색
 
