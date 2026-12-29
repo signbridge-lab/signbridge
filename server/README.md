@@ -130,7 +130,7 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
   앱의 동요 단계는 소리 받기, 가사 듣기, 글로스, 영상 만들기 4개다.
 - `ready` 항목은 `app/API.md`와 같은 `{ index, text, gloss, videoUrl }` 모양이다.
 - 앱의 `EXPO_PUBLIC_API_URL`을 앱에서 도달할 수 있는 서버 주소로 설정한다. Expo Web을
-  테스트할 때는 같은 출처로 API와 웹 빌드를 제공하거나 개발 프록시를 사용한다.
+  테스트할 때는 `http://localhost:8081`에서 연다([웹 화면 연결](#독서대웹-화면-연결)).
 
 작업 정보는 로컬 프로세스 메모리에 유지된다. 등록한 링크는 검증에만 사용한다.
 곡과 영상은 연결 테스트용이며 실제 동요 음원 다운로드, 가사 추출, 번역 및 Kafka 연결은 후속 작업이다.
@@ -187,6 +187,19 @@ docker compose up --build -d --wait
 기본 접속으로 복구하려면 `SIGNBRIDGE_SERVER_BIND_IP` 설정을 해제한 뒤
 `docker compose up -d --wait server`를 실행한다. PowerShell에서 위 예시대로
 설정했다면 `Remove-Item Env:SIGNBRIDGE_SERVER_BIND_IP`로 해제한다.
+
+### 독서대·웹 화면 연결
+
+독서대 화면과 Expo 웹은 브라우저에서 열리고 서버와 주소가 다르다. 브라우저는 서버가
+허용한 주소의 화면에만 응답을 넘겨주므로(CORS), 서버에 화면 주소를 등록해야 한다.
+설치형 앱(APK)에는 이 제한이 없다.
+
+- 기본으로 독서대(`http://localhost:8080`)와 Expo 웹(`http://localhost:8081`)을 허용한다.
+- 화면을 다른 주소에서 열면 `SIGNBRIDGE_WEB_ORIGINS`에 쉼표로 구분해 적는다. 적은 값이
+  기본값을 대신하므로 계속 쓸 주소도 함께 적는다.
+  예: `http://192.168.1.45:8080,http://localhost:8080`
+- 직접 실행할 때는 셸 환경에, Compose로 실행할 때는 저장소 루트의 `.env`에 넣는다.
+- 모든 주소를 허용하는 `*`는 쓰지 않는다.
 
 
 사용을 마치면 `docker compose stop`으로 서비스를 중지한다. Kafka와 PostgreSQL 데이터는 볼륨에 남는다.
