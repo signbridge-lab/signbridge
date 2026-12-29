@@ -195,6 +195,72 @@ def test_cut_clip_fills_short_gaps_before_cutting():
     assert arrays["pose"][:, 0].tolist() == [4, 5, 6]
 
 
+def raised_pose():
+    """어깨 너비 160픽셀, 두 손목이 어깨보다 위에 있는 몸."""
+    pose = np.zeros((33, 4))
+    pose[11, :2], pose[12, :2] = (0.625, 0.5), (0.375, 0.5)
+    pose[15, :2], pose[16, :2] = (0.7, 0.3), (0.3, 0.3)
+    return list(pose.reshape(-1))
+
+
+def gap_table(missing):
+    """30fps 30프레임. 왼손이 missing 프레임에서만 안 잡히고 손은 계속 들고 있다."""
+    table = keypoint_table(range(30), fps=30.0)
+    table["pose"] = [raised_pose()] * len(table)
+    for name in ("left_hand", "left_hand_world"):
+        table[name] = [[] if n in missing else v for n, v in enumerate(table[name])]
+    return table
+
+
+def test_cut_clip_reports_long_gaps_it_did_not_fill():
+    import fill_gaps
+
+    # 5~16번(12프레임, 4번과 17번 사이 434ms)은 길어서 남고, 22~23번은 메워진다
+    table = gap_table({*range(5, 17), 22, 23})
+    arrays, info = build_pack.cut_clip(
+        table, 2, 27, fill_gaps.fill_video, fill_gaps.long_gaps
+    )
+
+    assert info["filled"] == 2
+    assert info["long_gaps"] == [
+        {"hand": "left", "first_frame": 5, "last_frame": 16, "ms": 434}
+    ]
+    # 클립은 그대로 만들고 그 구간의 손은 비워 둔다
+    assert len(arrays["pose"]) == 26
+    assert np.isnan(arrays["left_hand"][3:15]).all()
+    assert not np.isnan(arrays["left_hand"][[2, 15]]).any()
+    # 끊김이 없으면 빈 목록
+    _, info = build_pack.cut_clip(
+        gap_table(set()), None, None, fill_gaps.fill_video, fill_gaps.long_gaps
+    )
+    assert info["long_gaps"] == []
+
+
+def test_build_pack_main_warns_about_long_gaps_but_keeps_the_clip(tmp_path, capsys):
+    keypoints, out = tmp_path / "kp", tmp_path / "pack"
+    (keypoints / "BUY").mkdir(parents=True)
+    gap_table(set(range(5, 17))).to_parquet(
+        keypoints / "BUY" / "asl_citizen_v1.parquet"
+    )
+    manifest = tmp_path / "manifest.csv"
+    manifest.write_text(
+        "gloss,dataset,video_id,role\nBUY,asl_citizen,v1,motion_db\n", encoding="utf-8"
+    )
+    args = ["--manifest", manifest, "--keypoints", keypoints, "--out", out]
+
+    assert (
+        build_pack.main([str(a) for a in args]) == 0
+    )  # 알리기만 하고 실패로 끝내지 않는다
+    printed = capsys.readouterr()
+    assert "긴 끊김: BUY 왼손 434ms (프레임 5~16), 메우지 않음" in printed.err
+    assert "긴 끊김이 남은 클립 1개" in printed.out
+    assert PackClipStore(out).glosses() == {"BUY"}
+    note = json.loads((out / "index.json").read_text(encoding="utf-8"))["clips"]["BUY"]
+    assert note["long_gaps"] == [
+        {"hand": "left", "first_frame": 5, "last_frame": 16, "ms": 434}
+    ]
+
+
 def test_build_pack_main_reads_only_motion_db_rows(tmp_path):
     keypoints, out = tmp_path / "kp", tmp_path / "pack"
     (keypoints / "HAPPY").mkdir(parents=True)

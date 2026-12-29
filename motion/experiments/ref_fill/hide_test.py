@@ -66,7 +66,7 @@ def hide_word(gloss: str, lengths=LENGTHS) -> list[dict]:
                             chosen,
                             s,
                             valid=hidden,
-                            max_gap=(rf.fg.MAX_GAP if use else 99),
+                            max_gap=(rf.MAX_GAP if use else 99),
                             use_refs=use,
                         )
                         if (method[frames] != "").all():

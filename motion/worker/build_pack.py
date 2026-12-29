@@ -5,6 +5,8 @@
 
 영상마다 하는 일 (순서대로)
 1. 손을 잠깐 놓친 프레임을 메운다 (`motion/data/fill_gaps.py`의 `fill_video`). 영상 전체에서 먼저 한다.
+   손을 든 채 0.35초 넘게 놓친 끊김은 메우지 않고, 어느 단어의 어느 손이 몇 ms 끊겼는지 알린다.
+   클립은 그대로 만든다(그 구간은 손이 비어 있다).
 2. 수어 구간만 자른다.
 3. 초당 30프레임, 일정한 간격으로 맞춘다. `sign.motion`에는 fps와 프레임 번호만 있어서, 받는 쪽이
    fps만 보고 재생해도 원래 빠르기가 되게 한다. 추출할 때 중복 프레임을 빼서 번호가 건너뛴 영상,
@@ -18,7 +20,8 @@
 
 출력 (`clips.py` 머리말 참고): `<out>/index.json`, `<out>/<GLOSS>.npz`
 index.json에는 클립마다 원래 fps(src_fps), 맞추기 전 프레임 수(src_frames), 메운 손 프레임 수(filled),
-엉뚱한 손에 잡혀 지운 프레임 수(dropped)를 함께 적는다.
+엉뚱한 손에 잡혀 지운 프레임 수(dropped), 메우지 못한 긴 끊김(long_gaps: 손, 원본 줄 번호, 끊긴 시간 ms)을
+함께 적는다.
 
 결과 폴더는 ASL Citizen에서 나온 값이다. 레포·공개 링크에 올리지 않는다.
 
@@ -47,6 +50,7 @@ TARGET_FPS = 30
 # 그보다 멀면(프레임이 건너뛴 자리 등) 앞뒤 프레임을 시간 비율로 섞는다.
 SNAP_MS = 8.0
 HAND_FIELDS = ("left_hand", "right_hand", "left_hand_world", "right_hand_world")
+HAND_NAMES = {"left": "왼손", "right": "오른손"}
 
 
 def stack(column, width: int) -> np.ndarray:
@@ -97,12 +101,13 @@ def to_even_fps(
 
 
 def cut_clip(
-    table, start: int | None, end: int | None, fill=None
+    table, start: int | None, end: int | None, fill=None, long_gaps=None
 ) -> tuple[dict[str, np.ndarray], dict]:
     """영상 하나의 키포인트 표(DataFrame)를 메우고, 구간만 자르고, 30fps 일정 간격으로 맞춘다.
 
     fill: `fill_gaps.fill_video` (주지 않으면 메우지 않는다).
-    돌려주는 값: (필드별 배열, 기록). 기록은 src_fps, src_frames와 메웠을 때의 filled, dropped.
+    long_gaps: `fill_gaps.long_gaps` (주면 메우지 못한 긴 끊김을 기록에 넣는다).
+    돌려주는 값: (필드별 배열, 기록). 기록은 src_fps, src_frames와 메웠을 때의 filled, dropped, long_gaps.
     """
     table = table.sort_values("frame")
     arrays = {
@@ -121,6 +126,8 @@ def cut_clip(
             info[key] = int(
                 sum(result[f"{side}_{key}"][part].sum() for side in ("left", "right"))
             )
+        if long_gaps is not None:
+            info["long_gaps"] = long_gaps(table, result, start, end)
     arrays = {name: values[part] for name, values in arrays.items()}
     info["src_frames"] = len(arrays["pose"])
     return to_even_fps(arrays, frame_times(table)[part]), info
@@ -161,13 +168,13 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
 
-    fill = None
+    fill = long_gaps = None
     if not args.no_fill:
         # 메우는 코드는 motion/data의 스크립트라 그 폴더를 경로에 넣고 불러온다
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data"))
         import fill_gaps
 
-        fill = fill_gaps.fill_video
+        fill, long_gaps = fill_gaps.fill_video, fill_gaps.long_gaps
 
     segments = {}
     for row in read_csv(args.segments) if args.segments else []:
@@ -185,7 +192,9 @@ def main(argv=None) -> int:
             problems.append(f"{gloss}: 키포인트 파일 없음 ({path.name})")
             continue
         start, end = segments.get((dataset, video_id), (None, None))
-        clips[gloss], info = cut_clip(pd.read_parquet(path), start, end, fill)
+        clips[gloss], info = cut_clip(
+            pd.read_parquet(path), start, end, fill, long_gaps
+        )
         notes[gloss] = {
             "dataset": dataset,
             "video_id": video_id,
@@ -195,6 +204,19 @@ def main(argv=None) -> int:
 
     write_pack(args.out, clips, notes)
     print(f"클립 {len(clips)}개를 {args.out}에 저장")
+    warned = 0
+    for gloss, note in sorted(notes.items()):
+        for gap in note.get("long_gaps", []):
+            print(
+                f"긴 끊김: {gloss} {HAND_NAMES[gap['hand']]} {gap['ms']}ms "
+                f"(프레임 {gap['first_frame']}~{gap['last_frame']}), 메우지 않음",
+                file=sys.stderr,
+            )
+        warned += bool(note.get("long_gaps"))
+    if warned:
+        print(
+            f"긴 끊김이 남은 클립 {warned}개 (클립은 만들었고 그 구간은 손이 비어 있음)"
+        )
     for problem in problems:
         print("문제:", problem, file=sys.stderr)
     return 1 if problems else 0

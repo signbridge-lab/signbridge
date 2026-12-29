@@ -82,15 +82,42 @@ def test_fill_hand_uses_time_not_frame_number():
     assert out[2] == pytest.approx(hand_at(0.015, 0.015, 0.015))
 
 
+def times(n, fps=30.0):
+    """프레임 n개의 시각(ms). 실제 표처럼 정수로 반올림한다."""
+    return [round(i * 1000 / fps) for i in range(n)]
+
+
 def test_fill_hand_leaves_edges_and_long_gaps():
+    # 30fps에서 10프레임을 놓치면 앞뒤 사이가 367ms라 메우지 않는다
     hand = hands(".##" + "." * 10 + "##.")
-    out, filled = fg.fill_hand(hand, range(len(hand)), max_gap=9)
+    out, filled = fg.fill_hand(hand, times(len(hand)))
     assert not filled.any()
     assert np.isnan(out[:, 0]).sum() == 12
-    # 끊김이 딱 max_gap이면 메운다
-    out, filled = fg.fill_hand(hands("#" + "." * 9 + "#"), range(11), max_gap=9)
+    # 9프레임(333ms)까지는 메운다
+    out, filled = fg.fill_hand(hands("#" + "." * 9 + "#"), times(11))
     assert filled.sum() == 9
     assert not np.isnan(out).any()
+
+
+def test_fill_hand_measures_the_gap_in_time_not_frames():
+    # 프레임이 건너뛴 영상: 9프레임만 놓쳤지만 앞뒤 사이가 633ms라 메우지 않는다
+    skipped = [0, *range(300, 597, 33), 633]
+    assert len(skipped) == 11
+    assert not fg.fill_hand(hands("#" + "." * 9 + "#"), skipped)[1].any()
+    # 15fps 영상: 5프레임(400ms)은 안 메우고 4프레임(333ms)은 메운다
+    assert not fg.fill_hand(hands("#.....#"), times(7, 15))[1].any()
+    assert fg.fill_hand(hands("#....#"), times(6, 15))[1].sum() == 4
+    # 60fps 영상: 15프레임을 놓쳐도 267ms라 메운다
+    assert fg.fill_hand(hands("#" + "." * 15 + "#"), times(17, 60))[1].sum() == 15
+    # 기준을 바꿀 수 있다
+    assert not fg.fill_hand(hands("#..#"), times(4), max_gap_ms=90)[1].any()
+
+
+def test_fill_hand_counts_frames_when_times_do_not_advance():
+    # 시각이 모두 같으면 30fps로 보고 잰다: 9프레임은 메우고 10프레임은 남긴다
+    assert fg.gap_ms([0, 0, 0], 0, 2) == pytest.approx(66.67, abs=0.01)
+    assert fg.fill_hand(hands("#" + "." * 9 + "#"), [0] * 11)[1].sum() == 9
+    assert not fg.fill_hand(hands("#" + "." * 10 + "#"), [0] * 12)[1].any()
 
 
 def test_fill_hand_follows_pose_wrist_in_longer_gaps():
@@ -138,6 +165,7 @@ def test_video_report_fills_before_cutting_the_segment():
     assert row["left_hand_frames"] == 8
     assert row["gaps_filled"] == 1
     assert row["longest_filled"] == 2
+    assert row["longest_filled_ms"] == 99  # 0번과 3번 사이
     assert row["right_hand_frames"] == 0
     assert row["edge_missing"] == 0  # 한 번도 안 잡힌 손은 세지 않는다
     assert row["flags"] == ""
@@ -148,10 +176,37 @@ def test_video_report_flags_long_gap_only_when_the_wrist_is_raised():
     row = fg.video_report(table(gap, "." * 16))
     assert row["long_gaps"] == 1
     assert row["longest_left"] == 12
+    assert row["longest_left_ms"] == 429  # 1번과 14번 사이, 33ms x 13
     assert row["flags"] == "long_gap"
     # 손을 내린 채 놓친 끊김은 표시하지 않는다
     row = fg.video_report(table(gap, "." * 16, drop="uu" + "d" * 12 + "uu"))
     assert (row["long_gaps"], row["down_gaps"], row["flags"]) == (0, 1, "")
+    assert row["longest_left_ms"] == 0
+
+
+def test_long_gaps_lists_only_raised_gaps_inside_the_segment():
+    #        0         1
+    #        0123456789012345678
+    left = "##............##..#"
+    right = "..#############...."
+    d = table(left, right)
+    gaps = fg.long_gaps(d, fg.fill_video(d))
+    # 왼손 2~13번만 남는다. 16~17번은 짧아서 메워지고, 오른손은 맨 앞·맨 뒤라 넣지 않는다
+    assert gaps == [{"hand": "left", "first_frame": 2, "last_frame": 13, "ms": 429}]
+    # 구간에 걸친 끊김은 가장자리로 본다
+    assert fg.long_gaps(d, fg.fill_video(d), start=5, end=18) == []
+    # 한 손 수어에서 안 쓰는 손을 내린 구간은 넣지 않는다
+    d = table(left, right, drop="uu" + "d" * 12 + "uuuuu")
+    assert fg.long_gaps(d, fg.fill_video(d)) == []
+
+
+def test_video_report_leaves_a_short_gap_that_is_long_in_time():
+    # 15fps 영상의 6프레임 끊김: 프레임 수는 9개 이하지만 466ms라 남기고 표시한다
+    gap = "##......##"
+    row = fg.video_report(table(gap, "." * 10, time_ms=times(10, 15)))
+    assert (row["gaps_filled"], row["long_gaps"], row["longest_left"]) == (0, 1, 6)
+    assert row["longest_left_ms"] == 466
+    assert row["flags"] == "long_gap"
 
 
 def test_video_report_counts_missing_frames_at_segment_edges():

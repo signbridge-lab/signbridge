@@ -73,6 +73,9 @@ CROP_NEAR, CROP_SIZE = 0.8, (0.6, 1.5)
 TOP = 10  # 단어마다 남기는 reference 영상 수
 USE = 5  # 끊김 하나를 메울 때 섞는 reference 영상 수
 FADE = 8  # 한쪽 끝에만 맞춘 보정이 사라지는 프레임 수
+# 앞뒤를 직선으로 잇는 끊김의 최대 길이(프레임). 시험할 때 fill_gaps.py가 쓰던 기준이다.
+# fill_gaps.py는 그 뒤 시간 기준(MAX_GAP_MS)으로 바꿨다. 모션 DB 영상 100개에서는 두 기준의 결과가 같다.
+MAX_GAP = 9
 VOTE = 0.5  # 긴 끊김·열린 끊김은 reference의 이 비율 이상이 손을 들고 있을 때만 메운다
 UNUSED_VALID = 0.1  # 구간에서 손이 잡힌 비율이 이보다 낮고
 UNUSED_VOTE = 0.3  # reference에서 손을 든 비율도 이보다 낮으면 "안 쓰는 손"
@@ -666,7 +669,7 @@ def turned_shape(R, s, frames, A, B, wt, cands, short):
     return np.stack([q_best[i].apply(loc[i]) for i in range(k)]), kind
 
 
-def fill_side(base, refs, s, valid=None, max_gap=fg.MAX_GAP, use_refs=True):
+def fill_side(base, refs, s, valid=None, max_gap=MAX_GAP, use_refs=True):
     """한 손을 메운다. 돌려주는 값: (손 (n, 21, 3) 화면 비율 좌표, 프레임별 방법).
 
     방법: ''(그대로) / line·ref(짧은 끊김) / ref_long(긴 끊김) / ref_open(한쪽 끝만 있는 끊김).
@@ -824,7 +827,7 @@ def process(gloss):
             ]  # 검출에서 멀어지면 줄어든다
             gap_ok = np.ones(base["n"], bool)
             for f, l, _ in fg.runs(np.isnan(off[:, 0])):
-                if l - f + 1 > fg.MAX_GAP:
+                if l - f + 1 > MAX_GAP:
                     mid = np.arange(f, l + 1)
                     gap_ok[mid] = np.minimum(mid - f + 1, l - mid + 1) <= FADE
             d[~gap_ok] = 0
