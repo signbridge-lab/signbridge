@@ -3,7 +3,7 @@
 - 담당: 김형준
 - 하는 일: Expo(React Native, TypeScript) 앱: 동화 서가, 책 읽기, 나만의 책, 동요, 파일 올리기, 재생
 - 지침: [docs/guides/05-avatar-pm.md](../docs/guides/05-avatar-pm.md), 화면 시안: [docs/design/app-screens.html](../docs/design/app-screens.html)
-- 규칙: 앱은 서버가 렌더링한 영상만 재생한다. 3D 렌더링은 서버(Blender)가 한다.
+- 규칙: 앱은 서버가 렌더링한 영상만 재생한다. 3D 렌더링은 서버(OpenGL)가 한다.
 
 ## 지금 되는 것 (1차 프로토타입 뼈대, 가짜 데이터)
 
