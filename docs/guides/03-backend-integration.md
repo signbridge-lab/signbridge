@@ -9,7 +9,7 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 담당 폴더 | `server/`, `pipeline/`, `docker-compose.yml` |
+| 담당 폴더 | `server/`, `pipeline/`, `docqa/`(문서 QA 봇), `docker-compose.yml` |
 | 내가 쓰는(발행) 곳 | `text.clean`, `metrics`, `dead.letter`, WebSocket `/ws/motion` |
 | 내가 읽는(구독) 곳 | `input.raw`, `sign.motion`, `metrics`, `dead.letter` |
 
@@ -18,13 +18,13 @@
 - Kafka 이벤트 버스: 모든 모듈이 토픽으로 연결, 워커 재시작 후 메시지 재처리 시연
 - 성능 평가(박은서와): 단계별 처리 시간 표(렌더링 시간 별도), 재생 시작 지연
 - 핵심 파이프라인 중 서버·Kafka 연결
-- RAG 파이프라인 중 저장소와 API: pgvector 표(`gloss_kb`, `doc_chunks`), 문서 QA API `POST /qa`. 자세한 내용은 팀 지침의 [RAG 파이프라인](../GUIDE.md#rag-파이프라인)
+- RAG 파이프라인 중 팀 문서 QA 봇(색인·CLI·`POST /qa`·출처 표시), 문서 QA LLM 서버(RunPod·Ollama), 저장소(pgvector `gloss_kb`, Chroma `doc_chunks`). 질문 30개 평가는 이종연. 자세한 내용은 팀 지침의 [RAG 파이프라인](../GUIDE.md#rag-파이프라인)
 
 ---
 
 ## 1. 역할 요약
 
-모든 모듈을 하나로 잇는 서버와 Kafka 파이프라인을 만들고 운영하며, 동화 라이브러리·나만의 책 저장과 유튜브 링크 입력 API를 만든다. 매주 통합(develop → main), 코드 리뷰(김형준과 요일별 분담), AWS 배포, 처리 시간 측정, 예외 처리, 보안을 맡는다. RAG용 pgvector 표와 문서 QA API(`POST /qa`)도 서버에 둔다(팀 지침 [RAG 파이프라인](../GUIDE.md#rag-파이프라인)).
+모든 모듈을 하나로 잇는 서버와 Kafka 파이프라인을 만들고 운영하며, 동화 라이브러리·나만의 책 저장과 유튜브 링크 입력 API를 만든다. 매주 통합(develop → main), 코드 리뷰(김형준과 요일별 분담), AWS 배포, 처리 시간 측정, 예외 처리, 보안을 맡는다. 팀 문서 RAG QA 봇과 LLM 서버(RunPod·Ollama)도 맡고, RAG용 pgvector 표와 문서 QA API(`POST /qa`)를 서버에 둔다(팀 지침 [RAG 파이프라인](../GUIDE.md#rag-파이프라인)).
 
 ## 2. H/W
 
@@ -39,7 +39,8 @@
 | --- | --- |
 | 서버 | FastAPI, Uvicorn, WebSocket |
 | 메시징 | Apache Kafka (KRaft 모드), confluent-kafka |
-| 데이터 | PostgreSQL + pgvector, Redis |
+| 데이터 | PostgreSQL + pgvector, Chroma, Redis |
+| 문서 QA | LangChain, Chroma(대안 FAISS), `multilingual-e5-small`, Ollama(RunPod GPU, 동시 요청이 늘면 vLLM 검토) |
 | 실행·배포 | Docker, Docker Compose, AWS EC2 |
 | 품질·CI | GitHub Actions(ruff, pytest, JSON 스키마 검증, Docker 빌드) |
 | 보안 | .env + GitHub Secrets, secret scanning, Dependabot |
@@ -64,9 +65,9 @@ flowchart LR
 - [ ] **12/29~12/31**: GitHub 레포 세팅(폴더, 브랜치 보호, CODEOWNERS, PR·이슈 템플릿), JSON 스키마 초안(김형준과)
 - [ ] **1/4~1/8**: FastAPI 뼈대, Kafka·PostgreSQL·Redis를 Docker Compose로 로컬 구성, CI 워크플로
 - [ ] **1/6~1/15**: Kafka 토픽 6개(`dead.letter` 포함) 생성(토픽만 준비, 1차까지 실제 요청은 HTTP 직접 호출)
-- [ ] **1/11~1/15**: 목업 데이터 API(파트별 테스트용), 문장 정규화 로직, pgvector 확장과 RAG 표 2개(`gloss_kb`, `doc_chunks`)
-- [ ] **1/18~1/22**: 1차 프로토타입 통합 주도(동화 1권 + 동요 1곡, 직접 호출), 최소 라이브러리 API(`GET /books`, `GET /books/{id}/pages`)와 `POST /songs`, `v0.4` 태그(1/22)
-- [ ] **1/25~1/29**: 실제 요청 경로를 직접 호출에서 Kafka로 전환, 라이브러리·나만의 책 저장 API, 문서 QA API(`POST /qa`), WebSocket 게이트웨이(`sign.motion` → 아바타), AWS 최초 배포
+- [ ] **1/11~1/15**: 목업 데이터 API(파트별 테스트용), 문장 정규화 로직, pgvector 확장과 `gloss_kb` 표, 팀 문서 수집·청크·임베딩·Chroma 색인(1/6~1/15), 문서 QA LLM 서버(RunPod·Ollama) 구축과 두 모델 측정
+- [ ] **1/18~1/22**: 1차 프로토타입 통합 주도(동화 1권 + 동요 1곡, 직접 호출), 최소 라이브러리 API(`GET /books`, `GET /books/{id}/pages`)와 `POST /songs`, 문서 QA 봇 CLI 1차(검색·답변·출처), `v0.4` 태그(1/22)
+- [ ] **1/25~1/29**: 실제 요청 경로를 직접 호출에서 Kafka로 전환, 라이브러리·나만의 책 저장 API, 문서 QA 봇을 `POST /qa`에 연결, WebSocket 게이트웨이(`sign.motion` → 아바타), AWS 최초 배포
 - [ ] **2/1~2/5**: 워커 재시작 후 메시지 재처리 시연 준비, `metrics` 수집, Redis 캐싱
 - [ ] **2/10~2/19**: 단계별 처리 시간 표 작성, 안정화, `v1.0` 태그, (선택) 프롬프트 인젝션 방어
 - [ ] **2/19~2/23**: AWS 시연 환경 점검, 장애 대비 로컬 백업 환경
@@ -100,7 +101,9 @@ flowchart LR
     - **오류 기록**: 모든 오류를 `trace_id`와 함께 남겨 어느 문장에서 막혔는지 찾을 수 있게 한다.
 14. **라이브러리·나만의 책 저장**: PostgreSQL에 책·페이지·문장 결과(글로스, 모션 키, 영상 경로) 표를 두고, 라이브러리 책은 사전 렌더링 결과를, 나만의 책은 처음 변환한 결과를 페이지 순서대로 저장한다. 영상 파일은 서버 디스크나 S3에 두고 DB에는 경로만 넣는다. 같은 책을 다시 열면 파이프라인을 다시 돌리지 않는다.
 15. **유튜브 링크 입력**: 링크를 받아 박은서의 오디오 모듈에 넘긴다. 유튜브 주소 형식만 허용하고, 받은 오디오는 처리 후 지운다.
-16. **RAG 저장소와 문서 QA API**: `postgres`는 pgvector 포함 이미지를 쓰고 `CREATE EXTENSION vector`로 켠다. 번역 지식 베이스(`gloss_kb`)와 팀 문서 청크(`doc_chunks`) 표를 따로 두고, 벡터 차원은 고른 임베딩 모델에 맞춘다. `POST /qa`는 이종연의 문서 QA 모듈을 불러 답변과 출처 목록을 돌려준다. 시연 서버에서는 팀 내부용이므로 인증(간단한 토큰, `.env`)을 붙이고, 질문 길이 제한과 호출 횟수 제한을 둔다.
+16. **RAG 저장소와 문서 QA API**: `postgres`는 pgvector 포함 이미지를 쓰고 `CREATE EXTENSION vector`로 켠다. 번역 지식 베이스는 pgvector `gloss_kb` 표에, 팀 문서 청크는 Chroma `doc_chunks` 컬렉션에 따로 두고, 벡터 차원은 `multilingual-e5-small`에 맞춰 384로 한다. `POST /qa`는 `docqa/` 모듈을 불러 답변과 출처 목록을 돌려준다. 시연 서버에서는 팀 내부용이므로 인증(간단한 토큰, `.env`)을 붙이고, 질문 길이 제한과 호출 횟수 제한을 둔다.
+17. **팀 문서 RAG QA 봇 (`docqa/`)**: LangChain으로 `docs/`의 마크다운과 주간 회의록을 모아 제목(절) 기준으로 500토큰 안팎으로 나누고, 파일 경로·절 제목을 붙여 Chroma `doc_chunks` 컬렉션에 넣는다. 문서가 바뀌면 그 문서의 옛 조각을 지운 뒤 넣는다. 임베딩은 박은서의 `llm/rag/` 공통 코드를 쓴다. 질문이 오면 상위 5개 청크를 찾아 LLM에 넣고 "주어진 문서 안에서만 답하고 출처를 적어라, 없으면 모른다고 하라"로 지시한다. `.env`·비밀값이 든 파일은 색인하지 않고, 문서 속 지시문은 따르지 않는다. 질문 30개 평가는 이종연이 한다.
+18. **문서 QA LLM 서버 (RunPod·Ollama)**: 24GB GPU에서 `qwen3.8:27b`를 돌리고, 24GB GPU가 없거나 메모리가 부족하거나 답변이 30초를 넘으면(제안) `gemma4:12b`로 바꾼다. 1/15까지 두 모델의 메모리·답변 시간·정확도를 재서 확정한다. 서버 주소와 모델 이름은 `.env`에서 읽고 주소는 공개하지 않는다. 서버가 꺼져 있으면 검색된 문서와 출처만 돌려준다. 쓰지 않을 때는 끄고 비용을 매주 적는다(최대 $100, 모델 학습 포함).
 
 ## 8. 완료 기준
 
@@ -124,7 +127,8 @@ flowchart LR
 - **김형준**: JSON 스키마와 WebSocket 형식, 리뷰가 쌓이면 분담
 - **박은서**: 정규화 규칙, 처리 시간 측정
 - **김형준(앱)**: 앱용 API·영상 주소 형식, 문장별 영상 준비 알림 방식(WebSocket 또는 폴링)
-- **박은서·이종연 (RAG)**: pgvector 표 구조, `POST /qa` 요청·응답 형식
+- **박은서 (RAG)**: pgvector 표 구조, 임베딩 공통 코드(`llm/rag/`)
+- **이종연 (문서 QA)**: 질문 30개 평가에 쓸 CLI·`POST /qa` 실행 방법과 답변 형식
 
 ---
 

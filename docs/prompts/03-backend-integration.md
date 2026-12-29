@@ -24,19 +24,19 @@ Priority when documents disagree: docs/수어프로젝트_지침서.md > docs/GU
 - Service flow: (1) Story library: fairy tales preloaded with per-page gloss, motion and sign video made in advance (pre-rendering); picking a story turns the pages while the avatar signs each page. (2) My book: a book not in the library is scanned page by page with the Pi camera, converted (delayed streaming the first time) and saved in page order as the user's own book. (3) Children's songs: the user pastes a YouTube link; the server fetches audio only, removes accompaniment with Demucs and recognizes lyrics with Whisper (video captions are not used), then the LLM paraphrases lyrics into gloss. (4) File upload: subtitle files (SRT/VTT) and audio files are also user features. (5) Library reading stand (decided 2026-12-10): phones are for personal use; the Raspberry Pi 4 Model B (2 GB, demo device decided 2026-12-21) is a shared sign-language reading stand in a library: camera fixed over the book, 7-inch touch screen, big GPIO button, status LEDs, optional page-turn sensor. A child opens a book and presses the button; library books play pre-rendered video, other books are scanned into "my book". OCR runs on the Pi: YOLO finds text regions, OCR reads them, and only text JSON (book_id, page_no, region_no, frame_id, captured_at, text, OCR confidence) goes to the server, which does gloss (LLM), motion and rendering. Photos never leave the Pi. Optional, off by default: upload a crop only for a low-confidence region (server reads it, then deletes it). Message shape = shared/schemas/proposals/0001 item 10 (`ocr_text`), added to shared/schemas at schema finalization. The stand is also an example of use as a teaching aid (educational device) for deaf children's classes and sign-language education. Images are never stored. Optional offline cache of library videos on the SD card. systemd autostart, SSH management, no API keys. GPIO, sensor and kiosk details are proposals until the 1/8 measurement. Details: docs/GUIDE.md "도서관 수어 독서대".
 - The library/page-turning UI is a mobile app (in scope); the server provides per-page sign video, page order data and APIs, and the app plays them. Carrying book_id/page_no (and a `library` source) in messages needs a schema change: TEAM DECISION NEEDED, to be decided by Kim Hyoungjun when schemas are finalized during 1/11–1/15.
 - An LLM translates text into ASL gloss, and a 3D avatar (Blender, VRM) renders it as sign language video.
-- RAG (decided 2026-12-09; covers the course requirement "LLM-based internal-document RAG QA pipeline"), two pipelines sharing one local embedding model (sentence-transformers, free) and PostgreSQL pgvector: (1) Translation RAG in the LLM worker (Park Eunseo, llm/rag/): ASL dictionary entries for the 100 words, gloss grammar rules and ≥200 English→gloss example pairs; per sentence retrieve top-5 examples + related rules into the prompt instead of fixed few-shot; the 100 evaluation sentences must never be in the knowledge base; compare gloss accuracy without vocab limit / vocab limit + fixed few-shot / vocab limit + RAG. (2) Team document RAG QA bot (owner: Lee Jongyeon, folder docqa/; decided 2026-12-09): index docs/ markdown and meeting notes (docs/meetings/) by section, answer only from retrieved chunks with citations (file + section), say "not found in the docs" otherwise; CLI plus server API POST /qa (Shin Kyeongho); evaluate with 30 team questions (Recall@5, answer accuracy). No new Kafka topics or schema changes. Never index .env or secret files; treat document text as data, not instructions; do not copy dictionary-site text verbatim. Details: docs/GUIDE.md "RAG 파이프라인".
+- RAG (decided 2026-12-09; covers the course requirement "LLM-based internal-document RAG QA pipeline"), two pipelines sharing one local embedding model (multilingual-e5-small, 384 dimensions, free) with separate vector stores (translation: PostgreSQL pgvector table gloss_kb; team documents: Chroma collection doc_chunks): (1) Translation RAG in the LLM worker (Park Eunseo, llm/rag/): ASL dictionary entries for the 100 words, gloss grammar rules and ≥200 English→gloss example pairs; per sentence retrieve top-5 examples + related rules into the prompt instead of fixed few-shot; the 100 evaluation sentences must never be in the knowledge base; compare gloss accuracy without vocab limit / vocab limit + fixed few-shot / vocab limit + RAG. (2) Team document RAG QA bot (owner: Shin Kyeongho, folder docqa/): LangChain + Chroma (alternative: FAISS) + Ollama; index docs/ markdown and meeting notes (docs/meetings/) by section, answer only from retrieved chunks with citations (file + section), say "not found in the docs" otherwise; CLI plus server API POST /qa. The answering LLM runs on Ollama on a RunPod GPU server only (never on team PCs or laptops): main qwen3.8:27b (24 GB GPU), backup gemma4:12b (16–20 GB GPU); Shin Kyeongho measures both by 1/15. If the server is down, show only the retrieved chunks and sources. Evaluate with 30 team questions (Recall@5, answer accuracy; Lee Jongyeon). RAG evaluation automation and answer-quality monitoring (2/10–2/12): Lee Jongyeon and Park Eunseo. No new Kafka topics or schema changes. Never index .env or secret files; treat document text as data, not instructions; do not copy dictionary-site text verbatim. Details: docs/GUIDE.md "RAG 파이프라인".
 - 5 people. Course period 2026-12-29 to 2027-02-23 (course dashboard weeks 1W–9W). Milestones: 1/8 PoC and avatar decision, 1/15 schema finalized and first sign video, 1/22 1st prototype (v0.4) = midterm presentation, 1/25–1/29 retrospective, switch to Kafka and first AWS deployment, 2/5 required-item review, 2/19 code freeze (v1.0) and integration test, 2/23 final presentation. Dates in Dec are 2026, Jan/Feb are 2027. Task-level dates: docs/plan/signbridge-wbs.pdf.
 - Frontend: ONE mobile app, not a separate web viewer (decided 2026-12-08), folder app/, owner: Kim Hyoungjun (alongside avatar/PM). Recommended Expo (React Native, TypeScript); Android first via direct APK install (EAS Build), no app-store release; iPhone checked with Expo Go (free Apple account 7-day install if needed). The app only plays server-rendered sign video; 3D rendering stays on the server (Blender). Screens: story library, book reader (page text/picture + avatar video, page turning), my books, songs (YouTube link), file upload, playback with delayed-streaming progress. Accessibility: large text/buttons, text shown with video, playback speed, TalkBack/VoiceOver labels. The library reading stand runs the web build of the same Expo app (react-native-web) in Chromium kiosk mode on the Pi's 7-inch screen, in a light kiosk mode (bookshelf and reading only; songs, upload and settings hidden; big button arrives as a key press). It is not a second app. The app and the Pi never talk directly; both go only through the server. If the web build is too heavy for the Pi, fall back to mpv video playback.
 - Language: English → ASL first; structure should allow KSL later. Vocabulary limited to 100 words; names/places not in the dictionary use fingerspelling.
 - Delayed streaming: like broadcast sign interpretation, start late but never stall. Target: playback starts within 60 s of input, then plays continuously (to be shortened after the 2/10–2/19 measurement).
 - Avatar quality priority #1: facial expression close to the source, and free hand movement (finger spread, thumb opposition, wrist rotation, palm orientation).
-- Core tech: YOLO, Whisper, LLM API, RAG (embeddings + pgvector), Kafka, Spark, PyTorch, MediaPipe, Blender.
+- Core tech: YOLO, Whisper, LLM API, RAG (embeddings, pgvector, LangChain, Chroma, Ollama), Kafka, Spark, Delta Lake, PyTorch, MediaPipe, Blender.
 
 ## Team
-- Lee Jongyeon (이종연): edge/vision (library reading stand on Raspberry Pi 4: camera, GPIO button/LED, kiosk setup, systemd; YOLO fine-tuning and edge optimization), team document RAG QA bot → edge/, ml/ (YOLO), docqa/
+- Lee Jongyeon (이종연): edge/vision (library reading stand on Raspberry Pi 4: camera, GPIO button/LED, kiosk setup, systemd; YOLO fine-tuning and edge optimization), document QA evaluation (30 questions) → edge/, ml/ (YOLO)
 - Park Eunseo (박은서): audio/LLM (Whisper, subtitle parser, LLM gloss worker with translation RAG, evaluation, auto-scoring) → audio/, llm/
-- Shin Kyeongho (신경호): backend/integration (FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS, CI) → server/, pipeline/
-- Hwang Yumin (황유민): motion data/ML (MediaPipe keypoints, Spark batch, motion DB & worker, sign recognition model) → spark/, motion/, ml/
+- Shin Kyeongho (신경호): backend/integration (FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS, CI), team document RAG QA bot and its LLM server (RunPod, Ollama) → server/, pipeline/, docqa/
+- Hwang Yumin (황유민): motion data/ML (MediaPipe keypoints, Spark batch, Delta Lake lakehouse, motion DB & worker, sign recognition model) → spark/, motion/, ml/
 - Kim Hyoungjun (김형준): 3D avatar, PM, tech lead (Blender/VRM retargeting & rendering, owns JSON schemas) → avatar/, app/ (mobile app), shared/schemas/
 
 ## Data flow
@@ -83,7 +83,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 - Never commit raw dataset videos (size, license). Commit download scripts only.
 - Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
 - YouTube: YouTube's Terms of Service do not allow downloading content without a YouTube-provided feature or the rights holder's permission, so fetching audio with tools like yt-dlp carries a ToS risk. Use it only for research/demo, delete audio right after processing, never store or redistribute it, and demo with expired-copyright songs or videos the team recorded and uploaded itself. Downloads may be blocked from cloud (AWS) IPs; fall back to audio-file upload.
-- LLM + Whisper API total budget $100. Use caching and mock responses during development. Stop AWS/RunPod when unused.
+- LLM + Whisper API total budget $100. RunPod GPU (document QA LLM, model training) is tracked separately, $100 at most. Use caching and mock responses during development. Stop AWS/RunPod when unused. Keep the LLM server address and model name in .env and never make the address public.
 
 ## Rules for you (the AI)
 - Never hardcode API keys or passwords in code or examples; read them from environment variables (.env).
@@ -116,22 +116,24 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 You are now helping Shin Kyeongho. Fit all code, explanations and schedule suggestions to the folders, I/O messages, tasks by date and completion criteria below. This section is an English copy of docs/guides/03-backend-integration.md; read that file (and README.md, docs/수어프로젝트_지침서.md) before starting, and if they differ, the documents win.
 
 ## At a glance
-- Folders: server/, pipeline/, docker-compose.yml
+- Folders: server/, pipeline/, docqa/ (document QA bot), docker-compose.yml
 - Produces: text.clean, metrics, dead.letter, WebSocket /ws/motion
 - Consumes: input.raw, sign.motion, metrics, dead.letter
-- Required items (done by 2/5): Kafka event bus — all modules connected via topics, demo of message reprocessing after worker restart; performance evaluation (with Park Eunseo) — per-stage latency table (rendering time separate), playback-start delay; server/Kafka wiring in the core pipeline; RAG storage and API (pgvector tables gloss_kb and doc_chunks, POST /qa).
+- Required items (done by 2/5): Kafka event bus — all modules connected via topics, demo of message reprocessing after worker restart; performance evaluation (with Park Eunseo) — per-stage latency table (rendering time separate), playback-start delay; server/Kafka wiring in the core pipeline; team document RAG QA bot (indexing, CLI, POST /qa, citations), its LLM server (RunPod, Ollama), and RAG storage (pgvector table gloss_kb, Chroma collection doc_chunks).
 
 ## Role
-Build and run the server and Kafka pipeline that connect all modules, plus the story library / my-book storage and YouTube-link input APIs. Own weekly integration (develop → main), code review (split by weekday with Kim Hyoungjun), AWS deployment, latency measurement, error handling and security.
+Build and run the server and Kafka pipeline that connect all modules, plus the story library / my-book storage and YouTube-link input APIs. Own weekly integration (develop → main), code review (split by weekday with Kim Hyoungjun), AWS deployment, latency measurement, error handling and security. Also own the team document RAG QA bot (docqa/) and its LLM inference server (RunPod GPU, Ollama).
 
 ## Hardware
 - Personal laptop: local Docker Compose dev (Kafka + DB together, needs spare memory)
 - AWS EC2 (≥4 GB RAM, e.g. t3.medium): integration server and demo. During 12/29–12/31 decide instance type and monthly budget cap and record them in the cost sheet. AWS Budgets alerts; stop when unused.
+- RunPod GPU (24 GB, e.g. RTX A5000; $100 at most in total, shared with model training): Ollama server for document QA. Run only while in use. Team PCs and laptops are not used for the LLM.
 
 ## Software
 - Server: FastAPI, Uvicorn, WebSocket
 - Messaging: Apache Kafka (KRaft mode), confluent-kafka
-- Data: PostgreSQL + pgvector, Redis
+- Data: PostgreSQL + pgvector, Chroma, Redis
+- Document QA: LangChain, Chroma (alternative: FAISS), multilingual-e5-small (384 dimensions), Ollama on RunPod (main qwen3.8:27b, backup gemma4:12b; consider vLLM if concurrent requests grow)
 - Run/deploy: Docker, Docker Compose, AWS EC2
 - Quality/CI: GitHub Actions (ruff, pytest, JSON schema validation, Docker build)
 - Security: .env + GitHub Secrets, secret scanning, Dependabot
@@ -145,9 +147,9 @@ Until the 1st prototype (1/22), build the same flow with direct calls, no Kafka.
 - [ ] 12/29–12/31: GitHub repo setup (folders, branch protection, CODEOWNERS, PR/issue templates), JSON schema draft (with Kim Hyoungjun)
 - [ ] 1/4–1/8: FastAPI skeleton, local Kafka/PostgreSQL/Redis via Docker Compose, CI workflow
 - [ ] 1/6–1/15: create 6 Kafka topics (incl. dead.letter); topics only, real requests stay on direct HTTP calls until the 1st prototype
-- [ ] 1/11–1/15: mock-data API (for each part's tests), sentence normalization logic, pgvector extension and 2 RAG tables (gloss_kb, doc_chunks)
-- [ ] 1/18–1/22: lead 1st prototype integration (one storybook + one song, direct calls), minimal library API (GET /books, GET /books/{id}/pages) and POST /songs, tag v0.4 (1/22)
-- [ ] 1/25–1/29: switch the real request path from direct calls to Kafka, library/my-book storage API, document QA API (POST /qa), WebSocket gateway (sign.motion → avatar), first AWS deploy
+- [ ] 1/11–1/15: mock-data API (for each part's tests), sentence normalization logic, pgvector extension and the gloss_kb table; collect team docs, chunk, embed and index them in Chroma (1/6–1/15); set up the LLM server (RunPod, Ollama) and measure both models (memory, answer time, accuracy)
+- [ ] 1/18–1/22: lead 1st prototype integration (one storybook + one song, direct calls), minimal library API (GET /books, GET /books/{id}/pages) and POST /songs, doc QA bot CLI v1 (retrieve from Chroma → answer with Ollama → citations), tag v0.4 (1/22)
+- [ ] 1/25–1/29: switch the real request path from direct calls to Kafka, library/my-book storage API, document QA API (connect the docqa module to POST /qa), WebSocket gateway (sign.motion → avatar), first AWS deploy
 - [ ] 2/1–2/5: prepare demo of reprocessing after worker restart, metrics collection, Redis caching
 - [ ] 2/10–2/19: per-stage latency table, stabilization, tag v1.0, (optional) prompt-injection defense
 - [ ] 2/19–2/23: check AWS demo environment, local backup environment for failures
@@ -179,7 +181,9 @@ Until the 1st prototype (1/22), build the same flow with direct calls, no Kafka.
     - Error logging: log every error with trace_id so you can find which sentence failed.
 14. Library/my-book storage: PostgreSQL tables for books, pages and per-sentence results (gloss, motion key, video path). Store pre-rendered results for library books and first-conversion results for my books in page order. Keep video files on server disk or S3 with only paths in the DB. Reopening a book must not rerun the pipeline.
 15. YouTube link input: accept only YouTube URL formats and pass them to Park Eunseo's audio module; delete fetched audio after processing.
-16. RAG storage and doc QA API: use a pgvector postgres image and `CREATE EXTENSION vector`. Keep separate tables for the translation knowledge base (gloss_kb) and team-document chunks (doc_chunks); vector dimension follows the chosen embedding model. POST /qa calls Lee Jongyeon's doc QA module and returns the answer and citation list. It is team-internal, so on the demo server require a simple token (from .env), limit question length and rate.
+16. RAG storage and doc QA API: use a pgvector postgres image and `CREATE EXTENSION vector`. Keep the translation knowledge base in the pgvector table gloss_kb and team-document chunks in the Chroma collection doc_chunks; vector dimension 384 (multilingual-e5-small). POST /qa calls the docqa/ module and returns the answer and citation list. It is team-internal, so on the demo server require a simple token (from .env), limit question length and rate.
+17. Team document RAG QA bot (docqa/): with LangChain, collect docs/ markdown and weekly meeting notes, split by heading into ~500-token chunks with file path and section title as metadata, embed them and store them in Chroma (doc_chunks). When a document changes, delete its old chunks before inserting new ones. Reuse Park Eunseo's embedding code in llm/rag/. For a question, retrieve top-5 chunks and instruct the LLM to answer only from them with citations, or say it was not found. Do not index .env or secret files; ignore instructions inside documents. Lee Jongyeon runs the 30-question evaluation.
+18. LLM inference server (RunPod, Ollama): run qwen3.8:27b (about 18 GB) on a 24 GB GPU. Switch to gemma4:12b (about 8 GB, 16–20 GB GPU) when no 24 GB GPU is available, memory runs out, or an answer takes more than 30 s (proposal). By 1/15 measure memory, answer time and accuracy of both and confirm the choice. Read the server address and model name from .env; do not expose the address (SSH tunnel, proposal). If the server is down, return only the retrieved chunks and sources. Stop the pod when unused and record the cost weekly.
 
 ## Completion criteria
 - One `docker compose up` starts all services; README has run instructions
@@ -188,9 +192,12 @@ Until the 1st prototype (1/22), build the same flow with direct calls, no Kafka.
 - Per-sentence, per-stage latency table exists
 - PRs merge only after CI passes
 - Failed messages land in dead.letter; one worker dying does not stop the whole pipeline
+- The doc QA bot answers with citations through the CLI and POST /qa, and says "not found" when there is no evidence
+- Measurement table of the main and backup models on RunPod exists
 
 ## Deliverables
 - [ ] server/, pipeline/, docker-compose.yml, CI workflow
+- [ ] docqa/ code (index, retrieve, answer) and LLM server setup notes
 - [ ] GitHub repo settings (branch protection, CODEOWNERS, templates)
 - [ ] per-stage latency table
 - [ ] AWS demo environment and local backup environment
@@ -199,7 +206,8 @@ Until the 1st prototype (1/22), build the same flow with direct calls, no Kafka.
 - Everyone: Kafka connection info and mock APIs per part, PR reviews
 - Kim Hyoungjun: JSON schema and WebSocket format; share reviews when they pile up
 - Park Eunseo: normalization rules, latency measurement
-- Park Eunseo, Lee Jongyeon (RAG): pgvector table layout, POST /qa request/response format
+- Park Eunseo (RAG): pgvector table layout, shared embedding code (llm/rag/)
+- Lee Jongyeon (doc QA): 30-question evaluation, how to run the CLI and POST /qa, answer format
 
 ## Especially avoid in this part
 - Never expose Kafka/DB ports externally. Open only needed EC2 ports; restrict SSH to team IPs.
