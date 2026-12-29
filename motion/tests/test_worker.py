@@ -1,0 +1,408 @@
+"""모션 워커를 가짜 키포인트로 시험한다. 실제 키포인트(ASL Citizen)는 레포에 넣지 않는다."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from motion.worker import build_pack, keystore
+from motion.worker.app import create_app
+from motion.worker.clips import FIELDS, ClipNotFound, PackClipStore
+from motion.worker.concat import concatenate, gap_frames
+from motion.worker.service import MotionWorker
+
+EXAMPLES = (
+    Path(__file__).resolve().parents[2] / "shared" / "schemas" / "examples" / "valid"
+)
+TRACE = "6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13"
+LENGTHS = {"SHINE": 47, "SMALL": 49, "STAR": 44, "OLD": 30, "MAN": 33}
+
+
+def fake_arrays(frames, value=0.5, no_left=()):
+    """모든 값이 value인 클립. no_left에 든 프레임은 왼손을 못 잡은 것으로 만든다."""
+    arrays = {name: np.full((frames, width), value) for name, width in FIELDS.items()}
+    for name in ("left_hand", "left_hand_world"):
+        arrays[name][list(no_left)] = np.nan
+    return arrays
+
+
+def gloss_message(*signs, trace_id=TRACE, sentence_type="statement"):
+    return {
+        "msg_id": "3f0e8c1a-5b7d-4e8a-9c21-7d4e5f6a8b90",
+        "source": "llm",
+        "created_at": "2026-12-10T09:00:02Z",
+        "trace_id": trace_id,
+        "payload": {
+            "signs": [{"gloss": g, "type": t} for g, t in signs],
+            "sentence_type": sentence_type,
+            "start_ms": 0,
+            "end_ms": 0,
+        },
+    }
+
+
+def words(*glosses):
+    return gloss_message(*((g, "word") for g in glosses))
+
+
+@pytest.fixture
+def pack(tmp_path):
+    clips = {
+        g: fake_arrays(n, value=i / 10) for i, (g, n) in enumerate(LENGTHS.items())
+    }
+    build_pack.write_pack(tmp_path, clips)
+    return PackClipStore(tmp_path)
+
+
+@pytest.fixture
+def store():
+    return keystore.MemoryKeyStore()
+
+
+@pytest.fixture
+def worker(pack, store):
+    return MotionWorker(pack, store)
+
+
+class FlakyStore(keystore.MemoryKeyStore):
+    """처음 failures번은 저장에 실패한다."""
+
+    def __init__(self, failures):
+        super().__init__()
+        self.failures, self.calls = failures, 0
+
+    def put(self, trace_id, document):
+        self.calls += 1
+        if self.calls <= self.failures:
+            raise ConnectionError("redis down")
+        return super().put(trace_id, document)
+
+
+# --- 클립 폴더 만들기·읽기 ---
+
+
+def test_pack_roundtrip_marks_missing_hand_as_none(tmp_path):
+    arrays = fake_arrays(4, value=0.123456789, no_left=[1, 2])
+    build_pack.write_pack(tmp_path, {"HAPPY": arrays}, {"HAPPY": {"video_id": "v1"}})
+    pack = PackClipStore(tmp_path)
+
+    assert pack.glosses() == {"HAPPY"}
+    assert pack.fps == 30
+    clip = pack.get("HAPPY")
+    assert len(clip.frames) == 4
+    assert set(clip.frames[0]) == set(FIELDS)
+    assert [f["left_hand"] is None for f in clip.frames] == [False, True, True, False]
+    assert clip.frames[1]["left_hand_world"] is None
+    assert clip.frames[1]["right_hand"] == [0.12346] * 63  # 소수 5자리로 줄인다
+    index = json.loads((tmp_path / "index.json").read_text(encoding="utf-8"))
+    assert index["clips"]["HAPPY"] == {
+        "file": "HAPPY.npz",
+        "frames": 4,
+        "video_id": "v1",
+    }
+    with pytest.raises(ClipNotFound):
+        pack.get("SAD")
+
+
+def keypoint_table(frame_numbers, fps):
+    """spark/extract_keypoints.py 결과와 같은 열을 가진 표. 값에 frame 번호를 넣어 둔다."""
+    rows = []
+    for n in frame_numbers:
+        row = {"frame": n, "fps": fps}
+        row.update({name: [float(n)] * width for name, width in FIELDS.items()})
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def test_cut_clip_uses_row_positions_and_keeps_the_end_row():
+    # frame 번호가 건너뛰어도(중복 프레임 제거) 구간은 frame 순으로 세운 줄 번호로 자른다
+    table = keypoint_table([9, 0, 1, 2, 4, 5, 6, 8], fps=29.97).assign(
+        left_hand=lambda d: [
+            [] if n == 4 else v for n, v in zip(d["frame"], d["left_hand"])
+        ]
+    )
+    arrays, fps = build_pack.cut_clip(table, 2, 5)
+
+    assert fps == 29.97
+    assert arrays["pose"][:, 0].tolist() == [2, 4, 5, 6]
+    assert arrays["pose"].shape == (4, 132)
+    assert np.isnan(arrays["left_hand"][1]).all()  # 빈 목록은 못 잡은 프레임
+    assert not np.isnan(arrays["right_hand"]).any()
+
+
+def test_cut_clip_without_segment_keeps_all_and_resamples_other_fps():
+    arrays, fps = build_pack.cut_clip(keypoint_table(range(24), fps=23.98), None, None)
+
+    assert fps == 23.98
+    assert len(arrays["pose"]) == 30  # 1초 분량을 30프레임으로
+    picked = arrays["pose"][:, 0].tolist()
+    assert picked[0] == 0 and picked[-1] == 23
+    assert picked == sorted(picked)
+
+
+def test_build_pack_main_reads_only_motion_db_rows(tmp_path):
+    keypoints, out = tmp_path / "kp", tmp_path / "pack"
+    (keypoints / "HAPPY").mkdir(parents=True)
+    keypoint_table(range(10), fps=30.0).to_parquet(
+        keypoints / "HAPPY" / "asl_citizen_v1.parquet"
+    )
+    manifest = tmp_path / "manifest.csv"
+    manifest.write_text(
+        "gloss,dataset,video_id,role\n"
+        "HAPPY,asl_citizen,v1,motion_db\n"
+        "HAPPY,asl_citizen,v2,train_eval\n"
+        "SAD,asl_citizen,v3,motion_db\n",
+        encoding="utf-8",
+    )
+    segments = tmp_path / "segments.csv"
+    segments.write_text(
+        "gloss,dataset,video_id,start_frame,end_frame\nHAPPY,asl_citizen,v1,3,6\n",
+        encoding="utf-8",
+    )
+    args = [
+        "--manifest",
+        manifest,
+        "--keypoints",
+        keypoints,
+        "--segments",
+        segments,
+        "--out",
+        out,
+    ]
+    code = build_pack.main([str(a) for a in args])
+
+    assert code == 1  # SAD의 키포인트 파일이 없다고 알린다
+    pack = PackClipStore(out)
+    assert pack.glosses() == {"HAPPY"}
+    assert [f["pose"][0] for f in pack.get("HAPPY").frames] == [3, 4, 5, 6]
+
+
+# --- 이어 붙이기 ---
+
+
+def test_gap_is_six_frames_at_30fps():
+    assert gap_frames(0.2, 30) == 6
+    assert gap_frames(0.3, 30) == 9
+    assert gap_frames(0, 30) == 0
+
+
+def test_concatenate_leaves_empty_gap_between_words_only(pack):
+    frames, segments = concatenate(
+        [pack.get("SHINE"), pack.get("SMALL"), pack.get("STAR")], 6
+    )
+
+    assert segments == [
+        {"gloss": "SHINE", "start_frame": 0, "end_frame": 46},
+        {"gloss": "SMALL", "start_frame": 53, "end_frame": 101},
+        {"gloss": "STAR", "start_frame": 108, "end_frame": 151},
+    ]
+    assert len(frames) == 152
+    assert [i for i, f in enumerate(frames) if f is None] == [
+        *range(47, 53),
+        *range(102, 108),
+    ]
+    assert frames[0] is not None and frames[-1] is not None
+
+
+# --- sign.gloss → sign.motion ---
+
+
+def test_schema_example_becomes_valid_sign_motion(worker, store):
+    message = json.loads((EXAMPLES / "sign.gloss.json").read_text(encoding="utf-8"))
+    outcome = worker.handle(message)
+
+    assert outcome.ok
+    output = outcome.message
+    worker.schema["sign.motion"].validate(output)
+    assert output["source"] == "motion"
+    assert output["trace_id"] == message["trace_id"]
+    assert output["msg_id"] != message["msg_id"]
+    payload = output["payload"]
+    assert payload["fps"] == 30
+    assert payload["sentence_type"] == message["payload"]["sentence_type"]
+    assert payload["keypoints_key"] == f"motion:{message['trace_id']}"
+    assert [s["gloss"] for s in payload["segments"]] == ["SHINE", "SMALL", "STAR"]
+
+    document = json.loads(store.values[payload["keypoints_key"]])
+    assert document["version"] == 0
+    assert document["trace_id"] == message["trace_id"]
+    assert document["coords"] == "mediapipe-raw"
+    assert document["fps"] == 30
+    assert document["frame_count"] == len(document["frames"]) == 152
+    for segment in payload["segments"]:
+        assert document["frames"][segment["start_frame"]] is not None
+        assert document["frames"][segment["end_frame"]] is not None
+    assert document["frames"][47] is None
+    assert set(document["frames"][0]) == set(FIELDS)
+
+
+def test_metrics_record_start_and_done(worker):
+    outcome = worker.handle(words("OLD", "MAN"))
+
+    for metric in outcome.metrics:
+        worker.schema["metrics"].validate(metric)
+        assert metric["trace_id"] == TRACE
+    assert [m["payload"]["event"] for m in outcome.metrics] == ["start", "done"]
+    done = outcome.metrics[-1]["payload"]
+    assert done["stage"] == "motion"
+    assert done["duration_ms"] >= 0
+    assert done["extra"]["frames"] == 30 + 6 + 33
+    assert done["extra"]["keypoints_bytes"] > 0
+
+
+def test_fingerspell_is_skipped_and_recorded(worker):
+    message = json.loads(
+        (EXAMPLES / "sign.gloss.book.json").read_text(encoding="utf-8")
+    )
+    outcome = worker.handle(json.dumps(message).encode("utf-8"))
+
+    assert outcome.ok
+    assert [s["gloss"] for s in outcome.message["payload"]["segments"]] == [
+        "OLD",
+        "MAN",
+    ]
+    assert outcome.metrics[-1]["payload"]["extra"]["skipped_fingerspell"] == [
+        "GEPPETTO"
+    ]
+
+
+def test_only_fingerspell_fails_without_retry(worker, store):
+    outcome = worker.handle(gloss_message(("PINOCCHIO", "fingerspell")))
+
+    assert not outcome.ok and outcome.error_type == "processing"
+    worker.schema["dead.letter"].validate(outcome.message)
+    assert outcome.message["payload"]["retry_count"] == 0
+    assert [m["payload"]["event"] for m in outcome.metrics] == ["start", "fail"]
+    assert store.values == {}
+
+
+def test_word_without_motion_is_rejected(worker, store):
+    outcome = worker.handle(words("SHINE", "RABBIT"))
+
+    assert not outcome.ok and outcome.error_type == "schema_validation"
+    failure = outcome.message
+    worker.schema["dead.letter"].validate(failure)
+    assert failure["source"] == "motion"
+    assert failure["trace_id"] == TRACE
+    payload = failure["payload"]
+    assert "RABBIT" in payload["reason"]
+    assert payload["original_topic"] == "sign.gloss"
+    assert payload["original_trace_id"] == TRACE
+    assert payload["failed_stage"] == "motion"
+    assert payload["retry_count"] == 0
+    assert json.loads(payload["original_message"])["trace_id"] == TRACE
+    assert store.values == {}
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda m: m.update(source="server"),
+        lambda m: m["payload"].update(signs=[]),
+        lambda m: m["payload"]["signs"][0].update(gloss="shine"),
+        lambda m: m["payload"].update(sentence_type="shout"),
+        lambda m: m["payload"].update(start_ms=5, end_ms=1),
+        lambda m: m.pop("trace_id"),
+    ],
+)
+def test_bad_sign_gloss_goes_to_dead_letter(worker, change):
+    message = words("SHINE")
+    change(message)
+    outcome = worker.handle(message)
+
+    assert not outcome.ok and outcome.error_type == "schema_validation"
+    worker.schema["dead.letter"].validate(outcome.message)
+    original = outcome.message["payload"]["original_trace_id"]
+    assert original == message.get("trace_id")
+    assert outcome.message["trace_id"] == (original or outcome.message["trace_id"])
+
+
+@pytest.mark.parametrize(
+    "raw", [b"not json", b"\xff\xfe", b'{"payload": NaN}', b"[1, 2]", b""]
+)
+def test_unreadable_body_goes_to_dead_letter(worker, raw):
+    outcome = worker.handle(raw)
+
+    assert not outcome.ok and outcome.error_type == "schema_validation"
+    worker.schema["dead.letter"].validate(outcome.message)
+    assert outcome.message["payload"]["original_trace_id"] is None
+
+
+def test_storage_failure_is_retried_three_times(pack):
+    recovering = FlakyStore(failures=3)
+    assert MotionWorker(pack, recovering).handle(words("SHINE")).ok
+    assert recovering.calls == 4
+
+    broken = FlakyStore(failures=99)
+    worker = MotionWorker(pack, broken)
+    outcome = worker.handle(words("SHINE"))
+    assert not outcome.ok and outcome.error_type == "processing"
+    assert broken.calls == 4
+    worker.schema["dead.letter"].validate(outcome.message)
+    assert outcome.message["payload"]["retry_count"] == 3
+    assert "redis down" in outcome.message["payload"]["reason"]
+    assert [m["payload"]["event"] for m in outcome.metrics] == ["start", "fail"]
+
+
+def test_gap_seconds_can_be_changed(pack, store):
+    outcome = MotionWorker(pack, store, gap_seconds=0.3).handle(words("OLD", "MAN"))
+    assert outcome.message["payload"]["segments"][1]["start_frame"] == 30 + 9
+
+
+# --- Redis 저장 ---
+
+
+class FakeRedis:
+    def __init__(self):
+        self.calls = []
+
+    def set(self, key, value, ex=None):
+        self.calls.append((key, value, ex))
+
+
+def test_redis_keystore_sets_json_with_ttl():
+    client = FakeRedis()
+    key, size = keystore.RedisKeyStore(client, ttl_seconds=60).put(
+        "t1", {"frames": [None, {}]}
+    )
+
+    assert key == "motion:t1"
+    [(saved_key, value, ttl)] = client.calls
+    assert saved_key == "motion:t1" and ttl == 60
+    assert json.loads(value) == {"frames": [None, {}]}
+    assert size == len(value)
+    assert keystore.DEFAULT_TTL_SECONDS == 86400
+
+
+def test_nan_is_never_written_as_json():
+    with pytest.raises(ValueError):
+        keystore.encode({"frames": [{"pose": [float("nan")]}]})
+
+
+# --- HTTP ---
+
+
+def test_http_motion_and_health(worker, store):
+    with TestClient(create_app(worker)) as client:
+        assert client.get("/health").json() == {"status": "ok", "clips": len(LENGTHS)}
+
+        ok = client.post("/motion", json=words("SHINE", "SMALL", "STAR"))
+        assert ok.status_code == 200
+        assert ok.json()["payload"]["keypoints_key"] in store.values
+
+        bad = client.post("/motion", json=words("RABBIT"))
+        assert bad.status_code == 422
+        assert bad.json()["payload"]["error_type"] == "schema_validation"
+
+        broken = client.post("/motion", content=b"{")
+        assert broken.status_code == 422
+
+
+def test_http_returns_503_when_storage_keeps_failing(pack):
+    with TestClient(create_app(MotionWorker(pack, FlakyStore(failures=99)))) as client:
+        response = client.post("/motion", json=words("SHINE"))
+    assert response.status_code == 503
+    assert response.json()["payload"]["error_type"] == "processing"

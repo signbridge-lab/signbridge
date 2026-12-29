@@ -1,0 +1,4 @@
+*
+!motion/worker/requirements.txt
+!motion/worker/*.py
+!shared/schemas/**
