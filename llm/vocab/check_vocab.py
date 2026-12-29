@@ -36,6 +36,8 @@ DROP = {
 NAMES = {"geppetto", "pinocchio"}
 # 두 단어가 글로스 하나가 되는 경우: 첫 단어 → 뒤에 붙는 단어
 PHRASES = {"wakes": "up", "wake": "up", "every": "day"}
+# 부정하는 no가 넘어가지 않는 경계 (다른 절의 동사 앞에 NOT을 두지 않게)
+CLAUSE_BREAKS = {"BUT", "THEN"}
 MIN_COVERAGE = 0.8
 MIN_TRAIN = 30  # 학습 영상이 이보다 적으면 인식이 불안할 수 있다
 
@@ -74,9 +76,34 @@ def split_sentences(path: Path) -> list[tuple[str, str]]:
     return out
 
 
-def analyze(sentence: str, form_to_gloss: dict[str, str]) -> tuple[list[str], list[str]]:
+def place_not(glosses: list[str], index: int, verbs: set[str]) -> list[str]:
+    """index 자리의 NO(no + 명사)를 NOT으로 바꿔 부정하는 단어 앞에 둔다 (제안서 0003).
+
+    같은 절에서 앞쪽의 가장 가까운 동사, 없으면 뒤쪽 첫 동사 앞에 둔다.
+    동사가 없으면 제자리(명사 앞)에 둔다.
+    """
+    before, after = glosses[:index], glosses[index + 1:]
+    for i in range(len(before) - 1, -1, -1):
+        if before[i] in CLAUSE_BREAKS:
+            break
+        if before[i] in verbs:
+            return before[:i] + ["NOT"] + before[i:] + after
+    for i, g in enumerate(after):
+        if g in CLAUSE_BREAKS:
+            break
+        if g in verbs:
+            return before + after[:i] + ["NOT"] + after[i:]
+    return before + ["NOT"] + after
+
+
+def analyze(
+    sentence: str, form_to_gloss: dict[str, str], verbs: set[str]
+) -> tuple[list[str], list[str]]:
+    # "No."나 "No, ..."처럼 바로 뒤에 문장 부호가 오면 대답이라 NO 그대로 둔다
+    negating = [bool(m[1]) for m in re.finditer(r"\bno\b(\s+[a-z])?", sentence.lower())]
     words = re.findall(r"[a-z']+", sentence.lower())
     glosses, oov = [], []
+    not_at = []
     skip_next = None
     for w in words:
         if skip_next and w == skip_next:
@@ -88,11 +115,15 @@ def analyze(sentence: str, form_to_gloss: dict[str, str]) -> tuple[list[str], li
         if w in NAMES:
             glosses.append(f"fs-{w.upper()}")
             continue
+        if w == "no" and negating.pop(0):
+            not_at.append(len(glosses))
         if w in form_to_gloss:
             glosses.append(form_to_gloss[w])
             skip_next = PHRASES.get(w)
         else:
             oov.append(w)
+    for i in not_at:  # NO 하나가 NOT 하나로 바뀌어 길이는 그대로다
+        glosses = place_not(glosses, i, verbs)
     return glosses, oov
 
 
@@ -100,6 +131,7 @@ def main() -> None:
     rows, form_to_gloss = load_vocab()
     sources = load_sources()
     glosses = [r["gloss"] for r in rows]
+    verbs = {r["gloss"] for r in rows if r["category"] == "행동"}
 
     print(f"어휘 개수: {len(glosses)} (고유 {len(set(glosses))})")
     for g, n in Counter(glosses).items():
@@ -114,7 +146,7 @@ def main() -> None:
     report = []
     for path in sorted((HERE / "texts").glob("*.md")):
         for num, sent in split_sentences(path):
-            g, oov = analyze(sent, form_to_gloss)
+            g, oov = analyze(sent, form_to_gloss, verbs)
             content = len(g) + len(oov)
             cov = len(g) / content if content else 1.0
             used.update(x for x in g if not x.startswith("fs-"))

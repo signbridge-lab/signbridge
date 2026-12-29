@@ -17,3 +17,8 @@ def test_word_after_not_none_when_last_or_missing():
 def test_negation_prompt_extends_lyrics_prompt():
     assert PROMPTS["C_neg"].startswith(PROMPTS["C_lyrics"])
     assert "immediately before the word it negates" in PROMPTS["C_neg"]
+
+
+def test_negation_prompt_splits_no_and_not():
+    assert "Use NO only for" in PROMPTS["C_neg"]
+    assert "WOMAN NOT HAVE BOOK" in PROMPTS["C_neg"]
