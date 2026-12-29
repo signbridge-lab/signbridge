@@ -1,0 +1,7 @@
+# 렌더러 실행 환경. ffmpeg는 따로 설치한다 (맥: brew install ffmpeg).
+-r ../shared/schemas/requirements.txt
+numpy>=2
+scipy>=1.13
+moderngl>=5.10,<6
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
