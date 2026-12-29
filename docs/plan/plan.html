@@ -216,7 +216,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <div class="kicker">Opportunity · 우리가 푸는 방식</div>
     <p style="margin:0;font-size:10.5pt;color:#f3efe7"><b>LLM 번역 + 모션 DB + 3D 아바타</b>로 수어 영상 제작을 자동화하면, 촬영 없이도 <b>어떤 책이든 스캔해서</b>, <b>어떤 동요든 링크만으로</b> 수어로 볼 수 있다. 사람 통역을 대신한다기보다, 통역사가 닿지 않는 일상의 읽기 시간을 채우는 것이 목표다.</p>
   </div>
-  <p class="small" style="margin-top:3mm">※ 통계는 주로 미국·전 세계 자료다. 우리 프로젝트는 ASL(미국 수어)부터 만들고, 국내 농인이 쓰는 KSL(한국 수어)로 넓힐 수 있는 구조로 설계한다. 이 선택의 이유와 한계는 5쪽, 출처는 18쪽.</p>
+  <p class="small" style="margin-top:3mm">※ 통계는 주로 미국·전 세계 자료다. 우리 프로젝트는 ASL(미국 수어)부터 만들고, 국내 농인이 쓰는 KSL(한국 수어)로 넓힐 수 있는 구조로 설계한다. 이 선택의 이유와 한계는 6쪽, 출처는 23쪽.</p>
   <div class="foot"><span class="logo"><i></i>&nbsp;signbridge 프로젝트 기획서</span><span>4</span></div>
 </section>
 
@@ -281,7 +281,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>국내 실사용자가 적다</td><td>국내 농인 대부분은 ASL이 아니라 KSL을 쓴다. 이번 결과물은 국내 농아동이 바로 쓰기보다 <b>기술 검증</b>의 의미가 크다. 대응: 언어를 바꿔 끼울 수 있는 구조로 설계</td></tr>
     <tr><td>사용자 평가 섭외가 어렵다</td><td>ASL 사용자를 국내에서 찾기 어렵다. 대응: 12/29부터 해외 ASL 커뮤니티에 온라인 영상 평가 요청, 안 되면 ASL 학습자로 대체</td></tr>
     <tr><td>단어 영상을 이어 붙인 수어다</td><td>데이터 대부분이 단어 단위라 단어 사이 연결 동작과 문법적 표정(의문·부정 등)이 부족하다. 대응: 아바타 블렌딩과 표정 보정, How2Sign 문장 영상 참고</td></tr>
-    <tr><td>어휘 100개 제한</td><td>사전에 없는 단어는 유사어로 바꾸거나 지문자로 쓴다. 이름·고유명사는 지문자라 아이에게 읽기 어려울 수 있다</td></tr>
+    <tr><td>어휘 100개 제한</td><td>사전에 없는 단어는 유의어 목록에 있으면 바꾸고 없으면 지문자로 쓴다. 이름·고유명사는 지문자라 아이에게 읽기 어려울 수 있다</td></tr>
     <tr><td>영어 콘텐츠</td><td>국내 아이에게는 원문이 외국어다. 앱의 글 표시는 영어 원문 기준</td></tr>
   </table>
 
@@ -296,7 +296,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
 <section class="page">
   <div class="kicker">03 · Service</div>
   <h2>서비스 흐름과 앱 화면</h2>
-  <p class="lead">앱은 서버가 만든 수어 영상을 받아 재생만 한다. 3D 렌더링은 서버(Blender)가 맡아 폰 성능과 상관없이 같은 품질을 낸다. 같은 앱을 웹으로 빌드해 도서관 독서대 화면에도 띄운다(8쪽).</p>
+  <p class="lead">앱은 서버가 만든 수어 영상을 받아 재생만 한다. 3D 렌더링은 서버(Blender)가 맡아 폰 성능과 상관없이 같은 품질을 낸다. 같은 앱을 웹으로 빌드해 도서관 독서대 화면에도 띄운다(9쪽).</p>
 
   <h3>동화 라이브러리: 고르면 책장을 넘기며 바로 수어</h3>
   <img class="shot" src="../images/design/01-story.png">
@@ -365,7 +365,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><th style="width:18%">구분</th><th>내용</th></tr>
     <tr><td>H/W</td><td>Raspberry Pi 4 Model B(램 2GB, 시연 장비), 책 위 카메라 거치대, 7인치 터치 화면, 큰 버튼·LED, (선택) 페이지 넘김 센서</td></tr>
     <tr><td>화면</td><td>Expo 앱의 웹 빌드(react-native-web)를 Chromium 키오스크로 실행. 키오스크 모드는 서가·책 읽기만 보이고, 동요·파일·설정은 숨긴다. 무거우면 mpv로 영상만 재생</td></tr>
-    <tr><td>연결</td><td>파이 → 서버: <span class="mono">input.raw</span>(1차는 HTTP). 서버 → 독서대·앱: 같은 영상 API. 앱과 독서대는 직접 통신하지 않는다</td></tr>
+    <tr><td>연결</td><td>파이 → 서버: 1차·최종 모두 HTTP. 서버 → 독서대·앱: 같은 영상 API. 앱과 독서대는 직접 통신하지 않는다</td></tr>
     <tr><td>글자 읽기</td><td>파이가 글자 영역을 찾아 OCR로 읽고 텍스트 JSON(책·페이지·영역 번호, 촬영 시각, 글자, 신뢰도)만 전송. 사진은 파이 밖으로 안 나간다. 저신뢰 영역만 크롭 업로드는 선택</td></tr>
     <tr><td>운영·보안</td><td>전원을 켜면 systemd로 자동 실행, SSH로 원격 점검, 화면에서 설정·터미널 차단, 파이에 API 키 없음</td></tr>
     <tr><td>담당</td><td>이종연(파이·카메라·GPIO·키오스크 설치), 김형준(앱 키오스크 모드), 신경호(API). 버튼·센서·키오스크 세부 범위는 제안</td></tr>
@@ -378,16 +378,17 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <div class="kicker">04 · System</div>
   <h2>시스템 구성</h2>
   <p class="lead">입력 모듈 → Kafka 이벤트 버스 → LLM 워커 → 모션 워커 → 3D 아바타. 모든 메시지는 문장마다 같은 <span class="mono">trace_id</span>를 끝까지 들고 간다.</p>
-  <img class="shot" src="../images/architecture.png" style="width:74%;margin:0 auto">
+  <img class="shot" src="../images/architecture.png" style="width:73%;margin:0 auto">
   <div class="cap">전체 아키텍처. 실선은 실시간 경로, 점선은 오프라인(미리 만들어 둠), 빨간 선은 최종 출력. 맨 위 줄은 RAG(번역 지식 베이스 · 문서 QA 봇).</div>
 
   <h3>구성 요소와 기술</h3>
   <table>
-    <tr><th style="width:22%">구성 요소</th><th style="width:30%">기술</th><th>하는 일</th></tr>
+    <tr><th style="width:17%">구성 요소</th><th style="width:37%">기술</th><th>하는 일</th></tr>
     <tr><td>수어 독서대</td><td>Raspberry Pi 4, 카메라, YOLO, OCR(Tesseract)</td><td>글자 영역 검출·OCR, 텍스트만 페이지 순서와 함께 전송, 7인치 화면 키오스크</td></tr>
     <tr><td>오디오·자막 입력</td><td>Whisper API, Demucs, SRT/VTT 파서</td><td>동요 반주 제거 후 가사·단어 타임스탬프 생성</td></tr>
     <tr><td>서버·이벤트 버스</td><td>FastAPI, Kafka, PostgreSQL, Redis, Docker, AWS</td><td>정규화, 토픽 연결, 책·페이지 저장 API, WebSocket, 지표·실패 메시지 관리</td></tr>
-    <tr><td>LLM 워커</td><td>LLM API, RAG(pgvector)</td><td>예문 검색(RAG) → ASL 글로스. 없는 단어는 지문자</td></tr>
+    <tr><td>LLM 워커</td><td>LLM API, RAG(pgvector)</td><td>예문 검색(RAG) → ASL 글로스. 없는 단어는 유의어·지문자</td></tr>
+    <tr><td>문서 QA 봇</td><td>LangChain, Chroma, Ollama</td><td>팀 문서 검색(RAG) → 출처와 함께 답변. CLI· <span class="mono">POST /qa</span></td></tr>
     <tr><td>모션 데이터·워커</td><td>MediaPipe, PySpark, PyTorch</td><td>공개 수어 영상에서 키포인트 추출(Spark 배치) → 모션 DB, 수어 인식 모델</td></tr>
     <tr><td>3D 아바타</td><td>Blender, VRM, Python(bpy)</td><td>리타기팅·떨림 필터·블렌딩·표정 → 수어 영상 렌더링</td></tr>
     <tr><td>모바일 앱</td><td>Expo(React Native)</td><td>앱 화면·영상 재생, 웹 빌드는 독서대 키오스크</td></tr>
@@ -557,7 +558,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <li>앱 서가에서 동화 1권을 열어 <b>모든 페이지</b>를 넘기며 페이지별 사전 렌더링 수어 영상이 재생된다.</li>
     <li>유튜브 동요 1곡이 Demucs → Whisper → LLM 워커(번역 RAG) → 모션 워커 → Blender 렌더링을 거쳐 앱에서 수어 영상으로 재생된다.</li>
     <li>아바타에 표정과 손가락 동작이 적용되고, 단어가 바뀔 때 크게 튀지 않는다(팀 육안 검수).</li>
-    <li>사전에 없는 단어는 유사어 대체 또는 지문자로 처리되고, 어휘 밖 글로스가 나오지 않는다.</li>
+    <li>사전에 없는 단어는 유의어 목록 대체 또는 지문자로 처리되고, 어휘 밖 글로스가 나오지 않는다.</li>
     <li>문장마다 <span class="mono">trace_id</span>가 입력부터 영상까지 이어지고, 단계별 처리 시간과 재생 시작 지연의 첫 측정값이 남는다.</li>
     <li>서버 쪽은 로컬에서 <span class="mono">docker compose up</span>으로 실행되고, <span class="mono">main</span>에 <span class="mono">v0.4</span> 태그와 1차 시연 영상이 있다.</li>
   </ol>
@@ -571,7 +572,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <table class="tight">
     <tr><th style="width:15%">이름</th><th>1/22까지 내놓을 것</th></tr>
     <tr><td>김형준</td><td>동화 1권 페이지별 사전 렌더링 영상과 동요 1곡 수어 영상(문장 단위 재생), 이름용 지문자 9자, 앱 APK(서가·책 읽기·동요 화면에서 서버 영상 재생), 1차 통합 점검</td></tr>
-    <tr><td>박은서</td><td>동화 1권 사전 변환(글로스), 동요 1곡 파이프라인(yt-dlp → Demucs → Whisper → 글로스), LLM 워커에 번역 RAG 연결, 유사도 대체·지문자 처리</td></tr>
+    <tr><td>박은서</td><td>동화 1권 사전 변환(글로스), 동요 1곡 파이프라인(yt-dlp → Demucs → Whisper → 글로스), LLM 워커에 번역 RAG 연결, 유의어 대체·지문자 처리</td></tr>
     <tr><td>신경호</td><td>직접 호출 통합 주도, 최소 API(<span class="mono">GET /books</span>, <span class="mono">GET /books/{id}/pages</span>, <span class="mono">POST /songs</span>), Docker Compose 로컬 환경, 문서 QA 봇 CLI 1차, <span class="mono">v0.4</span> 태그</td></tr>
     <tr><td>황유민</td><td>모션 DB 100단어(1/15까지 30단어), 모션 워커 1차(글로스 → 키포인트 조회 → 단어 이어 붙이기), 키포인트 정규화 규칙</td></tr>
     <tr><td>이종연</td><td>Pi 4 YOLO 속도표(사진 파일), YOLO 학습 데이터(폰 촬영·라벨링)·1차 파인튜닝, 카메라 → 서버 시험 연결(카메라 도착 시), 키포인트 품질 검수(주 4시간 이내)</td></tr>
@@ -610,7 +611,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
     <tr><td>Spark 배치 전처리</td><td>황유민</td><td>어휘 100개 키포인트 추출, 단일 프로세스 대비 처리 시간 비교</td></tr>
     <tr><td>수어 인식 + 자동 채점</td><td>황유민·박은서</td><td>Top-1 정확도와 아바타 동작 인식률 수치</td></tr>
     <tr><td>YOLO·엣지 최적화</td><td>이종연</td><td>기본 모델 대비 mAP 비교, Pi 4 형식·양자화별 속도표</td></tr>
-    <tr><td>도서관 수어 독서대 (제안)</td><td>이종연·김형준·신경호</td><td>폰 없이 버튼으로 동화 재생, 스캔 → 나만의 책, 전원 켜면 자동 실행</td></tr>
+    <tr><td>도서관 수어 독서대</td><td>이종연·김형준·신경호</td><td>폰 없이 버튼으로 동화 재생, 스캔 → 나만의 책, 전원 켜면 자동 실행</td></tr>
     <tr><td>RAG 파이프라인</td><td>박은서·신경호·이종연</td><td>번역 RAG 유무별 글로스 일치율, 문서 QA 질문 30개 Recall@5·정확도</td></tr>
     <tr><td>아바타 표정·손</td><td>김형준</td><td>원본 대비 손가락 각도·표정 수치 차이 표</td></tr>
     <tr><td>모바일 앱</td><td>김형준</td><td>안드로이드 폰에서 4가지 기능, 지연 스트리밍 재생, 접근성 점검</td></tr>
@@ -638,7 +639,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <h3>점검 규칙</h3>
   <ul class="clean">
     <li><b>1/22 1차 점검</b>: 위 1차 완료 기준 6가지를 시연으로 확인하고 <span class="mono">v0.4</span> 태그. 1/22 중간 발표에서 1차 프로토타입을 시연하고 리스크를 공유한다. 못 한 항목은 1/25 회고에서 최종 범위를 다시 정한다.</li>
-    <li><b>2/5 필수 점검</b>: PM이 필수 항목 11개를 점검표로 확인한다. 통과해야 선택 항목을 시작하고, 못 하면 2/6~2/12를 필수 마무리에 쓴다.</li>
+    <li><b>2/5 필수 점검</b>: PM이 필수 항목 12개를 점검표로 확인한다. 통과해야 선택 항목을 시작하고, 못 하면 2/6~2/12를 필수 마무리에 쓴다.</li>
     <li><b>2/19 코드 확정</b>: <span class="mono">v1.0</span> 태그와 통합 테스트 결과 보고서. 이후 버그 수정만, 2/19~2/22 리허설, <b>2/23 최종 발표</b>.</li>
   </ul>
 
@@ -727,7 +728,7 @@ ol.chk li:before{content:counter(c);position:absolute;left:0;top:.3mm;width:4.6m
   <table>
     <tr><th style="width:30%">리스크</th><th>대응</th></tr>
     <tr><td>3D 리타기팅 난이도로 일정 지연</td><td>1/4~1/8 PoC 후 결정. 실패 시 2D 키포인트 스켈레톤으로 대체</td></tr>
-    <tr><td>LLM이 사전에 없는 단어 출력</td><td>어휘 JSON enum 제한 → RAG로 사전·예문 제공 → 임베딩 유사도 대체 → 지문자</td></tr>
+    <tr><td>LLM이 사전에 없는 단어 출력</td><td>어휘 JSON enum 제한 → RAG로 사전·예문 제공 → 유의어 목록 대체 → 지문자</td></tr>
     <tr><td>문서 QA 봇의 지어낸 답</td><td>검색된 문서 안에서만 답하고 출처 표시, 근거가 없으면 '찾지 못함'</td></tr>
     <tr><td>RunPod GPU 부족·메모리 부족</td><td>RunPod의 다른 GPU로 전환, 24GB GPU가 없으면 보조 모델 gemma4:12b 사용. 그동안 검색된 문서와 출처만 표시</td></tr>
     <tr><td>렌더링·API 지연 누적</td><td>지연 스트리밍(60초 여유), 앞 문장 재생 중 다음 문장 렌더링, Redis 캐싱, 워커 병렬화</td></tr>
