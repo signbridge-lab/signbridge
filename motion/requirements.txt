@@ -10,3 +10,6 @@ pyarrow>=17
 pyspark>=4.0,<5
 pytest>=8
 ruff>=0.6
+# 모션 워커(motion/worker)와 그 테스트
+-r worker/requirements.txt
+httpx>=0.28,<1  # FastAPI TestClient

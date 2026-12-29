@@ -4,6 +4,7 @@
 *.webm
 *.avi
 *.parquet
+*.npz
 *.task
 *.tflite
 *.pt

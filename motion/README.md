@@ -189,3 +189,80 @@ python motion/data/trim_segments.py C:/signbridge-data/keypoints/all100 C:/signb
 ```powershell
 python -m pytest motion/tests
 ```
+
+## 모션 워커 (`worker/`, 1차)
+
+`sign.gloss` 메시지를 받아 단어별 키포인트를 이어 붙이고, Redis `motion:<trace_id>`에 저장한 뒤
+키만 담은 `sign.motion`을 돌려준다. 1차 프로토타입은 HTTP로 부르고 1/25부터 Kafka 컨슈머가 같은 함수를 부른다.
+
+> Redis에 넣는 형식, 빈 구간 길이, 지문자 처리는 **팀 합의 전 임시값**이다(#98). 스키마(`shared/schemas`)는 바꾸지 않았다.
+
+| 파일 | 하는 일 | 나중에 바뀌는 것 |
+| --- | --- | --- |
+| `build_pack.py` | 모션 DB 영상의 Parquet을 수어 구간만 잘라 클립 폴더(레포 밖)로 저장 | 보간·좌표 규칙이 바뀌면 다시 돌린다 |
+| `clips.py` | 글로스 이름으로 클립 읽기 | 모션 DB(PostgreSQL) 읽기로 교체 |
+| `transform.py` | 좌표 변환 자리. 지금은 MediaPipe 값 그대로(`coords: mediapipe-raw`) | 어깨 기준 규칙 확정 뒤 채움 |
+| `concat.py` | 이어 붙이기, 단어 사이 빈 구간, 단어별 프레임 구간 | |
+| `keystore.py` | Redis 저장 (JSON 문자열, 기본 24시간 보관) | |
+| `service.py` | 검사 → 읽기 → 변환 → 이어 붙이기 → 저장 → `sign.motion`. 실패는 `dead.letter` 모양으로 | |
+| `app.py` | `POST /motion`, `GET /health` | Kafka 컨슈머 추가 |
+
+### 실행
+
+```powershell
+# 1) 클립 폴더 만들기 (한 번). 구간 CSV는 trim_segments.py 결과이고 없으면 영상 전체를 쓴다.
+python -m motion.worker.build_pack --manifest C:/signbridge-data/manifests/all100_clean.csv `
+  --keypoints C:/signbridge-data/keypoints/all100 `
+  --segments C:/signbridge-data/manifests/motion_db_segments.csv --out C:/signbridge-data/motion_pack
+
+# 2) 워커 띄우기 (REDIS_URL이 없으면 메모리에만 저장한다)
+$env:MOTION_PACK_DIR = "C:/signbridge-data/motion_pack"; $env:REDIS_URL = "redis://localhost:6379/0"
+python -m uvicorn motion.worker.app:app --port 8001
+
+# 3) 불러 보기
+curl.exe -X POST http://localhost:8001/motion -H "Content-Type: application/json" `
+  --data-binary "@shared/schemas/examples/valid/sign.gloss.json"
+```
+
+Docker: `docker build -f motion/worker/Dockerfile -t signbridge-motion-worker .` 후 클립 폴더를
+`/data/motion_pack`에 읽기 전용으로 붙여 띄운다(포트 8001). 클립 폴더는 ASL Citizen에서 나온 값이라
+이미지·레포·공개 링크에 넣지 않는다.
+
+### 주고받는 것
+
+- 요청 본문은 `sign.gloss`, 성공 응답(200)은 `sign.motion` 메시지다. `trace_id`, `sentence_type`은 받은 값 그대로다.
+- `segments`의 `end_frame`은 그 단어의 마지막 프레임 번호다. 단어 사이는 0.2초(30fps에서 6프레임)를 비운다.
+- 실패 응답 본문은 `dead.letter` 메시지다. 형식이 안 맞거나 모션 DB에 없는 단어면 422(다시 시도 안 함),
+  클립 읽기·Redis 저장 실패면 3번 다시 시도한 뒤 503.
+- `type: fingerspell`은 지문자 동작 데이터가 아직 없어 건너뛰고 `metrics`의 `extra.skipped_fingerspell`에 남긴다.
+  지문자뿐인 문장은 실패(503)로 돌려준다.
+- `metrics`(start·done·fail)와 `dead.letter`는 1차에는 로그에 한 줄씩 남긴다. Kafka 전환 때 토픽으로 보낸다.
+
+읽는 쪽(서버)은 응답의 `keypoints_key`로 한 번만 읽으면 된다. 24시간이 지나면 키가 없다(`None`).
+
+```python
+import json, redis
+
+r = redis.Redis.from_url("redis://localhost:6379/0")
+raw = r.get(sign_motion["payload"]["keypoints_key"])  # 예: motion:6f1c2a90-...
+document = json.loads(raw)  # 아래 모양. document["frames"][n]이 n번째 프레임
+```
+
+Redis `motion:<trace_id>`의 값(JSON 문자열 하나):
+
+```json
+{"version": 0, "trace_id": "...", "fps": 30, "frame_count": 152, "coords": "mediapipe-raw",
+ "frames": [{"pose": [], "pose_world": [], "left_hand": null, "right_hand": [],
+             "left_hand_world": null, "right_hand_world": [], "blendshapes": []}, null]}
+```
+
+| 값 | 내용 |
+| --- | --- |
+| `pose` | 몸 33점 × (x, y, z, 보임 정도), 화면 기준 |
+| `pose_world` | 몸 33점 × 3D |
+| `left_hand`, `right_hand` | 손 21점 × (x, y, z), 화면 기준. 못 잡은 프레임은 `null` |
+| `left_hand_world`, `right_hand_world` | 손 21점 × 3D. 못 잡은 프레임은 `null` |
+| `blendshapes` | 표정 수치 52개. 얼굴 점 478개는 크기 때문에 넣지 않는다 |
+| 프레임 전체가 `null` | 단어 사이 빈 구간. 블렌딩은 아바타가 맡는다 |
+
+테스트(`tests/test_worker.py`)는 손으로 만든 가짜 키포인트만 쓴다.

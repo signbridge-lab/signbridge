@@ -1,0 +1,7 @@
+# 모션 워커 실행 환경 (Docker 이미지에 들어가는 것만). MediaPipe·Spark·pandas는 넣지 않는다.
+# 클립 폴더를 만드는 build_pack.py와 테스트는 motion/requirements.txt 환경에서 돌린다.
+-r ../../shared/schemas/requirements.txt
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+redis>=5,<9
+numpy>=2
