@@ -74,3 +74,61 @@ python "$REPO_DIR/edge/benchmark_yolo.py" "$IMAGE" --model yolov8n_640.onnx --im
 | ONNX Runtime | 640×640 | 520.78 | 547.22 | 1.83 |
 
 Pi 4에서는 여섯 조건 모두 전체 예측 기준 1 FPS를 넘었다. NCNN이 두 해상도에서 가장 빨랐고, 320×320에서 8.02 FPS를 기록했다. 이번 측정은 기본 YOLOv8n의 예측 속도 비교에 한정했다. 동화책 글자 영역 검출 정확도는 글자 검출용 모델로 별도 평가해야 한다.
+
+## SB-9 Tesseract OCR 시간·정확도 측정
+
+Pi 4에서 원근 보정한 시험 페이지 1장으로 Tesseract의 페이지당 처리 시간과 글자 오류율(CER)을 측정한다. 시험 페이지에는 `Line N: The quick brown fox jumps` 문장이 18줄 있다. 사진 파일은 저장소에 넣지 않는다.
+
+### OCR 준비
+
+```bash
+sudo apt install -y tesseract-ocr tesseract-ocr-eng
+tesseract --version
+IMAGE="$HOME/20261216-115826_after.jpg"
+```
+
+`IMAGE`에는 Pi에 있는 사진의 절대 경로를 넣는다.
+
+### 처리 시간
+
+같은 사진으로 3회 실행하고 `real` 시간의 평균을 구한다. 프로그램 시작과 이미지 읽기 시간도 포함된다.
+
+```bash
+for i in 1 2 3; do time tesseract "$IMAGE" stdout -l eng --psm 6 >/dev/null; done
+```
+
+### 글자 오류율(CER)
+
+CER은 OCR 결과를 정답과 똑같이 만드는 데 필요한 글자 삽입·삭제·교체 횟수를 정답 글자 수로 나눈 값이다. 공백과 줄바꿈도 글자로 센다.
+
+```bash
+tesseract "$IMAGE" stdout -l eng --psm 6 > ocr.txt
+python3 - <<'PY'
+answer = "\n".join(f"Line {i}: The quick brown fox jumps" for i in range(1, 19))
+result = open("ocr.txt", encoding="utf-8").read().strip()
+
+row = list(range(len(result) + 1))
+for i, a in enumerate(answer, 1):
+    new = [i]
+    for j, b in enumerate(result, 1):
+        new.append(min(row[j] + 1, new[-1] + 1, row[j - 1] + (a != b)))
+    row = new
+print(f"CER {row[-1]}/{len(answer)} = {row[-1] / len(answer):.2%}")
+PY
+```
+
+### OCR 실측 결과
+
+2026-12-22에 Raspberry Pi 4 Model B(2GB), Tesseract 5.5.0, `-l eng --psm 6`으로 측정했다.
+
+| 항목 | 결과 |
+| --- | ---: |
+| 1회 | 1.809초 |
+| 2회 | 1.622초 |
+| 3회 | 1.620초 |
+| 평균 | 1.68초/페이지 |
+| CER | 0.97% (6/620) |
+
+페이지당 10초 이내 기준을 만족해 해상도·전처리·OCR 설정은 조정하지 않았다. 18줄의 문장은 모두 맞게 읽었고, 오류는 페이지에 없는 `|` 3개와 함께 들어간 공백 2개, 줄바꿈 1개다.
+
+같은 문장이 반복되는 시험 페이지 1장으로 측정한 예비 결과다. 그림이 있는 페이지, 다양한 글꼴, 휘어진 페이지에서는 시간과 정확도가 달라질 수 있어 실제 동화책 페이지로 다시 측정해야 한다.
