@@ -45,7 +45,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 
 ## Kafka topics
 | topic | producer | consumer |
-| input.raw | Lee Jongyeon (camera), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
+| input.raw | Lee Jongyeon (camera, sent over HTTP; the server publishes it), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
 | text.clean | Shin Kyeongho | Park Eunseo (LLM worker) |
 | sign.gloss | Park Eunseo | Hwang Yumin (motion worker) |
 | sign.motion | Hwang Yumin | Shin Kyeongho (WebSocket) → Kim Hyoungjun (avatar) |
@@ -147,7 +147,7 @@ Until the 1st prototype (1/22), build the same flow with direct calls, no Kafka.
 - [ ] 12/29–12/31: GitHub repo setup (folders, branch protection, CODEOWNERS, PR/issue templates), JSON schema draft (with Kim Hyoungjun)
 - [ ] 1/4–1/8: FastAPI skeleton, local Kafka/PostgreSQL/Redis via Docker Compose, CI workflow
 - [ ] 1/6–1/15: create 6 Kafka topics (incl. dead.letter); topics only, real requests stay on direct HTTP calls until the 1st prototype
-- [ ] 1/11–1/15: mock-data API (for each part's tests), sentence normalization logic, pgvector extension and the gloss_kb table; collect team docs, chunk, embed and index them in Chroma (1/6–1/15); set up the LLM server (RunPod, Ollama) and measure both models (memory, answer time, accuracy)
+- [ ] 1/11–1/15: mock-data API (for each part's tests), sentence normalization logic, pgvector extension and the gloss_kb table, Chroma store (added to docker compose); collect team docs, chunk, embed and index them in Chroma (1/6–1/15); set up the LLM server (RunPod, Ollama) and measure both models (memory, answer time, accuracy)
 - [ ] 1/18–1/22: lead 1st prototype integration (one storybook + one song, direct calls), minimal library API (GET /books, GET /books/{id}/pages) and POST /songs, doc QA bot CLI v1 (retrieve from Chroma → answer with Ollama → citations), tag v0.4 (1/22)
 - [ ] 1/25–1/29: switch the real request path from direct calls to Kafka, library/my-book storage API, document QA API (connect the docqa module to POST /qa), WebSocket gateway (sign.motion → avatar), first AWS deploy
 - [ ] 2/1–2/5: prepare demo of reprocessing after worker restart, metrics collection, Redis caching

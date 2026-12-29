@@ -65,7 +65,7 @@ flowchart LR
 - [ ] **12/29~12/31**: GitHub 레포 세팅(폴더, 브랜치 보호, CODEOWNERS, PR·이슈 템플릿), JSON 스키마 초안(김형준과)
 - [ ] **1/4~1/8**: FastAPI 뼈대, Kafka·PostgreSQL·Redis를 Docker Compose로 로컬 구성, CI 워크플로
 - [ ] **1/6~1/15**: Kafka 토픽 6개(`dead.letter` 포함) 생성(토픽만 준비, 1차까지 실제 요청은 HTTP 직접 호출)
-- [ ] **1/11~1/15**: 목업 데이터 API(파트별 테스트용), 문장 정규화 로직, pgvector 확장과 `gloss_kb` 표, 팀 문서 수집·청크·임베딩·Chroma 색인(1/6~1/15), 문서 QA LLM 서버(RunPod·Ollama) 구축과 두 모델 측정
+- [ ] **1/11~1/15**: 목업 데이터 API(파트별 테스트용), 문장 정규화 로직, pgvector 확장과 `gloss_kb` 표, Chroma 저장소(docker compose에 추가), 팀 문서 수집·청크·임베딩·Chroma 색인(1/6~1/15), 문서 QA LLM 서버(RunPod·Ollama) 구축과 두 모델 측정
 - [ ] **1/18~1/22**: 1차 프로토타입 통합 주도(동화 1권 + 동요 1곡, 직접 호출), 최소 라이브러리 API(`GET /books`, `GET /books/{id}/pages`)와 `POST /songs`, 문서 QA 봇 CLI 1차(검색·답변·출처), `v0.4` 태그(1/22)
 - [ ] **1/25~1/29**: 실제 요청 경로를 직접 호출에서 Kafka로 전환, 라이브러리·나만의 책 저장 API, 문서 QA 봇을 `POST /qa`에 연결, WebSocket 게이트웨이(`sign.motion` → 아바타), AWS 최초 배포
 - [ ] **2/1~2/5**: 워커 재시작 후 메시지 재처리 시연 준비, `metrics` 수집, Redis 캐싱

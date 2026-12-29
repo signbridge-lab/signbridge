@@ -45,7 +45,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 
 ## Kafka topics
 | topic | producer | consumer |
-| input.raw | Lee Jongyeon (camera), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
+| input.raw | Lee Jongyeon (camera, sent over HTTP; the server publishes it), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
 | text.clean | Shin Kyeongho | Park Eunseo (LLM worker) |
 | sign.gloss | Park Eunseo | Hwang Yumin (motion worker) |
 | sign.motion | Hwang Yumin | Shin Kyeongho (WebSocket) → Kim Hyoungjun (avatar) |
@@ -117,7 +117,7 @@ You are now helping Lee Jongyeon. Fit all code, explanations and schedule sugges
 
 ## At a glance
 - Folders: edge/, ml/ (YOLO training)
-- Produces: input.raw (camera), metrics, dead.letter
+- Produces: camera OCR text via the server API (HTTP; the server publishes input.raw), metrics, dead.letter
 - Consumes: nothing (camera frames directly)
 - Required items (done by 2/5): YOLO fine-tuning and edge optimization (mAP vs. baseline, Pi 4 speed table per format/quantization); library reading stand (proposal: big button plays a library book on the 7-inch screen without a phone, autostart on power-on); reading-stand book scanning (my book) as part of the core pipeline; document QA evaluation with 30 questions (Recall@5, answer accuracy, refusal accuracy).
 
@@ -138,26 +138,26 @@ Build the shared library sign-language reading stand on the Raspberry Pi 4 (see 
 - Capture/preprocess: Picamera2, OpenCV
 - Detection: Ultralytics YOLO (training), NCNN or ONNX Runtime (Pi inference)
 - Labeling/training: Label Studio or Roboflow; Colab or RunPod
-- Transport: confluent-kafka (direct HTTP calls until the 1st prototype (1/22))
+- Transport: server API over HTTP in both the 1st prototype and the final phase; the server publishes input.raw
 - Document QA evaluation: Shin Kyeongho's docqa CLI (`python -m docqa ask "..."`) and POST /qa, a 30-question list, a results table
 
 ## Pipeline
-Real-time on Pi: Picamera2 capture → OpenCV resize → YOLO detection (NCNN light model) → OCR on the Pi → publish text only to input.raw.
+Real-time on Pi: Picamera2 capture → OpenCV resize → YOLO detection (NCNN light model) → OCR on the Pi → send text only to the server API (HTTP); the server publishes input.raw.
 Offline training: photograph storybook pages/printed text → label 300–500 images → fine-tune on Colab/RunPod → convert to NCNN → deploy to Pi.
 
 ## Tasks by date
-- [ ] 12/29–12/31: install Pi OS, verify camera, propose camera input message format (including page number)
+- [ ] 12/29–12/31: install Pi OS, verify camera, propose camera input message format (including page number); start shooting and labeling YOLO training photos (storybook pages, printed text; done by 1/8); start Pi speed, OCR and memory measurements (done by 1/8)
 - [ ] 1/4–1/8: measure light YOLO FPS on Pi 4, report PyTorch vs NCNN vs ONNX (and quantization); check memory with camera + inference + Chromium kiosk (sample web build) together; measure Tesseract OCR time and accuracy per page. If a page takes >10 s, tune resolution/preprocessing; if still slow, reduce model size and OCR settings further
-- [ ] 1/11–1/15: shoot training photos (storybook pages, printed text) and start labeling; help with WLASL download and video filtering (≤4 h/week); LLM benchmark data preprocessing (with Park Eunseo)
-- [ ] 1/18–1/22: trial camera → server direct call (camera scanning is outside the 1st prototype scope); proposal: show one library book on the 7-inch screen via the app's web build in kiosk mode; start keypoint quality review (≤4 h/week)
-- [ ] 1/25–1/29: deploy fine-tuned YOLO to Pi, switch to Kafka producer, systemd autostart and LED status, finish keypoint review; doc QA evaluation (30 questions)
-- [ ] 2/1–2/5: reading stand scan → my book → screen playback, page-turn detection, real-environment tests (lighting, distance, angle, page curl), send only when text detected, write mAP comparison table
+- [ ] 1/11–1/15: start the 1st YOLO fine-tuning (PC/Colab); help with sign-video download and filtering (≤4 h/week); LLM benchmark data preprocessing (with Park Eunseo)
+- [ ] 1/18–1/22: finish and validate the 1st YOLO fine-tuning; trial camera → server direct call (camera scanning is outside the 1st prototype scope); proposal: show one library book on the 7-inch screen via the app's web build in kiosk mode; start keypoint quality review (≤4 h/week)
+- [ ] 1/25–1/29: deploy fine-tuned YOLO to Pi, send OCR text to the server API (HTTP; the server publishes input.raw), mAP comparison table, systemd autostart and LED status, finish keypoint review; doc QA evaluation (30 questions)
+- [ ] 2/1–2/5: reading stand scan → my book → screen playback, page-turn detection, real-environment tests (lighting, distance, angle, page curl), send only when text detected
 - [ ] 2/10–2/19: RAG evaluation automation and answer-quality monitoring (2/10–2/12, with Park Eunseo), stabilize, summarize evaluation results; optional: offline cache of library videos, low-confidence crop upload
 - [ ] 2/19–2/23: set up the reading stand on site (book stand, lighting, screen, button), rehearsal
 
 ## I/O
 - Input: Pi camera frames
-- Output: input.raw topic (only when text is detected; OCR text from the Pi, never photos; confidence = OCR confidence; shape = proposals/0001 item 10, added at schema finalization)
+- Output: server API over HTTP, published to input.raw by the server (only when text is detected; OCR text from the Pi, never photos; confidence = OCR confidence; shape = proposals/0001 item 10, added at schema finalization)
 {
   "source": "camera",
   "payload": {
@@ -180,8 +180,8 @@ Offline training: photograph storybook pages/printed text → label 300–500 im
 5. Fine-tuning: on Colab or RunPod, `yolo train data=text.yaml model=<light model>.pt imgsz=640`, compare mAP of two models on the same val set. Base YOLO has no text class, so the baseline is "model trained only on a public text-detection dataset" and the comparison is "that model further trained on our photos".
 6. Convert/deploy: on a laptop, `yolo export model=best.pt format=ncnn imgsz=320`, copy to Pi. Never train on the Pi.
 7. Send logic: OCR on the Pi only the regions above the detection confidence threshold and send only the text; do not resend text at the same position for a few seconds (avoid duplicates and API cost). If OCR confidence is low, prompt a rescan, or (only when the optional setting is on) send that region's crop (JPEG ≤300 KB) for the server to read and delete. Include captured_at and frame_id in each message for dedup and latency measurement. Scan books page by page: when a page change is detected, assign the next page number and send that page's text regions top to bottom; scan start/end groups one book (book_id/page_no are a schema change proposal, finalized during 1/11–1/15).
-8. Failure handling: if server/Kafka disconnects, queue locally and resend after recovery.
-9. Security: only Kafka connection info on the Pi, never API keys. Never store photos. Lock the kiosk (no settings or terminal from the touch screen); manage over SSH with keys.
+8. Failure handling: if the server disconnects, queue locally and resend after recovery.
+9. Security: only the server address on the Pi, never API keys or Kafka connection info. Never store photos. Lock the kiosk (no settings or terminal from the touch screen); manage over SSH with keys.
 10. Data support (1/6–1/29, ≤4 h/week): if labeling/fine-tuning slips, cut support time and tell the PM. Filter WLASL videos with cut-off or blurry hands; visualize extracted keypoints and mark hand-detection failures.
 11. Document QA evaluation: collect 30 questions from teammates (25 answerable from the docs, 5 not). Ask them through Shin Kyeongho's docqa CLI or POST /qa and record Recall@5, answer accuracy (scored by a person) and refusal accuracy for the 5 unanswerable ones. Judge whether each cited file and section really supports the answer. If time is short, compare the main and backup models on the same questions. Automate the run with Park Eunseo in 2/10–2/12.
 
@@ -208,7 +208,7 @@ Offline training: photograph storybook pages/printed text → label 300–500 im
 
 ## Collaboration
 - Park Eunseo: OCR text format, handling OCR typos, (optional) low-confidence crop path
-- Shin Kyeongho: Kafka connection info, server endpoints, video API used by the kiosk (same as the app)
+- Shin Kyeongho: server endpoints (HTTP), video API used by the kiosk (same as the app)
 - Kim Hyoungjun: app web build kiosk mode, big-button key handling, adding `ocr_text` to the schema
 - Hwang Yumin: agree on dataset filtering and keypoint review criteria
 - Shin Kyeongho (doc QA): how to run the CLI and POST /qa for the evaluation, and the answer format; Park Eunseo: benchmark data and RAG evaluation automation
@@ -217,7 +217,7 @@ Offline training: photograph storybook pages/printed text → label 300–500 im
 Detection and OCR run only on a button press or page change, so real-time speed is not needed. If a page takes >10 s after the 1/8 measurement, lower the input resolution, OCR only detected regions, add grayscale/binarization; if still slow, reduce model size and OCR settings further. Photos are never sent to the server for processing. If the kiosk is too heavy on 2 GB RAM, trim the kiosk mode or use mpv. If labeling time is short, start with 300 images and supplement with a public text-detection dataset.
 
 ## Especially avoid in this part
-- Never put API keys in Raspberry Pi code or config. Only Kafka connection info goes on the Pi.
+- Never put API keys in Raspberry Pi code or config. Only the server address goes on the Pi.
 - Never run YOLO training on the Pi. Train on Colab/RunPod; the Pi only runs inference with the NCNN-converted model.
 - Do not send frames with no detected text; never send photos (optional low-confidence crops ≤300 KB only).
 - Plan Hwang Yumin data support at ≤4 hours/week.

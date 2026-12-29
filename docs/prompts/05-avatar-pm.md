@@ -45,7 +45,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 
 ## Kafka topics
 | topic | producer | consumer |
-| input.raw | Lee Jongyeon (camera), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
+| input.raw | Lee Jongyeon (camera, sent over HTTP; the server publishes it), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
 | text.clean | Shin Kyeongho | Park Eunseo (LLM worker) |
 | sign.gloss | Park Eunseo | Hwang Yumin (motion worker) |
 | sign.motion | Hwang Yumin | Shin Kyeongho (WebSocket) → Kim Hyoungjun (avatar) |
@@ -141,7 +141,7 @@ PM: 12/29–12/31 checks (license, budget, recruiting) → finalize schemas in s
 The finalized schema becomes the message format the avatar receives.
 
 ## Tasks by date
-- [ ] 12/29–12/31: lead UR/SR writing, JSON schema draft (with Shin Kyeongho), check dataset licenses, library story list and children's-song copyright, API limit ($100), user-evaluation recruiting channels
+- [ ] 12/29–12/31: lead UR/SR writing, JSON schema draft (with Shin Kyeongho), check dataset licenses, library story list and children's-song copyright, API limit ($100), user-evaluation recruiting channels; start avatar selection, retargeting PoC and the keypoint coordinate agreement
 - [ ] 1/4–1/8: choose VRM avatar (verify full finger bones and Perfect Sync expressions), retargeting PoC for 5 handshapes and 3 expressions. Decide by 1/8: avatar character, and keep 3D or fall back to 2D skeleton
 - [ ] 1/11–1/15: play one word's keypoints on the avatar, agree keypoint coordinate system (with Hwang Yumin)
 - [ ] 1/18–1/22: 1st prototype: pre-render all 18 pages of Pinocchio and one song (Twinkle Twinkle Little Star), fingerspelling for the names in the book (9 letters C E G H I N O P T), sentence-level playback

@@ -45,7 +45,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 
 ## Kafka topics
 | topic | producer | consumer |
-| input.raw | Lee Jongyeon (camera), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
+| input.raw | Lee Jongyeon (camera, sent over HTTP; the server publishes it), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
 | text.clean | Shin Kyeongho | Park Eunseo (LLM worker) |
 | sign.gloss | Park Eunseo | Hwang Yumin (motion worker) |
 | sign.motion | Hwang Yumin | Shin Kyeongho (WebSocket) → Kim Hyoungjun (avatar) |
@@ -143,13 +143,13 @@ Eval/improve: 100 reference sentences → gloss match rate → prompt improvemen
 Audio and subtitles enter the server via input.raw; the server's cleaned sentences come to the LLM worker via text.clean.
 
 ## Tasks by date
-- [ ] 12/29–12/31: choose 100 target words (with Hwang Yumin; prioritize frequent fairy-tale words: characters, animals, actions, places, plus emotions like HAPPY, SAD, ANGRY, SCARED; include frequent children's-song lyric words; based on the library candidates Kim Hyoungjun picks), propose gloss JSON format, compare 2 LLM models on 10 sentences and pick one
+- [ ] 12/29–12/31: choose 100 target words (with Hwang Yumin; prioritize frequent fairy-tale words: characters, animals, actions, places, plus emotions like HAPPY, SAD, ANGRY, SCARED; include frequent children's-song lyric words; based on the library candidates Kim Hyoungjun picks), propose gloss JSON format, compare 2 LLM models on 10 sentences and pick one; start the subtitle parser and the 100 reference gloss sentences
 - [ ] 1/4–1/8: on 3 YouTube children's songs, compare Whisper accuracy and word timestamps with/without Demucs; verify YouTube audio fetching (including from AWS); gloss prompt PoC (10 storybook/lyric sentences); compare embedding models and PoC example retrieval with Chroma
-- [ ] 1/11–1/15: finish subtitle parser + sentence splitting, LLM worker v1 (vocab enum restriction, schema validation), start writing 100 reference gloss sentences; start the translation knowledge base (100 dictionary entries, gloss rules, examples), LLM benchmark data preprocessing (with Lee Jongyeon)
-- [ ] 1/18–1/22: 1st prototype: pre-convert one library storybook to gloss and connect one YouTube children's song (yt-dlp → Demucs → Whisper → gloss); connect translation RAG to the LLM worker (pgvector retrieval → prompt), handle words not in DB via embedding-similarity substitution and fingerspelling
-- [ ] 1/25–1/29: connect YouTube song input (yt-dlp → Demucs → Whisper → input.raw), switch to Kafka consumer, check reading-stand OCR text input (OCR typo handling)
-- [ ] 2/1–2/5: refine story-sentence simplification and lyric paraphrasing prompts, pre-convert library fairy tales (gloss), avatar auto-scoring script (write first with Hwang Yumin's interim model at 1/29, swap in final model during 2/1–2/5)
-- [ ] 2/10–2/19: gloss accuracy evaluation (no vocab limit / vocab limit + fixed few-shot / vocab limit + RAG), RAG evaluation automation and answer-quality monitoring (2/10–2/12, with Lee Jongyeon), (optional) song beat sync
+- [ ] 1/11–1/15: finish subtitle parser + sentence splitting, LLM worker v1 (vocab enum restriction, schema validation), finish the 100 reference gloss sentences; start the translation knowledge base (100 dictionary entries, gloss rules, examples), LLM benchmark data preprocessing (with Lee Jongyeon)
+- [ ] 1/18–1/22: 1st prototype: pre-convert one library storybook to gloss and connect one YouTube children's song (yt-dlp → Demucs → Whisper → gloss); connect translation RAG to the LLM worker (pgvector retrieval → prompt), handle words not in DB via the synonym list and fingerspelling
+- [ ] 1/25–1/29: first gloss accuracy evaluation (3 conditions), avatar auto-scoring script with Hwang Yumin's interim model (by 1/29), connect YouTube song input (yt-dlp → Demucs → Whisper → input.raw), switch to Kafka consumer, check reading-stand OCR text input (OCR typo handling)
+- [ ] 2/1–2/5: refine story-sentence simplification and lyric paraphrasing prompts, pre-convert library fairy tales (gloss), switch avatar auto-scoring to the final model
+- [ ] 2/10–2/19: final re-measurement of gloss accuracy (no vocab limit / vocab limit + fixed few-shot / vocab limit + RAG), RAG evaluation automation and answer-quality monitoring (2/10–2/12, with Lee Jongyeon), (optional) song beat sync
 - [ ] 2/19–2/23: prepare demo storybook and song clips (check copyright), evaluation slides
 
 ## I/O
@@ -177,7 +177,7 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 2. Whisper call: enable word-level timestamps, group results by sentence boundaries (period, long pause), attach start_ms/end_ms per sentence.
 3. Subtitles: read cues with pysrt/webvtt-py; merge sentences spanning multiple cues into one.
 4. Prompt structure: system instructions (role, rules) + allowed vocabulary list + 5 RAG-retrieved examples and related rules + input sentence (keep a fixed few-shot version for comparison); force output with JSON schema. Split long story sentences into short simple ones, paraphrase lyrics (repetition, metaphors) into plain sentences, then convert to gloss. Keep emotion words in emotional sentences.
-5. Output validation: check schema with pydantic. Replace an out-of-vocabulary gloss with the nearest word only if embedding similarity ≥0.8 and same part of speech (prevents meaning shifts like HAPPY → SAD); otherwise use fingerspell. Log substitutions to metrics and count them separately in evaluation.
+5. Output validation: check schema with pydantic. Replace an out-of-vocabulary word only if it is in the synonym list (llm/vocab/synonyms.csv, e.g. large → BIG); otherwise use fingerspell. Log substitutions to metrics and count them separately in evaluation.
 6. Camera text: the reading stand (Pi) sends OCR text, so the LLM worker makes gloss through the same flow as other text. OCR typos can occur, so tell the prompt to fix spelling errors from context. Only when the optional low-confidence crop setting is on, read that crop with the multimodal LLM.
 7. Cost: cache identical sentences in Redis (key = sentence hash); use mock responses during development; record daily usage.
 8. Evaluation data: pick 100 storybook and song-lyric sentences (both included, from copyright-safe sources) that are ≥80% expressible with the 100 words. Park Eunseo writes reference gloss based on 2 ASL dictionaries (e.g., Handspeak, Lifeprint); Hwang Yumin cross-checks; PM decides on disagreements. Compare match rate with and without vocab restriction.
@@ -210,7 +210,7 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 - Lee Jongyeon (RAG): benchmark data preprocessing (1/11–1/15), RAG evaluation automation and answer-quality monitoring (2/10–2/12)
 
 ## Especially avoid in this part
-- Never output gloss outside the vocabulary (motion DB). Substitute only if embedding similarity ≥0.8 and same part of speech; otherwise fingerspell.
+- Never output gloss outside the vocabulary (motion DB). Substitute only via the synonym list (llm/vocab/synonyms.csv); otherwise fingerspell.
 - Never publish LLM output to sign.gloss without pydantic schema validation.
 - Never put evaluation sentences into the RAG knowledge base (inflates scores).
 - Do not call real APIs repeatedly in dev/tests. Use Redis cache and mock responses, and log usage (total $100).
@@ -233,7 +233,7 @@ Servers for Park Eunseo (audio/LLM), in priority order:
 1. GitHub (official; use a PAT, OAuth sign-in failed in Claude Code) — issues, PRs, CI logs. Needs GITHUB_PAT.
 2. Context7 — current docs for the LLM SDK, pydantic, pysrt, webvtt-py, confluent-kafka.
 3. YouTube transcript (jkawamoto/mcp-youtube-transcript) — pull existing captions from storybook-reading and song videos to make test input without spending Whisper budget. Do not commit downloaded media.
-4. Hugging Face (official) — Whisper variants, sentence-embedding models for the ≥0.8 similarity substitution. Free HF account (OAuth).
+4. Hugging Face (official) — Whisper variants, sentence-embedding models for retrieval. Free HF account (OAuth).
 5. Redis (official, optional) — inspect the sentence-hash LLM cache.
 ```bash
 claude mcp add -s user --transport http github https://api.githubcopilot.com/mcp/ --header 'Authorization: Bearer ${GITHUB_PAT}'   # single quotes: config keeps the variable, not the token

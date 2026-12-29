@@ -47,7 +47,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 
 ## Kafka topics
 | topic | producer | consumer |
-| input.raw | Lee Jongyeon (camera), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
+| input.raw | Lee Jongyeon (camera, sent over HTTP; the server publishes it), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
 | text.clean | Shin Kyeongho | Park Eunseo (LLM worker) |
 | sign.gloss | Park Eunseo | Hwang Yumin (motion worker) |
 | sign.motion | Hwang Yumin | Shin Kyeongho (WebSocket) → Kim Hyoungjun (avatar) |

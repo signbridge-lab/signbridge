@@ -45,7 +45,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 
 ## Kafka topics
 | topic | producer | consumer |
-| input.raw | Lee Jongyeon (camera), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
+| input.raw | Lee Jongyeon (camera, sent over HTTP; the server publishes it), Park Eunseo (audio, subtitles) | Shin Kyeongho (server) |
 | text.clean | Shin Kyeongho | Park Eunseo (LLM worker) |
 | sign.gloss | Park Eunseo | Hwang Yumin (motion worker) |
 | sign.motion | Hwang Yumin | Shin Kyeongho (WebSocket) → Kim Hyoungjun (avatar) |
@@ -143,12 +143,12 @@ Model: train/test split → recognition model (LSTM/Transformer) → Top-1/Top-5
 Normalized keypoints feed both the motion DB and training data. At runtime the motion worker receives sign.gloss, looks up motions in the DB, concatenates per-word motions and sends sign.motion.
 
 ## Tasks by date
-- [ ] 12/29–12/31: choose 100 target words (with Park Eunseo), check WLASL license and actual downloadable ratio (with Kim Hyoungjun); if insufficient, decide to add ASL Citizen
-- [ ] 1/4–1/8: obtain WLASL, test Spark batch MediaPipe extraction (5 words)
+- [ ] 12/29–12/31: choose 100 target words (with Park Eunseo), check WLASL license and actual downloadable ratio (with Kim Hyoungjun); if insufficient, decide to add ASL Citizen; draft the keypoint normalization rule (agree coordinates with Kim Hyoungjun)
+- [ ] 1/4–1/8: obtain ASL Citizen, WLASL and PopSign, test Spark batch MediaPipe extraction (5 words)
 - [ ] 1/11–1/15: 30-word motion DB, build the Delta Lake lakehouse (raw → cleaned → serving), finalize keypoint normalization (shoulder-based origin and scale)
 - [ ] 1/18–1/22: expand the motion DB to 100 words, 9 fingerspelling letters for Pinocchio names (C E G H I N O P T), motion worker v1 (gloss → keypoint lookup → concatenate words; words from the one storybook and one song first), 1st prototype integration
-- [ ] 1/25–1/29: train recognition model (augmentation: horizontal flip, speed change), switch to Kafka consumer, deliver interim auto-scoring model to Park Eunseo by 1/29
-- [ ] 2/1–2/5: model evaluation (Top-1/Top-5), deliver final auto-scoring model file, Spark vs single-process timing (full training-video scale)
+- [ ] 1/25–1/29: train recognition model (augmentation: horizontal flip, speed change), model evaluation (Top-1/Top-5), Spark vs single-process timing (full training-video scale), switch to Kafka consumer, deliver interim auto-scoring model to Park Eunseo on 1/26
+- [ ] 2/1–2/5: deliver final auto-scoring model file, fingerspelling keypoints A–Z
 - [ ] 2/10–2/19: lakehouse automation (loading, file compaction, old-version cleanup, 2/10–2/12), summarize results, (optional) Spark streaming metrics
 - [ ] 2/19–2/23: presentation material on the data pipeline
 
