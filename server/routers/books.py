@@ -1,7 +1,6 @@
 """Sample library data for connecting the app to the server."""
 
 import json
-from os import getenv
 from pathlib import Path
 from typing import Literal
 
@@ -9,9 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-SERVER_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = SERVER_DIR / "data"
-DEFAULT_MEDIA_DIR = SERVER_DIR / "media"
+from server.paths import DATA_DIR, media_dir
 
 
 class Cover(BaseModel):
@@ -51,8 +48,7 @@ _book, _pages = load_book(DATA_DIR / "pinocchio.json")
 
 def page_video_path(book_id: str, page_no: int) -> Path:
     """쪽별 수어 영상 위치: <영상 폴더>/books/<책 ID>/<쪽 번호>.mp4"""
-    media_dir = Path(getenv("SIGNBRIDGE_MEDIA_DIR") or DEFAULT_MEDIA_DIR)
-    return media_dir / "books" / book_id / f"{page_no}.mp4"
+    return media_dir() / "books" / book_id / f"{page_no}.mp4"
 
 
 @router.get("/books")

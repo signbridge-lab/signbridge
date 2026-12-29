@@ -1,6 +1,5 @@
 """Local song-job mock for exercising the app's server flow."""
 
-from os import getenv
 from pathlib import Path
 from time import monotonic
 from typing import Literal
@@ -10,10 +9,11 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, HttpUrl
 
+from server.paths import DATA_DIR, media_dir
+
 router = APIRouter(tags=["song jobs"])
 
 YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
-DEMO_SONG_ID = "twinkle"
 DEMO_DELAY_SECONDS = 3
 # 앱(app/src/api/client.ts)의 동요 처리 단계 수: 소리 받기, 가사 듣기, 글로스, 영상 만들기.
 SONG_STEP_COUNT = 4
@@ -47,24 +47,26 @@ class SongLine(BaseModel):
     t: int
     text: str
     gloss: list[str]
-    videoUrl: str
+    videoUrl: str | None = None
 
 
-class DemoSong(BaseModel):
-    id: str = DEMO_SONG_ID
-    title: str = "Twinkle, Twinkle, Little Star (mock)"
-    titleKo: str = "반짝반짝 작은 별 (목업)"
-    duration: int = 0
-    color: str = "#22304A"
+class Song(BaseModel):
+    id: str
+    title: str
+    titleKo: str
+    duration: int
+    color: str
     lines: list[SongLine]
 
+
+_song = Song.model_validate_json((DATA_DIR / "twinkle.json").read_bytes())
 
 jobs: dict[str, tuple[str, float]] = {}
 
 
-def demo_video_path() -> Path | None:
-    configured = getenv("SIGNBRIDGE_SONG_MOCK_VIDEO")
-    return Path(configured) if configured else None
+def line_video_path(song_id: str, line_no: int) -> Path:
+    """가사 줄별 수어 영상 위치: <영상 폴더>/songs/<곡 ID>/<줄 번호>.mp4"""
+    return media_dir() / "songs" / song_id / f"{line_no}.mp4"
 
 
 def current_step(elapsed: float) -> int:
@@ -73,17 +75,17 @@ def current_step(elapsed: float) -> int:
     return min(SONG_STEP_COUNT - 1, int(elapsed / seconds_per_step))
 
 
-def demo_song(request: Request) -> DemoSong:
-    return DemoSong(
-        lines=[
-            SongLine(
-                t=0,
-                text="Twinkle, twinkle, little star",
-                gloss=["STAR", "TWINKLE", "SMALL"],
-                videoUrl=str(request.url_for("song_mock_video")),
+def song_with_videos(request: Request) -> Song:
+    """영상 파일이 있는 줄에만 재생 주소를 넣는다. 줄 번호는 1부터 센다."""
+    lines = []
+    for line_no, line in enumerate(_song.lines, start=1):
+        video_url = None
+        if line_video_path(_song.id, line_no).is_file():
+            video_url = str(
+                request.url_for("line_video", song_id=_song.id, line_no=line_no)
             )
-        ]
-    )
+        lines.append(line.model_copy(update={"videoUrl": video_url}))
+    return _song.model_copy(update={"lines": lines})
 
 
 @router.post("/songs", status_code=202)
@@ -105,34 +107,31 @@ def get_song_job(job_id: str, request: Request) -> SongJob:
 
     title, created_at = job
     elapsed = monotonic() - created_at
-    song = demo_song(request)
-    total = len(song.lines)
+    total = len(_song.lines)
     step = current_step(elapsed)
-    video = demo_video_path()
-    if video is None or elapsed < DEMO_DELAY_SECONDS:
+    if elapsed < DEMO_DELAY_SECONDS:
         return SongJob(title=title, total=total, step=step)
-    if not video.is_file():
+
+    # 앱은 영상이 없는 줄에서 다음 줄로 넘어가지 못하므로 모든 줄의 영상이 있어야 완료로 본다.
+    song = song_with_videos(request)
+    missing = [str(no) for no, line in enumerate(song.lines, 1) if not line.videoUrl]
+    if missing:
         return SongJob(
             title=title,
             status="failed",
-            error="목업 영상 파일을 찾을 수 없어요.",
+            error=f"수어 영상이 없는 줄이 있어요: {', '.join(missing)}번째 줄",
             total=total,
             step=step,
         )
 
-    first_line = song.lines[0]
     return SongJob(
         title=title,
         status="done",
         startsIn=0,
         songId=song.id,
         ready=[
-            ReadyClip(
-                index=0,
-                text=first_line.text,
-                gloss=first_line.gloss,
-                videoUrl=first_line.videoUrl,
-            )
+            ReadyClip(index=index, **line.model_dump(exclude={"t"}))
+            for index, line in enumerate(song.lines)
         ],
         total=total,
         step=step,
@@ -140,22 +139,23 @@ def get_song_job(job_id: str, request: Request) -> SongJob:
 
 
 @router.get("/songs")
-def list_songs(request: Request) -> list[DemoSong]:
-    video = demo_video_path()
-    return [demo_song(request)] if video is not None and video.is_file() else []
+def list_songs(request: Request) -> list[Song]:
+    return [song_with_videos(request)]
 
 
 @router.get("/songs/{song_id}")
-def get_song(song_id: str, request: Request) -> DemoSong:
-    video = demo_video_path()
-    if song_id != DEMO_SONG_ID or video is None or not video.is_file():
+def get_song(song_id: str, request: Request) -> Song:
+    if song_id != _song.id:
         raise HTTPException(status_code=404, detail="Song not found")
-    return demo_song(request)
+    return song_with_videos(request)
 
 
-@router.get("/media/song-mock.mp4", name="song_mock_video")
-def get_demo_video() -> FileResponse:
-    video = demo_video_path()
-    if video is None or not video.is_file():
-        raise HTTPException(status_code=404, detail="Mock video not found")
+@router.get("/media/songs/{song_id}/{line_no}.mp4", name="line_video")
+def get_line_video(song_id: str, line_no: int) -> FileResponse:
+    # 등록된 곡의 영상만 내보낸다. 주소에 넣은 임의 경로로 다른 파일을 읽지 못하게 한다.
+    if song_id != _song.id:
+        raise HTTPException(status_code=404, detail="Song not found")
+    video = line_video_path(song_id, line_no)
+    if not video.is_file():
+        raise HTTPException(status_code=404, detail="Line video not found")
     return FileResponse(video, media_type="video/mp4")
