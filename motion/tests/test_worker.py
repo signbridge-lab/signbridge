@@ -111,7 +111,13 @@ def keypoint_table(frame_numbers, fps):
     """spark/extract_keypoints.py 결과와 같은 열을 가진 표. 값에 frame 번호를 넣어 둔다."""
     rows = []
     for n in frame_numbers:
-        row = {"frame": n, "fps": fps}
+        row = {
+            "frame": n,
+            "fps": fps,
+            "time_ms": round(n * 1000 / fps),
+            "width": 640,
+            "height": 480,
+        }
         row.update({name: [float(n)] * width for name, width in FIELDS.items()})
         rows.append(row)
     return pd.DataFrame(rows)
@@ -119,28 +125,74 @@ def keypoint_table(frame_numbers, fps):
 
 def test_cut_clip_uses_row_positions_and_keeps_the_end_row():
     # frame 번호가 건너뛰어도(중복 프레임 제거) 구간은 frame 순으로 세운 줄 번호로 자른다
-    table = keypoint_table([9, 0, 1, 2, 4, 5, 6, 8], fps=29.97).assign(
+    table = keypoint_table([9, 0, 1, 2, 3, 4, 5, 8], fps=30.0).assign(
         left_hand=lambda d: [
-            [] if n == 4 else v for n, v in zip(d["frame"], d["left_hand"])
+            [] if n == 3 else v for n, v in zip(d["frame"], d["left_hand"])
         ]
     )
-    arrays, fps = build_pack.cut_clip(table, 2, 5)
+    arrays, info = build_pack.cut_clip(table, 2, 5)
 
-    assert fps == 29.97
-    assert arrays["pose"][:, 0].tolist() == [2, 4, 5, 6]
+    assert info == {"src_fps": 30.0, "src_frames": 4}
+    assert arrays["pose"][:, 0].tolist() == [2, 3, 4, 5]
     assert arrays["pose"].shape == (4, 132)
     assert np.isnan(arrays["left_hand"][1]).all()  # 빈 목록은 못 잡은 프레임
     assert not np.isnan(arrays["right_hand"]).any()
 
 
-def test_cut_clip_without_segment_keeps_all_and_resamples_other_fps():
-    arrays, fps = build_pack.cut_clip(keypoint_table(range(24), fps=23.98), None, None)
+def test_cut_clip_puts_a_frame_where_the_frame_number_skips():
+    # frame 3이 빠진 영상: 4프레임이지만 시간은 5프레임 분량이다. 빈 자리는 앞뒤를 섞어 채운다
+    arrays, info = build_pack.cut_clip(keypoint_table([1, 2, 4, 5], 30.0), None, None)
 
-    assert fps == 23.98
+    assert info["src_frames"] == 4
+    assert arrays["pose"][:, 0] == pytest.approx([1, 2, 3, 4, 5], abs=0.02)
+
+
+def test_cut_clip_without_segment_keeps_all_and_resamples_other_fps():
+    arrays, info = build_pack.cut_clip(keypoint_table(range(24), fps=23.98), None, None)
+
+    assert info["src_fps"] == 23.98
     assert len(arrays["pose"]) == 30  # 1초 분량을 30프레임으로
     picked = arrays["pose"][:, 0].tolist()
     assert picked[0] == 0 and picked[-1] == 23
     assert picked == sorted(picked)
+
+
+def test_to_even_fps_keeps_frames_that_are_already_on_time():
+    values = {"pose": np.arange(5, dtype=float)[:, None]}
+    out = build_pack.to_even_fps(values, [0, 33, 67, 100, 133])
+    assert out["pose"][:, 0].tolist() == [0, 1, 2, 3, 4]  # 섞지 않고 그대로
+
+
+def test_to_even_fps_uses_the_nearer_frame_when_one_side_is_missing():
+    hand = np.array([[1.0], [np.nan], [5.0]])
+    out = build_pack.to_even_fps({"left_hand": hand}, [0, 50, 100])
+    # 33ms: 0ms(값 1)와 50ms(없음) 사이 → 가까운 50ms 쪽이라 없음. 67ms도 50ms가 더 가깝다
+    assert np.isnan(out["left_hand"][1:3]).all()
+    assert out["left_hand"][[0, 3], 0].tolist() == [1.0, 5.0]
+    assert len(build_pack.to_even_fps({"pose": hand[:1]}, [0])["pose"]) == 1
+
+
+def test_frame_times_falls_back_to_frame_numbers():
+    table = keypoint_table([0, 1, 3], 30.0)
+    assert build_pack.frame_times(table).tolist() == [0, 33, 100]
+    table["time_ms"] = [0, 40, 40]  # 뒤로 가거나 멈춘 시각은 믿지 않는다
+    assert build_pack.frame_times(table) == pytest.approx([0, 33.33, 100], abs=0.01)
+    assert build_pack.frame_times(table.drop(columns="time_ms"))[-1] == 100
+
+
+def test_cut_clip_fills_short_gaps_before_cutting():
+    import fill_gaps
+
+    table = keypoint_table(range(8), fps=30.0)
+    for name in ("left_hand", "left_hand_world"):
+        table[name] = [[] if n in (3, 4) else v for n, v in enumerate(table[name])]
+    arrays, info = build_pack.cut_clip(table, 4, 6, fill_gaps.fill_video)
+
+    assert info == {"src_fps": 30.0, "filled": 1, "dropped": 0, "src_frames": 3}
+    # 3~4번은 구간 밖 2번과 5번 사이를 시간 비율로 이은 값이다
+    assert arrays["left_hand"][:, 0] == pytest.approx([4, 5, 6], abs=0.03)
+    assert arrays["left_hand_world"][:, 0] == pytest.approx([4, 5, 6], abs=0.03)
+    assert arrays["pose"][:, 0].tolist() == [4, 5, 6]
 
 
 def test_build_pack_main_reads_only_motion_db_rows(tmp_path):
@@ -178,6 +230,15 @@ def test_build_pack_main_reads_only_motion_db_rows(tmp_path):
     pack = PackClipStore(out)
     assert pack.glosses() == {"HAPPY"}
     assert [f["pose"][0] for f in pack.get("HAPPY").frames] == [3, 4, 5, 6]
+    note = json.loads((out / "index.json").read_text(encoding="utf-8"))["clips"][
+        "HAPPY"
+    ]
+    assert note["src_frames"] == 4 and note["filled"] == 0 and note["trimmed"] is True
+    assert build_pack.main([*[str(a) for a in args], "--no-fill"]) == 1
+    note = json.loads((out / "index.json").read_text(encoding="utf-8"))["clips"][
+        "HAPPY"
+    ]
+    assert "filled" not in note
 
 
 # --- 이어 붙이기 ---
