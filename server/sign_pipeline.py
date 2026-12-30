@@ -50,16 +50,28 @@ class SignVideo:
     video_seconds: float  # 완성된 영상의 길이
 
 
-def gloss_message(glosses: list[str], start_ms: int = 0, end_ms: int = 0) -> dict:
-    """LLM 워커가 보낼 sign.gloss와 같은 모양의 메시지를 만든다. 평서문만 다룬다."""
+def sign(gloss: str) -> dict:
+    """원고에서 이름은 fs-PINOCCHIO처럼 적는다. 메시지에는 철자만 넣고 지문자라고 표시한다."""
+    if gloss.startswith("fs-"):
+        return {"gloss": gloss.removeprefix("fs-"), "type": "fingerspell"}
+    return {"gloss": gloss, "type": "word"}
+
+
+def gloss_message(
+    glosses: list[str],
+    start_ms: int = 0,
+    end_ms: int = 0,
+    sentence_type: str = "statement",
+) -> dict:
+    """LLM 워커가 보낼 sign.gloss와 같은 모양의 메시지를 만든다."""
     return {
         "msg_id": str(uuid4()),
         "source": "llm",
         "created_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "trace_id": str(uuid4()),
         "payload": {
-            "signs": [{"gloss": gloss, "type": "word"} for gloss in glosses],
-            "sentence_type": "statement",
+            "signs": [sign(gloss) for gloss in glosses],
+            "sentence_type": sentence_type,
             "start_ms": start_ms,
             "end_ms": end_ms,
         },
