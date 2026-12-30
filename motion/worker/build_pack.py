@@ -7,6 +7,7 @@
 1. 손을 잠깐 놓친 프레임을 메운다 (`motion/data/fill_gaps.py`의 `fill_video`). 영상 전체에서 먼저 한다.
    손을 든 채 0.35초 넘게 놓친 끊김은 메우지 않고, 어느 단어의 어느 손이 몇 ms 끊겼는지 알린다.
    클립은 그대로 만든다(그 구간은 손이 비어 있다).
+   WiLoR로 뽑은 손이면 `--keep-misplaced`를 준다(엉뚱한 손에 잡힌 프레임을 지우는 규칙은 MediaPipe 손용이다).
 2. 수어 구간만 자른다.
 3. 초당 30프레임, 일정한 간격으로 맞춘다. `sign.motion`에는 fps와 프레임 번호만 있어서, 받는 쪽이
    fps만 보고 재생해도 원래 빠르기가 되게 한다. 추출할 때 중복 프레임을 빼서 번호가 건너뛴 영상,
@@ -37,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import functools
 import json
 import sys
 from pathlib import Path
@@ -166,6 +168,11 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--no-fill", action="store_true", help="손을 놓친 프레임을 메우지 않는다"
     )
+    parser.add_argument(
+        "--keep-misplaced",
+        action="store_true",
+        help="메울 때 엉뚱한 손에 잡힌 프레임을 지우지 않는다 (WiLoR로 뽑은 손)",
+    )
     args = parser.parse_args(argv)
 
     fill = long_gaps = None
@@ -174,7 +181,10 @@ def main(argv=None) -> int:
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data"))
         import fill_gaps
 
-        fill, long_gaps = fill_gaps.fill_video, fill_gaps.long_gaps
+        fill = functools.partial(
+            fill_gaps.fill_video, drop_misplaced=not args.keep_misplaced
+        )
+        long_gaps = fill_gaps.long_gaps
 
     segments = {}
     for row in read_csv(args.segments) if args.segments else []:

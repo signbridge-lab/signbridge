@@ -197,6 +197,8 @@ python motion/data/trim_segments.py C:/signbridge-data/keypoints/all100 C:/signb
 - 먼저 **엉뚱한 손에 잡힌 프레임을 놓친 것으로 바꾼다.** 한 손을 놓치면 MediaPipe가 가끔 그 손을 반대쪽 손 위에
   또 그린다. 손의 손목이 같은 쪽 몸(pose) 손목에서 손바닥 길이(손목~가운뎃손가락 뿌리)보다 멀고 반대쪽 몸 손목에
   더 가까우면 그렇게 본다. 그대로 두면 엉뚱한 위치에서 출발해 메우게 된다.
+  MediaPipe 손에 맞춘 규칙이다. WiLoR로 뽑은 손([extract_wilor/](extract_wilor/README.md))에는 `--keep-misplaced`를
+  줘서 이 단계를 끈다(두 손을 모으거나 엇갈리는 수어에서 맞게 잡힌 손이 지워진다).
 - 손이 잡힌 프레임 사이에 끼어 있고, **그 앞뒤 프레임 사이가 350ms 이하**인 끊김만 메운다.
   30fps에서는 9프레임까지다(9프레임을 놓치면 앞뒤 사이가 333ms, 10프레임이면 367ms).
   프레임 수가 아니라 시간으로 재므로 fps가 낮거나 프레임이 건너뛴 영상에서도 같은 길이까지만 메운다.
@@ -288,6 +290,7 @@ python -m motion.worker.build_pack --manifest C:/signbridge-data/manifests/all10
   --segments C:/signbridge-data/manifests/motion_db_segments.csv --out C:/signbridge-data/motion_pack
 
 #    손을 놓친 짧은 끊김은 여기서 메운다(data/fill_gaps.py). 메우지 않으려면 --no-fill.
+#    --keypoints가 WiLoR 손을 합친 폴더면 --keep-misplaced를 붙인다(엉뚱한 손 지우기를 끈다).
 #    손을 든 채 350ms 넘게 놓친 끊김은 메우지 않고 "긴 끊김: BUY 오른손 514ms (프레임 47~61), 메우지 않음"처럼
 #    알린다. 클립은 그대로 만들고 그 구간은 손이 비어 있다.
 

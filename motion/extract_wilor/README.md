@@ -90,8 +90,8 @@ python motion/extract_wilor/merge_wilor_hands.py --manifest C:/signbridge-data/m
 - 3)의 `--out`은 `--mediapipe`와 다른 폴더로 준다. 같은 폴더를 주면 MediaPipe 원본이 덮어써지므로
   아무것도 쓰지 않고 멈춘다.
 - 합친 Parquet은 MediaPipe 결과와 형식이 같아서 그 뒤 단계(수어 구간 자르기 `data/trim_segments.py`,
-  클립 만들기 `worker/build_pack.py`)에 그대로 넣을 수 있다. 짧은 끊김 메우기와 초당 30프레임 맞춤은
-  #153, #163에서 추가 중이다.
+  클립 만들기 `worker/build_pack.py`)에 그대로 넣을 수 있다. 짧은 끊김을 메우는 `data/fill_gaps.py`와
+  `worker/build_pack.py`에는 `--keep-misplaced`를 붙인다(아래 "알아 둘 점").
 
 ## 결과 형식
 
@@ -134,9 +134,11 @@ python motion/extract_wilor/merge_wilor_hands.py --manifest C:/signbridge-data/m
 
 - WiLoR도 드물게 왼손·오른손을 바꿔 잡는다(모션 DB 100개에서 확인한 것은 EAT, YOUR의 한두 프레임).
   한 손 수어에서 반대쪽 손이 한 프레임만 잡히는 일도 있다(SORRY).
-- #153, #163에서 추가 중인 `motion/data/fill_gaps.py`의 "반대쪽 손 지우기" 규칙은 MediaPipe 손에 맞춘
-  것이다. WiLoR 손에 그대로 쓰면 맞게 잡힌 손도 지운다(GROW, IN, NIGHT, HUG에서 확인). WiLoR 손에는
-  이 규칙을 끄고 써야 하고, 끄는 옵션은 두 PR이 병합된 뒤 따로 추가한다.
+- `motion/data/fill_gaps.py`의 "반대쪽 손 지우기" 규칙은 MediaPipe 손에 맞춘 것이다. WiLoR 손에 그대로
+  쓰면 맞게 잡힌 손도 지운다(GROW, IN, NIGHT, HUG에서 확인. 모션 DB 100개의 수어 구간에서 24프레임,
+  영상 15개). WiLoR 손에는 `--keep-misplaced`로 이 규칙을 끄고 쓴다.
+  `python motion/data/fill_gaps.py <합친 폴더> --out <결과.csv> --keep-misplaced`,
+  `python -m motion.worker.build_pack ... --keypoints <합친 폴더> --keep-misplaced`
 - world 손목 위치는 MediaPipe 몸에 기대므로, MediaPipe가 팔을 잘못 잡은 프레임에서는 손 위치도 같이 틀린다.
 - GPU에서만 확인했다(GPU가 없으면 CPU로 돌게 되어 있지만 돌려 보지 않았다). 추출은 미리 해 두는
   작업이고, 시연 때 돌리지 않는다.
