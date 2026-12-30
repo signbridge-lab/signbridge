@@ -9,10 +9,12 @@ from os import getenv
 from pathlib import Path
 from signal import SIGINT, SIGTERM, signal
 from threading import Event
+from time import monotonic
 from uuid import uuid4
 
 from jsonschema import Draft202012Validator, ValidationError
 from kafka import KafkaConsumer, KafkaProducer
+from kafka.errors import KafkaError
 from kafka.structs import OffsetAndMetadata, TopicPartition
 from referencing import Registry, Resource
 
@@ -22,6 +24,8 @@ SCHEMA_ROOT = Path(__file__).resolve().parents[1] / "shared" / "schemas"
 INPUT = "input.raw"
 OUTPUT = "text.clean"
 FAILURES = "dead.letter"
+METRICS = "metrics"
+STAGE = "server"
 RETRIES = 3
 PUBLISH_TIMEOUT_SECONDS = 15
 logger = logging.getLogger(__name__)
@@ -40,6 +44,17 @@ def validators(*topics):
             format_checker=Draft202012Validator.FORMAT_CHECKER,
         )
         for topic in topics or (INPUT, OUTPUT, FAILURES)
+    }
+
+
+def envelope(trace_id, payload, created_at=None):
+    created_at = created_at or datetime.now(UTC)
+    return {
+        "msg_id": str(uuid4()),
+        "source": STAGE,
+        "created_at": created_at.isoformat().replace("+00:00", "Z"),
+        "trace_id": trace_id,
+        "payload": payload,
     }
 
 
@@ -69,22 +84,16 @@ def dead_letter(message, error_type, reason, retry_count):
         )
     except RecursionError:
         original = "<omitted: input is too deeply nested to redact>"
-    return {
-        "msg_id": str(uuid4()),
-        "source": "server",
-        "created_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
-        "trace_id": original_trace_id or str(uuid4()),
-        "payload": {
-            "reason": reason,
-            "error_type": error_type,
-            "original_topic": INPUT,
-            "original_message": original,
-            "original_msg_id": original_msg_id,
-            "original_trace_id": original_trace_id,
-            "retry_count": retry_count,
-            "failed_stage": "server",
-        },
-    }
+    return envelope(original_trace_id or str(uuid4()), {
+        "reason": reason,
+        "error_type": error_type,
+        "original_topic": INPUT,
+        "original_message": original,
+        "original_msg_id": original_msg_id,
+        "original_trace_id": original_trace_id,
+        "retry_count": retry_count,
+        "failed_stage": STAGE,
+    })
 
 
 def reject_non_json_number(value):
@@ -103,6 +112,8 @@ def normalize(value, schema):
         reason = f"Input schema check failed: {error.validator} at {error.json_path}"
         return FAILURES, dead_letter(message, "schema_validation", reason, 0)
 
+    # Normalization is deterministic today, so a retry gives the same result.
+    # Retries matter once this step calls something external.
     for attempt in range(RETRIES + 1):
         try:
             output = to_text_clean(message)
@@ -119,16 +130,34 @@ def normalize(value, schema):
             return OUTPUT, output
 
 
+def publish_metrics(producer, key, messages):
+    """Metrics are for measurement only, so a failure here never stops normalization."""
+    try:
+        for message in messages:
+            future = producer.send(METRICS, key=key, value=json.dumps(message).encode("utf-8"))
+            future.add_errback(lambda error: logger.warning("Metrics not published: %r", error))
+    except KafkaError as error:
+        logger.warning("Metrics not published: %r", error)
+
+
 def process_record(record, consumer, producer, schema):
+    received_at, started = datetime.now(UTC), monotonic()
     topic, output = normalize(record.value, schema)
     schema[topic].validate(output)
     # JSON permits escaped lone surrogates. Escaping keeps failure reports serializable.
     key = output["trace_id"].encode("utf-8", errors="backslashreplace")
     producer.send(topic, key=key, value=json.dumps(output).encode("utf-8")).get(PUBLISH_TIMEOUT_SECONDS)
+    duration_ms = round((monotonic() - started) * 1000)
     partition = TopicPartition(record.topic, record.partition)
     consumer.commit({partition: OffsetAndMetadata(record.offset + 1, "", -1)})
     logger.info("Committed %s partition=%d offset=%d after publishing to %s",
                 record.topic, record.partition, record.offset, topic)
+    # Sent after the commit, so an input that is read again is not counted twice.
+    finished = {"event": "fail"} if topic == FAILURES else {"event": "done", "duration_ms": duration_ms}
+    publish_metrics(producer, key, [
+        envelope(output["trace_id"], {"stage": STAGE, "event": "start"}, received_at),
+        envelope(output["trace_id"], {"stage": STAGE, **finished}),
+    ])
 
 
 def run(bootstrap_server, group_id, stopping):
