@@ -34,6 +34,7 @@ import csv
 import re
 import sys
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
 
 FIELDS = ["gloss", "dataset", "video_id", "signer", "split", "role", "path"]
@@ -69,7 +70,7 @@ def label_problems(
     citizen: list[dict[str, str]], tables: dict[str, dict[str, str]], words: list[str]
 ) -> list[str]:
     """ASL Citizen 영상의 원래 이름이 우리 글로스나 표의 clip과 맞지 않는 것을 찾는다."""
-    bad = Counter()
+    bad: Counter[tuple[str, str]] = Counter()
     for r in citizen:
         if r["gloss"] not in words:
             continue
@@ -155,7 +156,7 @@ def wlasl_candidates(
     return out
 
 
-def popsign_rows(data: Path, picks: list[dict[str, str]]) -> list[dict[str, str]]:
+def popsign_rows(data: Path, picks: Sequence[dict[str, str]]) -> list[dict[str, str]]:
     """popsign_picks.csv에 적힌 영상만 쓴다. 수어자는 파일 이름의 첫 '-' 앞이다."""
     return [
         {
@@ -201,7 +202,7 @@ def signer_overlaps(rows: list[dict[str, str]]) -> list[str]:
 
 def expected_counts(t: dict[str, str]) -> Counter:
     """표 한 줄에서 (dataset, role, split)별 기대 개수. WLASL은 split 구분 없이 센다."""
-    want = Counter()
+    want: Counter[tuple[str, str, str]] = Counter()
     for s in ("train", "val", "test"):
         want["asl_citizen", "train_eval", s] = int(t[f"citizen_{s}"])
         want["popsign", "train_eval", s] = int(t[f"popsign_{s}"])
@@ -214,7 +215,7 @@ def expected_counts(t: dict[str, str]) -> Counter:
 
 
 def actual_counts(rows: list[dict[str, str]]) -> Counter:
-    got = Counter()
+    got: Counter[tuple[str, str, str]] = Counter()
     for r in rows:
         split = (
             r["split"] if r["role"] == "train_eval" and r["dataset"] != "wlasl" else "*"
@@ -227,9 +228,9 @@ def build(
     data: Path,
     table: list[dict[str, str]],
     words: list[str] | None,
-    exclude: list[dict[str, str]] = (),
-    picks: list[dict[str, str]] = (),
-    wlasl_split: list[dict[str, str]] = (),
+    exclude: Sequence[dict[str, str]] = (),
+    picks: Sequence[dict[str, str]] = (),
+    wlasl_split: Sequence[dict[str, str]] = (),
 ) -> tuple[list, list, list[str], list[str]]:
     """목록, 표와 개수 차이, 라벨 문제, 수어자 split 문제를 돌려준다."""
     tables = {table_gloss(t["gloss"]): t for t in table}

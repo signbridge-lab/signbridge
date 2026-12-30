@@ -168,7 +168,10 @@ def test_main_writes_segments_and_applies_override(tmp_path, capsys):
     )
     overrides = tmp_path / "overrides.csv"
     overrides.write_text(
-        "gloss,dataset,video_id,start_ms,end_ms,reason\nFISH,asl_citizen,a,300,500,직접 확인\n",
+        "gloss,dataset,video_id,start_ms,end_ms,reason\n"
+        "FISH,asl_citizen,a,300,500,직접 확인\n"
+        "HAPPY,asl_citizen,c,300,500,role이 달라도 목록에 있으면 경고하지 않는다\n"
+        "FISH,asl_citizen,typo,300,500,영상 ID를 잘못 적음\n",
         encoding="utf-8",
     )
     out = tmp_path / "out/segments.csv"
@@ -187,6 +190,9 @@ def test_main_writes_segments_and_applies_override(tmp_path, capsys):
         ]
     )
     assert code == 0
+    warning = capsys.readouterr().err
+    assert "목록에 없는 직접 지정 구간 1개" in warning
+    assert "asl_citizen/typo" in warning and "asl_citizen/c" not in warning
     with out.open(encoding="utf-8") as f:
         rows = {r["gloss"]: r for r in csv.DictReader(f)}
     assert set(rows) == {"FISH", "SKY"}  # train_eval인 HAPPY는 빠진다

@@ -144,6 +144,7 @@ python motion/data/check_quality.py C:/signbridge-data/keypoints/all100 `
   (손을 들었다 내리고 다시 든 영상).
 - 동작이 잘리지 않게 앞뒤로 3프레임(0.1초)을 더 남긴다. 이 여유 프레임에는 손 키포인트가 없을 수 있다.
 - 눈으로 보고 구간을 직접 정한 영상은 [`data/trim_overrides.csv`](data/trim_overrides.csv)에 적는다(`--overrides`).
+  거기 적힌 영상 ID가 영상 목록(`--manifest`)에 없으면 경고를 낸다. 잘못 적은 줄은 적용되지 않고 자동 계산값이 쓰인다.
 
 ```powershell
 python motion/data/trim_segments.py C:/signbridge-data/keypoints/all100 C:/signbridge-data/keypoints/popsign_cand `
@@ -184,11 +185,71 @@ python motion/data/trim_segments.py C:/signbridge-data/keypoints/all100 C:/signb
 - `barely_cut`은 대부분 처음부터 수어 구간만 잘려 있는 WLASL·PopSign 영상이다.
 - 구간 목록에는 영상 ID만 있지만, 키포인트를 다시 뽑으면 달라지므로 레포에 넣지 않고 데이터 폴더에 둔다.
 
+### 짧은 끊김 보간 (`data/fill_gaps.py`)
+
+손이 빠르게 움직이거나 가려지면 MediaPipe가 몇 프레임 동안 손을 놓친다. 그대로 두면 아바타 손이 그 순간
+사라지고 인식 모델 입력에도 구멍이 나서, 앞뒤에 손이 잡힌 프레임이 있는 짧은 끊김만 메운다.
+영상과 Parquet은 바꾸지 않는다. `fill_video()`가 메운 배열을 돌려주고(모션 워커의 클립을 만드는
+`worker/build_pack.py`가 부른다), 스크립트를 실행하면 영상마다 무엇을 메웠고 무엇이 남았는지 CSV로 적는다.
+
+규칙 (30fps 기준)
+- 먼저 **엉뚱한 손에 잡힌 프레임을 놓친 것으로 바꾼다.** 한 손을 놓치면 MediaPipe가 가끔 그 손을 반대쪽 손 위에
+  또 그린다. 손의 손목이 같은 쪽 몸(pose) 손목에서 손바닥 길이(손목~가운뎃손가락 뿌리)보다 멀고 반대쪽 몸 손목에
+  더 가까우면 그렇게 본다. 그대로 두면 엉뚱한 위치에서 출발해 메우게 된다.
+- 손이 잡힌 프레임 사이에 끼어 있고 **9프레임(0.3초) 이하**인 끊김만 메운다. 영상을 뺄 때 쓴 기준과 같다.
+  구간 맨 앞·맨 뒤처럼 한쪽에만 손이 있는 끊김과 더 긴 끊김은 그대로 둔다.
+- 점 21개를 앞뒤 프레임 사이에서 시간(`time_ms`)에 비례해 직선으로 잇는다.
+- 끊김이 4프레임 이상이면 손 위치가 몸의 손목을 따라가게 한다(손은 놓쳐도 몸의 손목은 계속 잡힌다).
+  몸의 손목이 직선에서 벗어난 만큼 손 전체를 x, y로 옮긴다.
+- 3D 손(`left_hand_world`·`right_hand_world`)도 같은 프레임을 지우고 같은 끊김을 직선으로 잇는다.
+  3D 손은 손 가운데가 기준인 값이라 몸의 손목을 따라가게 하지 않는다.
+
+```powershell
+python motion/data/fill_gaps.py C:/signbridge-data/keypoints/all100 C:/signbridge-data/keypoints/popsign_cand `
+  --segments C:/signbridge-data/manifests/motion_db_segments.csv --out C:/signbridge-data/manifests/motion_db_gaps.csv
+```
+
+`--segments`(위 `trim_segments.py`의 결과)를 주면 그 목록의 영상만, 수어 구간 안에서 센다. 메우기는 영상 전체에서
+먼저 하고 구간을 자른다(구간 바로 앞에 잡힌 손도 출발점으로 쓴다).
+
+결과 열: `left_hand_frames`·`right_hand_frames`(메운 뒤 손이 있는 프레임), `left_filled`·`right_filled`(메운 프레임),
+`dropped`(엉뚱한 손에 잡혀 지운 프레임), `gaps_filled`·`longest_filled`(메운 끊김 수와 가장 긴 것),
+`long_gaps`·`longest_left`(손을 든 채 9프레임 넘게 놓쳐 남은 끊김), `down_gaps`(손을 내린 채 놓친 긴 끊김),
+`edge_missing`(구간 가장자리에서 손이 없는 프레임), `flags`.
+
+| `flags` (눈으로 확인할 영상) | 뜻 |
+| --- | --- |
+| `long_gap` | 수어 구간 안에, 손을 든 채로 9프레임보다 길게 놓친 끊김이 남아 있음 |
+
+메우는 방법은 잡힌 손을 일부러 가리고 맞혀 보는 시험으로 정했다(학습·평가 영상 5개 중 1개, 오차는 손바닥 길이의 배수, 중앙값).
+
+| 가린 길이 | 직선 | 몸의 손목 따라가기 |
+| --- | --- | --- |
+| 1프레임 | 0.06 | 0.08 |
+| 3프레임 | 0.11 | 0.12 |
+| 5프레임 | 0.16 | 0.15 |
+| 9프레임 | 0.25 | 0.19 |
+
+결과 (키포인트 `all100`·`popsign_cand`, 수어 구간 안)
+
+| | 영상 | 메운 끊김 | 메운 프레임 | 지운 프레임 | 확인할 영상 |
+| --- | --- | --- | --- | --- | --- |
+| 모션 DB | 100 | 92곳 (영상 44개, 가장 긴 것 7프레임) | 158 (손 프레임의 3.0%) | 98 (영상 27개) | `long_gap` 2 (BUY 15프레임, HELP 24프레임) |
+| 학습·평가 | 3,490 | 6,064곳 (영상 2,291개) | 12,736 (7.1%) | 3,044 (영상 778개) | `long_gap` 165 |
+
+- 가린 손은 원래 잘 잡히던 프레임이라, 실제로 놓친 프레임(빠른 동작·가림)에서는 오차가 이보다 클 수 있다.
+- 모션 DB의 HELP는 왼손 키포인트가 수어 내내 오른손 위에 겹쳐 잡혀 있어서, 지우고 나면 왼손이 거의 없다.
+  BUY는 오른손을 15프레임 놓친다. 두 영상은 모션 DB에 넣기 전에 다시 봐야 한다.
+- 9프레임보다 긴 끊김과 한쪽 끝만 있는 끊김을 같은 단어의 다른 영상을 참고해 메워 본 시험이
+  [`experiments/ref_fill/`](experiments/ref_fill/README.md)에 있다. 시험용이라 클립을 만들 때는 쓰지 않는다.
+
 ### 테스트
 
 ```powershell
 python -m pytest motion/tests
 ```
+
+`tests/test_ref_fill.py`(시험용 코드)는 `scipy`가 없으면 건너뛴다.
 
 ## 모션 워커 (`worker/`, 1차)
 
@@ -199,7 +260,7 @@ python -m pytest motion/tests
 
 | 파일 | 하는 일 | 나중에 바뀌는 것 |
 | --- | --- | --- |
-| `build_pack.py` | 모션 DB 영상의 Parquet을 수어 구간만 잘라 클립 폴더(레포 밖)로 저장 | 보간·좌표 규칙이 바뀌면 다시 돌린다 |
+| `build_pack.py` | 모션 DB 영상의 Parquet에서 짧은 끊김을 메우고, 수어 구간만 자르고, 초당 30프레임 일정 간격으로 맞춰 클립 폴더(레포 밖)로 저장 | 보간·좌표 규칙이나 키포인트가 바뀌면 다시 돌린다 |
 | `clips.py` | 글로스 이름으로 클립 읽기 | 모션 DB(PostgreSQL) 읽기로 교체 |
 | `transform.py` | 좌표 변환 자리. 지금은 MediaPipe 값 그대로(`coords: mediapipe-raw`) | 어깨 기준 규칙 확정 뒤 채움 |
 | `concat.py` | 이어 붙이기, 단어 사이 빈 구간, 단어별 프레임 구간 | |
@@ -214,6 +275,8 @@ python -m pytest motion/tests
 python -m motion.worker.build_pack --manifest C:/signbridge-data/manifests/all100_clean.csv `
   --keypoints C:/signbridge-data/keypoints/all100 `
   --segments C:/signbridge-data/manifests/motion_db_segments.csv --out C:/signbridge-data/motion_pack
+
+#    손을 놓친 짧은 끊김은 여기서 메운다(data/fill_gaps.py). 메우지 않으려면 --no-fill.
 
 # 2) 워커 띄우기 (REDIS_URL이 없으면 메모리에만 저장한다)
 $env:MOTION_PACK_DIR = "C:/signbridge-data/motion_pack"; $env:REDIS_URL = "redis://localhost:6379/0"
@@ -264,5 +327,19 @@ Redis `motion:<trace_id>`의 값(JSON 문자열 하나):
 | `left_hand_world`, `right_hand_world` | 손 21점 × 3D. 못 잡은 프레임은 `null` |
 | `blendshapes` | 표정 수치 52개. 얼굴 점 478개는 크기 때문에 넣지 않는다 |
 | 프레임 전체가 `null` | 단어 사이 빈 구간. 블렌딩은 아바타가 맡는다 |
+
+### 클립의 프레임 간격
+
+`sign.motion`에는 `fps`와 프레임 번호만 있고 프레임별 시각이 없다. 그래서 받는 쪽이 `fps`(30)만 보고 재생해도 원래
+빠르기가 되도록, 클립을 만들 때 프레임 시각(`time_ms`)을 기준으로 초당 30프레임 일정 간격으로 다시 만든다.
+
+- 새 프레임의 시각에서 8ms 안에 원래 프레임이 있으면 그 프레임을 그대로 쓴다.
+- 없으면 앞뒤 프레임을 시간 비율로 섞는다. 한쪽에 손이 없으면 섞지 않고 가까운 쪽 프레임을 쓴다.
+- 추출할 때 중복 프레임을 빼서 번호가 건너뛴 영상(모션 DB 41개), 프레임 간격이 고르지 않은 영상,
+  fps가 다른 영상(SKY 23.98)이 모두 여기서 맞춰진다.
+
+모션 DB 100개에서: 프레임 수가 달라진 클립 24개(대부분 1프레임), 전체 4,067 → 4,081프레임,
+앞뒤를 섞어 만든 프레임 855개(클립 43개). `index.json`에 클립마다 원래 fps(`src_fps`), 맞추기 전 프레임 수(`src_frames`),
+메운 손 프레임 수(`filled`), 엉뚱한 손에 잡혀 지운 프레임 수(`dropped`)를 적는다.
 
 테스트(`tests/test_worker.py`)는 손으로 만든 가짜 키포인트만 쓴다.

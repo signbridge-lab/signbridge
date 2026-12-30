@@ -107,9 +107,9 @@ def split_pieces(signing, rest_gap: int = REST_GAP) -> list[tuple[int, int, int]
 
     덩어리마다 (첫 프레임, 끝 프레임, 수어 중인 프레임 수).
     """
-    pieces = []
-    for i in np.flatnonzero(signing):
-        i = int(i)
+    pieces: list[tuple[int, int, int]] = []
+    for index in np.flatnonzero(signing):
+        i = int(index)
         if pieces and i - pieces[-1][1] - 1 <= rest_gap:
             pieces[-1] = (pieces[-1][0], i, pieces[-1][2] + 1)
         else:
@@ -239,6 +239,14 @@ def find_keypoints(dirs: list[Path], gloss: str, dataset: str, video_id: str):
     return None
 
 
+def unknown_overrides(overrides: dict, videos: list[dict]) -> list[str]:
+    """직접 지정한 구간 중 영상 목록(role로 거르기 전)에 없는 것을 `dataset/video_id`로 돌려준다."""
+    known = {(v["dataset"], v["video_id"]) for v in videos}
+    return sorted(
+        f"{dataset}/{video_id}" for dataset, video_id in set(overrides) - known
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -260,12 +268,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--margin", type=int, default=MARGIN)
     args = parser.parse_args(argv)
 
-    videos = [
-        v for v in read_csv(args.manifest) if not args.role or v["role"] == args.role
-    ]
+    listed = read_csv(args.manifest)
+    videos = [v for v in listed if not args.role or v["role"] == args.role]
     overrides = {}
     if args.overrides:
         overrides = {(o["dataset"], o["video_id"]): o for o in read_csv(args.overrides)}
+    unknown = unknown_overrides(overrides, listed)
+    if unknown:
+        # 영상 ID를 잘못 적으면 알림 없이 자동 계산값이 쓰이므로 알려 준다 (멈추지는 않는다)
+        print(
+            f"경고: 영상 목록에 없는 직접 지정 구간 {len(unknown)}개 "
+            f"(적용되지 않음): {', '.join(unknown)}",
+            file=sys.stderr,
+        )
 
     rows, missing = [], []
     for v in videos:
