@@ -41,6 +41,31 @@ jobs:
       - name: Test the LLM and audio code
         run: python -m pytest llm audio/tests
 
+  docqa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: docqa/requirements.txt
+
+      - name: Install test dependencies
+        run: python -m pip install -r docqa/requirements.txt
+
+      - name: Lint the document QA code
+        run: python -m ruff check docqa
+
+      - name: Test the document QA code
+        run: python -m pytest docqa
+
   motion-and-spark:
     runs-on: ubuntu-latest
     timeout-minutes: 15
