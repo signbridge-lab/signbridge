@@ -83,7 +83,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 - Never commit raw dataset videos (size, license). Commit download scripts only.
 - Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
 - YouTube: YouTube's Terms of Service do not allow downloading content without a YouTube-provided feature or the rights holder's permission, so fetching audio with tools like yt-dlp carries a ToS risk. Use it only for research/demo, delete audio right after processing, never store or redistribute it, and demo with expired-copyright songs or videos the team recorded and uploaded itself. Downloads may be blocked from cloud (AWS) IPs; fall back to audio-file upload.
-- LLM + Whisper API total budget $100. RunPod GPU (document QA LLM, model training) is tracked separately, $100 at most. Use caching and mock responses during development. Stop AWS/RunPod when unused. Keep the LLM server address and model name in .env and never make the address public.
+- Budget (decided 2026-12-30): Claude API $300 (monthly API credits of $100 each from three members' Max plans; each credit is tied to its own Console organization, is not pooled and does not roll over). OpenAI APIs are not used: speech recognition runs on free local Whisper (faster-whisper). RunPod GPU (document QA LLM, model training) $100 at most and AWS $220 at most (EC2 monthly cap $20, alert $15), tracked separately, both paid by Shin Kyeongho. Use caching and mock responses during development. Stop AWS/RunPod when unused. Keep the LLM server address and model name in .env and never make the address public.
 
 ## Rules for you (the AI)
 - Never hardcode API keys or passwords in code or examples; read them from environment variables (.env).
@@ -126,7 +126,7 @@ Build and run the server and Kafka pipeline that connect all modules, plus the s
 
 ## Hardware
 - Personal laptop: local Docker Compose dev (Kafka + DB together, needs spare memory)
-- AWS EC2 (t3.large, 8 GB RAM): integration server and demo. Monthly cap $20, AWS Budgets alert at $15; run only for demos and tests; record it in the cost sheet. No rendering on EC2.
+- AWS EC2 (t3.large, 8 GB RAM): integration server and demo. AWS limit $220 in total; EC2 monthly cap $20, AWS Budgets alert at $15; run only for demos and tests; record it in the cost sheet. No rendering on EC2.
 - RunPod GPU (24 GB, e.g. RTX A5000; $100 at most in total, shared with model training): Ollama server for document QA. Run only while in use. Team PCs and laptops are not used for the LLM.
 
 ## Software
@@ -175,7 +175,7 @@ Until the 1st prototype (1/22), build the same flow with direct calls, no Kafka.
 13. Error handling:
     - Failed messages: after 3 retries, send to dead.letter; pipeline keeps running.
     - Malformed messages: if schema check fails, don't drop; send to dead.letter with the reason.
-    - External API delay: timeout on LLM/Whisper calls (e.g., 10 s); retry or fall back to fingerspelling.
+    - External API delay: timeout on LLM calls (e.g., 10 s); retry or fall back to fingerspelling.
     - Worker failure: check each worker's GET /health; auto-restart after an error exit with Docker `restart: on-failure`. After Docker itself restarts, bring everything back with `docker compose up -d --wait`. How the AWS server recovers from a reboot is decided at deployment.
     - WebSocket disconnect: when the avatar reconnects, resend missed sentences by trace_id.
     - Error logging: log every error with trace_id so you can find which sentence failed.
@@ -236,7 +236,7 @@ Servers for Shin Kyeongho (backend/integration), in priority order:
 4. Postgres: DBHub (bytebase/dbhub) — inspect the motion DB and query plans. Local dev DB only (never the AWS demo DB); connect with a read-only DB user and set `readonly = true` in a DBHub TOML config (dbhub.ai/config/read-only-mode). (Postgres MCP Pro is not installable as of 2026-12-08: a dependency was pulled from PyPI.)
 5. Redis (official) — inspect motion:<trace_id> keys and TTLs.
 6. Docker MCP Toolkit/Gateway (official, needs Docker Desktop) — container status, and runs other MCP servers isolated in containers. It can remove or recreate containers, so every Docker MCP tool call must ask for approval (`default_tools_approval_mode = "prompt"` below).
-7. AWS billing (awslabs) — watch spend against the $100 budget with a read-only IAM profile.
+7. AWS billing (awslabs) — watch spend against the $220 AWS limit (EC2 monthly cap $20) with a read-only IAM profile.
 8. Playwright (Microsoft, optional) — only if a WebSocket test page is added; the frontend is a mobile app.
 
 ~/.config/signbridge-mcp/confluent.yaml:

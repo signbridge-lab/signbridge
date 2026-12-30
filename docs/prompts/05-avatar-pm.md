@@ -83,7 +83,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 - Never commit raw dataset videos (size, license). Commit download scripts only.
 - Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
 - YouTube: YouTube's Terms of Service do not allow downloading content without a YouTube-provided feature or the rights holder's permission, so fetching audio with tools like yt-dlp carries a ToS risk. Use it only for research/demo, delete audio right after processing, never store or redistribute it, and demo with expired-copyright songs or videos the team recorded and uploaded itself. Downloads may be blocked from cloud (AWS) IPs; fall back to audio-file upload.
-- LLM + Whisper API total budget $100. RunPod GPU (document QA LLM, model training) is tracked separately, $100 at most. Use caching and mock responses during development. Stop AWS/RunPod when unused. Keep the LLM server address and model name in .env and never make the address public.
+- Budget (decided 2026-12-30): Claude API $300 (monthly API credits of $100 each from three members' Max plans; each credit is tied to its own Console organization, is not pooled and does not roll over). OpenAI APIs are not used: speech recognition runs on free local Whisper (faster-whisper). RunPod GPU (document QA LLM, model training) $100 at most and AWS $220 at most (EC2 monthly cap $20, alert $15), tracked separately, both paid by Shin Kyeongho. Use caching and mock responses during development. Stop AWS/RunPod when unused. Keep the LLM server address and model name in .env and never make the address public.
 
 ## Rules for you (the AI)
 - Never hardcode API keys or passwords in code or examples; read them from environment variables (.env).
@@ -142,7 +142,7 @@ PM: 12/29–12/31 checks (license, budget, recruiting) → finalize schemas in s
 The finalized schema becomes the message format the avatar receives.
 
 ## Tasks by date
-- [ ] 12/29–12/31: lead UR/SR writing, JSON schema draft (with Shin Kyeongho), check dataset licenses, library story list and children's-song copyright, API limit ($100), user-evaluation recruiting channels; choose the avatar (done 12/29: Sculta doll), start the retargeting PoC and the keypoint coordinate agreement
+- [ ] 12/29–12/31: lead UR/SR writing, JSON schema draft (with Shin Kyeongho), check dataset licenses, library story list and children's-song copyright, API limit ($300), user-evaluation recruiting channels; choose the avatar (done 12/29: Sculta doll), start the retargeting PoC and the keypoint coordinate agreement
 - [ ] 1/4–1/8: check finger bones and expressions of the chosen avatar (Sculta doll, decided 2026-12-29), retargeting PoC for 5 handshapes and 3 expressions. Decide by 1/8: keep 3D or fall back to 2D skeleton
 - [ ] 1/11–1/15: play one word's keypoints on the avatar, agree keypoint coordinate system (with Hwang Yumin)
 - [ ] 1/18–1/22: 1st prototype: pre-render all 18 pages of Pinocchio and one song (Twinkle Twinkle Little Star), fingerspelling for the names in the book (9 letters C E G H I N O P T), sentence-level playback

@@ -31,16 +31,19 @@
 - **SignAlphaSet**: CC BY 4.0. 지문자 A~Z의 사진과 영상. 1차 지문자 9자(C E G H I N O P T)는 모두 멈춘 손 모양이라 여기서 먼저 쓴다. 황유민이 1/8까지 손 모양을 검수하고, 맞지 않는 글자는 팀이 직접 촬영한다. [공식 페이지](https://data.mendeley.com/datasets/8fmvr9m98w/3)
 - **PopSign v2.1**: CC BY 4.0. 발표 자료에 출처를 적는다. [공식 페이지](https://signdata.cc.gatech.edu/view/datasets/popsign_v2_1/index.html)
 
-## API 한도 (총 $100)
+## API 한도 (12/30 결정)
 
-- 기록에 남은 사용액은 약 $0.56이다(모델 비교 $0.11, 글로스 지시문 $0.38, Whisper $0.07). 실제 청구액은 각 콘솔에서 확인한다.
-- **Claude**: 콘솔의 Spend limits에서 월 한도를 직접 정한다. 한도에 닿으면 요청이 거절된다. 기본 등급의 상한은 월 $500이라 **따로 낮추지 않으면 $100을 넘을 수 있다.** [문서](https://platform.claude.com/docs/en/api/rate-limits)
-- **OpenAI**: 알림만 켜면 막히지 않는다. 프로젝트나 조직에 hard limit을 켜야 막힌다. [문서](https://developers.openai.com/api/docs/guides/spend-limits.md)
-- **`whisper-1`은 2027-02-26에 종료된다**(대체: `gpt-transcribe`). 최종 발표(2/23) 사흘 뒤라 발표까지는 쓸 수 있다. 모델 이름을 환경 변수로 두고, 로컬 Whisper를 예비로 둔다. [문서](https://developers.openai.com/api/docs/deprecations)
+- **Claude API $300**: Max 구독자 3명이 매달 받는 API 크레딧 $100씩이다. [크레딧 규칙](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)은 다음과 같다.
+  - 구독 하나는 콘솔 조직 하나에만 연결된다. 세 크레딧은 합쳐지지 않으므로 **API 키도 조직마다 따로** 쓴다.
+  - 남은 크레딧은 결제 주기가 끝나면 사라지고 다음 달로 넘어가지 않는다.
+  - Claude Code 사용은 이 크레딧으로 내지 않는다. 크레딧이 떨어지면 자동 충전이나 추가 구매가 없는 한 요청이 멈춘다.
+- **OpenAI API는 쓰지 않는다.** 동요 받아쓰기는 무료 로컬 Whisper(faster-whisper `small`)로 한다. 목소리만 넣었을 때 단어 오류율은 로컬 2.7%, `whisper-1` 0.9%였다([측정](../audio/whisper_poc/README.md)).
+- **RunPod $100, AWS $220(30만 원)**: 신경호가 결제한다. EC2 월 한도 $20과 알림 $15는 AWS 한도 안의 세부 값이다.
+- 12/28까지 기록에 남은 API 사용액은 약 $0.56이다(모델 비교 $0.11, 글로스 지시문 $0.38, Whisper $0.07). 실제 청구액은 각 콘솔에서 확인한다.
 
 ## 사용자 평가 (2/10~2/19, ASL 사용자 3~5명)
 
-- 아직 섭외되지 않았다. 모집 글을 올리고 답하는 일은 사람이 한다.
+- 모집은 12/30부터 보류 중이다(김형준). 다시 시작하면 모집 글을 올리고 답하는 일은 사람이 한다.
 - 참고 사례: 보스턴 대학교 LAVA Lab은 온라인 15~20분 참여에 $15 기프트 카드를 주고, 5세 전에 ASL을 배운 농인·난청 성인을 모집한다. [모집 페이지](https://sites.bu.edu/lavalab/asl-comprehension-online)
 - TEAM DECISION NEEDED: 사례비를 줄지, 준다면 예산($15 기준 3~5명 $45~$75, API 예산과 별도).
 

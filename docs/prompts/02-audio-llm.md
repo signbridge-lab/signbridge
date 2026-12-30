@@ -83,7 +83,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 - Never commit raw dataset videos (size, license). Commit download scripts only.
 - Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
 - YouTube: YouTube's Terms of Service do not allow downloading content without a YouTube-provided feature or the rights holder's permission, so fetching audio with tools like yt-dlp carries a ToS risk. Use it only for research/demo, delete audio right after processing, never store or redistribute it, and demo with expired-copyright songs or videos the team recorded and uploaded itself. Downloads may be blocked from cloud (AWS) IPs; fall back to audio-file upload.
-- LLM + Whisper API total budget $100. RunPod GPU (document QA LLM, model training) is tracked separately, $100 at most. Use caching and mock responses during development. Stop AWS/RunPod when unused. Keep the LLM server address and model name in .env and never make the address public.
+- Budget (decided 2026-12-30): Claude API $300 (monthly API credits of $100 each from three members' Max plans; each credit is tied to its own Console organization, is not pooled and does not roll over). OpenAI APIs are not used: speech recognition runs on free local Whisper (faster-whisper). RunPod GPU (document QA LLM, model training) $100 at most and AWS $220 at most (EC2 monthly cap $20, alert $15), tracked separately, both paid by Shin Kyeongho. Use caching and mock responses during development. Stop AWS/RunPod when unused. Keep the LLM server address and model name in .env and never make the address public.
 
 ## Rules for you (the AI)
 - Never hardcode API keys or passwords in code or examples; read them from environment variables (.env).
@@ -129,7 +129,7 @@ Build the input module that turns YouTube children's-song audio and user-uploade
 - Test mic/speaker for live audio tests (checking song audio; live microphone input is out of scope)
 
 ## Software
-- Audio: yt-dlp (fetch YouTube audio), ffmpeg (convert/split), Demucs (remove accompaniment / separate vocals), Whisper API (word timestamps)
+- Audio: yt-dlp (fetch YouTube audio), ffmpeg (convert/split), Demucs (remove accompaniment / separate vocals), Whisper (local faster-whisper, word timestamps)
 - Subtitles: pysrt, webvtt-py
 - Sentence splitting: spaCy or rule-based
 - LLM: LLM API (multimodal), structured output (JSON schema), pydantic validation
@@ -173,7 +173,7 @@ Audio and subtitles enter the server via input.raw; the server's cleaned sentenc
 sentence_type is one of 4: statement, yn_question, wh_question, negation. The two question types have different ASL facial expressions.
 
 ## Implementation guide
-1. Audio preprocessing: fetch audio only from the YouTube link with yt-dlp (do not use video captions; delete right after processing), convert to 16 kHz mono with ffmpeg. Whisper API takes files, not live streams, so split long songs into 10–20 s chunks and send in order.
+1. Audio preprocessing: fetch audio only from the YouTube link with yt-dlp (do not use video captions; delete right after processing), convert to 16 kHz mono with ffmpeg. Whisper processes files, not live streams, so split long songs into 10–20 s chunks and send in order.
 2. Whisper call: enable word-level timestamps, group results by sentence boundaries (period, long pause), attach start_ms/end_ms per sentence.
 3. Subtitles: read cues with pysrt/webvtt-py; merge sentences spanning multiple cues into one.
 4. Prompt structure: system instructions (role, rules) + allowed vocabulary list + 5 RAG-retrieved examples and related rules + input sentence (keep a fixed few-shot version for comparison); force output with JSON schema. Split long story sentences into short simple ones, paraphrase lyrics (repetition, metaphors) into plain sentences, then convert to gloss. Keep emotion words in emotional sentences.
@@ -192,7 +192,7 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 - LLM output always passes the schema and never emits gloss missing from the DB
 - Translation RAG is connected to the LLM worker, and a with/without-RAG gloss match-rate table exists
 - Gloss match rate on 100 reference sentences and auto-scoring results are tabulated
-- API usage within budget ($100)
+- Claude API usage within the $300 limit
 
 ## Deliverables
 - [ ] audio/, llm/ code and prompt files
@@ -213,7 +213,7 @@ sentence_type is one of 4: statement, yn_question, wh_question, negation. The tw
 - Never output gloss outside the vocabulary (motion DB). Substitute only via the synonym list (llm/vocab/synonyms.csv); otherwise fingerspell.
 - Never publish LLM output to sign.gloss without pydantic schema validation.
 - Never put evaluation sentences into the RAG knowledge base (inflates scores).
-- Do not call real APIs repeatedly in dev/tests. Use Redis cache and mock responses, and log usage (total $100).
+- Do not call real APIs repeatedly in dev/tests. Use Redis cache and mock responses, and log usage (limit $300).
 - Use only the 4 sentence_type values: statement, yn_question, wh_question, negation.
 
 ## Tool setup: MCP servers and skills (one-time, Claude Code)

@@ -30,7 +30,7 @@ AI 도구를 쓸 때는 같은 맥락에서 시작하도록 [AI 프롬프트](pr
 | 이름 | 파트 | H/W | 핵심 S/W | 주요 산출물 |
 | --- | --- | --- | --- | --- |
 | [이종연](guides/01-edge-vision.md) | 엣지·비전 (도서관 수어 독서대) | Raspberry Pi 4, Pi 카메라 모듈, 7인치 터치 화면, 큰 버튼·페이지 넘김 센서·LED(GPIO) | Picamera2, OpenCV, YOLO, NCNN·ONNX, Tesseract OCR, gpiozero, systemd, Chromium 키오스크 | 도서관 수어 독서대(책 스캔·화면 재생·버튼), 엣지 최적화 속도표, 파인튜닝된 YOLO 모델, 문서 QA 평가표(질문 30개) |
-| [박은서](guides/02-audio-llm.md) | 오디오·LLM | 개인 노트북, 테스트용 마이크·스피커 | Whisper API, Demucs, LLM API, sentence-transformers, pgvector | 유튜브 동요·파일 올리기 입력 모듈, LLM 워커(번역 RAG·라이브러리 사전 변환 포함), 번역 지식 베이스, 평가 데이터 100문장, 자동 채점 스크립트 |
+| [박은서](guides/02-audio-llm.md) | 오디오·LLM | 개인 노트북, 테스트용 마이크·스피커 | Whisper(로컬 faster-whisper), Demucs, LLM API, sentence-transformers, pgvector | 유튜브 동요·파일 올리기 입력 모듈, LLM 워커(번역 RAG·라이브러리 사전 변환 포함), 번역 지식 베이스, 평가 데이터 100문장, 자동 채점 스크립트 |
 | [신경호](guides/03-backend-integration.md) | 백엔드·통합 | 개인 노트북, AWS EC2, RunPod GPU(문서 QA LLM) | FastAPI, Kafka, PostgreSQL(pgvector), Redis, Docker, LangChain, Chroma, Ollama | 서버(동화 라이브러리·나만의 책 저장 API, 문서 QA API 포함), 팀 문서 RAG QA 봇, Kafka 파이프라인, 배포 환경, CI |
 | [황유민](guides/04-motion-ml.md) | 모션 데이터·ML | 개인 노트북, (필요 시) RunPod GPU | MediaPipe, PySpark, Delta Lake, PyTorch | 모션 DB, 모션 워커, 수어 인식 모델, 데이터 레이크하우스 |
 | [김형준](guides/05-avatar-pm.md) | 3D 아바타·PM·기술 리드 | MacBook Pro M6 | Python, OpenGL(moderngl), Blender(모델 제작) | 아바타 재생·렌더링(라이브러리 사전 렌더링), JSON 스키마, 일정·평가 관리 |
@@ -219,7 +219,7 @@ flowchart TB
 
 - 정확도와 시간은 [외부 한국어 공공 문서 300문항 비교](https://bric.pe.kr/blog/local-rag-27b-ties-opus-korean-documents-300-questions)(RTX 3090) 값이다. 우리 문서로는 1/15까지 RunPod에서 두 모델의 메모리·답변 시간·정확도를 재서 확정한다.
 - **보조 모델로 바꾸는 기준 (제안)**: 24GB GPU를 못 빌릴 때, 메모리가 부족할 때, 답변 하나가 30초를 넘을 때. 설정의 서버 주소와 모델 이름만 바꾼다.
-- **비용**: 최대 $100, LLM·Whisper API $100과 따로 관리한다. 배분(제안)은 문서 QA 200시간 $54, 모델 학습 100시간 $27, 저장 공간 50GB $7, 예비 $12다(RTX A5000 24GB 시간당 $0.27 기준). 쓰지 않을 때는 끈다.
+- **비용**: 최대 $100, Claude API 한도 $300과 따로 관리한다. 배분(제안)은 문서 QA 200시간 $54, 모델 학습 100시간 $27, 저장 공간 50GB $7, 예비 $12다(RTX A5000 24GB 시간당 $0.27 기준). 쓰지 않을 때는 끈다.
 - **보안**: 서버 주소는 `.env`에 두고 외부에 공개하지 않는다. 접속은 SSH 터널로 한다(제안).
 - **서버가 꺼졌을 때**: 답변 없이 검색된 문서 조각과 출처만 보여 준다.
 - 동시 요청이 늘면 vLLM으로 바꾸는 것을 검토한다.
@@ -388,7 +388,7 @@ signbridge/   (github.com/signbridge-lab/signbridge)
 
 ### 보안·비밀값
 
-비밀값은 API 키(LLM·Whisper), AWS 자격 증명, DB 비밀번호, GitHub 토큰(`GITHUB_PAT` 등), SSH 키처럼 남이 알면 안 되는 값이다. 저장소는 공개를 전제로 다룬다.
+비밀값은 API 키(LLM), AWS 자격 증명, DB 비밀번호, GitHub 토큰(`GITHUB_PAT` 등), SSH 키처럼 남이 알면 안 되는 값이다. 저장소는 공개를 전제로 다룬다.
 
 **어디에 두나**
 
@@ -425,10 +425,10 @@ signbridge/   (github.com/signbridge-lab/signbridge)
 
 | 자원 | 용도 | 비용 관리 |
 | --- | --- | --- |
-| LLM·Whisper API | 글로스 변환, 음성 인식 | 총 $100. 사용 한도 설정, 개발 중 캐시·목업 응답 |
+| Claude API | 글로스 변환 | 한도 $300(Max 구독자 3명이 매달 받는 API 크레딧 $100씩). 크레딧은 콘솔 조직마다 따로 쓰고 다음 달로 넘어가지 않는다. OpenAI API는 쓰지 않으며 음성 인식은 무료 로컬 Whisper(faster-whisper)를 쓴다. 사용 한도 설정, 개발 중 캐시·목업 응답 |
 | 임베딩·벡터 DB | RAG 검색(번역 지식 베이스, 팀 문서) | 무료. 임베딩은 로컬 `multilingual-e5-small`, 벡터 DB는 번역용 PostgreSQL pgvector와 문서 QA용 Chroma(대안: FAISS) |
-| AWS (EC2 등) | 서버, Kafka, DB 배포와 시연 (1/25 이후 최종 단계부터. 중간 발표 1/22까지는 로컬) | `t3.large`(8GB), 월 한도 $20, AWS Budgets 알림 $15, 시연·시험할 때만 켜기 |
-| RunPod | 문서 QA LLM(Ollama), 로컬에서 느린 모델 학습 | 최대 $100, API 예산과 따로 관리. 쓸 때만 실행, 끝나면 즉시 중지 |
+| AWS (EC2 등) | 서버, Kafka, DB 배포와 시연 (1/25 이후 최종 단계부터. 중간 발표 1/22까지는 로컬) | `t3.large`(8GB), AWS 전체 한도 $220(30만 원, 신경호 결제), 그 안에서 EC2 월 한도 $20, AWS Budgets 알림 $15, 시연·시험할 때만 켜기 |
+| RunPod | 문서 QA LLM(Ollama), 로컬에서 느린 모델 학습 | 최대 $100(신경호 결제), API 예산과 따로 관리. 쓸 때만 실행, 끝나면 즉시 중지 |
 | MacBook Pro M6 | 수어 영상 렌더링, 3D 작업, 기본 학습(MPS), 로컬 개발 | 6.6초 문장을 5.1초에 그림(실측). EC2에서는 렌더링하지 않는다. 새 동요를 바로 그릴 장비(Mac 또는 GPU 서버)는 1/25 배포 전에 결정 |
 | Raspberry Pi 4 | 도서관 수어 독서대: 카메라 입력, 엣지 추론, 서버 API 전송, 키오스크 화면, 내장 동화 오프라인 캐시 | 팀 보유. 큰 버튼·센서·LED 등 소품은 1만 원 안팎(제안) |
 
