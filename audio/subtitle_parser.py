@@ -25,6 +25,9 @@ from pathlib import Path
 
 # 문장 부호가 없어도 이보다 오래 쉬면 다른 문장으로 본다
 MAX_GAP_MS = 3000
+# 한 문장이 이보다 길면 문장 부호가 드문 가사로 보고 자막 칸마다 나눈다
+MAX_SENTENCE_WORDS = 30
+MAX_SENTENCE_MS = 20_000
 
 _TIME = r"(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})"
 TIME_LINE = re.compile(rf"^\s*{_TIME}\s*-->\s*{_TIME}(?:\s|$)")
@@ -150,6 +153,19 @@ def _ends_sentence(word: str, following: str) -> bool:
     return not following.lstrip(OPENERS)[:1].islower()
 
 
+def _split_long(group: list[_Word]) -> list[list[_Word]]:
+    """너무 긴 문장을 자막 칸마다 나눈다. 길지 않거나 한 칸에 든 문장은 그대로 둔다."""
+    length = group[-1].end_ms - group[0].start_ms
+    if len(group) <= MAX_SENTENCE_WORDS and length <= MAX_SENTENCE_MS:
+        return [group]
+    parts: list[list[_Word]] = []
+    for word in group:
+        if word.new_cue or not parts:
+            parts.append([])
+        parts[-1].append(word)
+    return parts
+
+
 def to_sentences(cues: list[Cue], max_gap_ms: int = MAX_GAP_MS) -> list[dict]:
     """자막 칸을 문장 단위로 묶거나 나눈다."""
     words = [word for cue in cues for word in _words(cue)]
@@ -169,13 +185,16 @@ def to_sentences(cues: list[Cue], max_gap_ms: int = MAX_GAP_MS) -> list[dict]:
             groups.append([])
         groups[-1].append(word)
 
+    sentences = [part for group in groups for part in _split_long(group)]
     return [
         {
             "text": " ".join(word.text for word in group),
             "start_ms": min(word.start_ms for word in group),
             "end_ms": max(word.end_ms for word in group),
         }
-        for group in groups
+        for group in sentences
+        # "..."처럼 글자가 없는 문장은 뺀다
+        if any(char.isalnum() for word in group for char in word.text)
     ]
 
 

@@ -35,11 +35,11 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -r llm/requirements.txt pytest ruff
 
-      - name: Lint the LLM code
-        run: python -m ruff check llm
+      - name: Lint the LLM and audio code
+        run: python -m ruff check llm audio
 
-      - name: Test the LLM code
-        run: python -m pytest llm
+      - name: Test the LLM and audio code
+        run: python -m pytest llm audio/tests
 
   motion-and-spark:
     runs-on: ubuntu-latest

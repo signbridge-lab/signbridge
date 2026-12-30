@@ -56,6 +56,37 @@ def test_lyrics_without_punctuation_keep_one_sentence_per_cue():
     assert [s["text"] for s in parse_subtitle(data)] == ["Row row row your boat"] * 2
 
 
+def cues_every_3s(*texts: str) -> bytes:
+    def clock(second: int) -> str:
+        return f"00:{second // 60:02}:{second % 60:02},000"
+
+    return srt(*((clock(3 * i), clock(3 * i + 3), t) for i, t in enumerate(texts)))
+
+
+def test_lyrics_with_one_exclamation_do_not_become_one_sentence():
+    lines = ["twinkle little star tonight"] * 40 + ["Hey!"]
+    sentences = parse_subtitle(cues_every_3s(*lines))
+    assert [s["text"] for s in sentences] == lines
+    assert sentences[1]["start_ms"] == 3000 and sentences[1]["end_ms"] == 6000
+
+
+def test_splits_only_the_long_part():
+    lyrics = ["Twinkle little star tonight"] * 10
+    data = cues_every_3s("The girl had", "a small cat.", *lyrics, "Hey!")
+    texts = [s["text"] for s in parse_subtitle(data)]
+    assert texts == ["The girl had a small cat.", *lyrics, "Hey!"]
+
+
+def test_keeps_a_30_word_story_sentence_over_many_cues():
+    cues = ["and then he ran home"] * 5 + ["and then he ran home."]
+    [sentence] = parse_subtitle(cues_every_3s(*cues))
+    assert len(sentence["text"].split()) == 30
+
+
+def test_drops_sentences_without_letters():
+    assert one_cue("Hello there.\n...") == ["Hello there."]
+
+
 def test_long_pause_starts_a_new_sentence():
     data = srt(
         ("00:00:01,000", "00:00:02,000", "The end"),
