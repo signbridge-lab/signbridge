@@ -99,11 +99,11 @@ export const songs: Song[] = [
     color: coverColors.night,
     lines: [
       { t: 7, text: 'Twinkle, twinkle, little star,', gloss: ['SHINE', 'SHINE', 'SMALL', 'STAR'], videoUrl: null },
-      { t: 12, text: 'How I wonder what you are!', gloss: ['I', 'WONDER', 'YOU', 'WHAT'], videoUrl: null },
+      { t: 12, text: 'How I wonder what you are!', gloss: ['HOW', 'I', 'WONDER', 'WHAT', 'YOU'], videoUrl: null },
       { t: 17, text: 'Up above the world so high,', gloss: ['UP', 'UP', 'WORLD', 'HIGH'], videoUrl: null },
       { t: 22, text: 'Like a diamond in the sky.', gloss: ['SAME', 'DIAMOND', 'IN', 'SKY'], videoUrl: null },
       { t: 27, text: 'Twinkle, twinkle, little star,', gloss: ['SHINE', 'SHINE', 'SMALL', 'STAR'], videoUrl: null },
-      { t: 32, text: 'How I wonder what you are!', gloss: ['I', 'WONDER', 'YOU', 'WHAT'], videoUrl: null },
+      { t: 32, text: 'How I wonder what you are!', gloss: ['HOW', 'I', 'WONDER', 'WHAT', 'YOU'], videoUrl: null },
     ],
   },
   {

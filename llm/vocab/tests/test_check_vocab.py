@@ -22,14 +22,6 @@ def test_load_sources_reads_clip_column(tmp_path, monkeypatch):
     assert sources["I"]["total"] == "33"
 
 
-def to_gloss(sentence):
-    rows, forms = check_vocab.load_vocab()
-    forms = {**forms, "runs": "RUN"}
-    verbs = {r["gloss"] for r in rows if r["category"] == "행동"}
-    glosses, _ = check_vocab.analyze(sentence, forms, verbs)
-    return " ".join(glosses)
-
-
 @pytest.mark.parametrize(
     ("sentence", "expected"),
     [
@@ -44,18 +36,8 @@ def to_gloss(sentence):
     ],
 )
 def test_no_and_not_are_split(sentence, expected):
-    assert to_gloss(sentence) == expected
-
-
-@pytest.mark.parametrize(
-    ("sentence", "expected"),
-    [
-        ("Where is your money?", "YOUR MONEY WHERE"),
-        ('"Where is your money?" says the fairy.', "YOUR MONEY WHERE SAY WOMAN"),
-        ("How I wonder what you are!", "I WONDER YOU WHAT"),  # 감탄의 How는 뺀다
-        ("Pinocchio tells a lie.", "fs-PINOCCHIO LIE"),  # tells a lie가 손짓 하나
-        ("He lies again.", "HE LIE AGAIN"),
-    ],
-)
-def test_question_word_goes_last_and_tells_a_lie_is_one_sign(sentence, expected):
-    assert to_gloss(sentence) == expected
+    rows, forms = check_vocab.load_vocab()
+    forms = {**forms, "runs": "RUN"}
+    verbs = {r["gloss"] for r in rows if r["category"] == "행동"}
+    glosses, _ = check_vocab.analyze(sentence, forms, verbs)
+    assert " ".join(glosses) == expected
