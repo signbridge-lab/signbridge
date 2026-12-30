@@ -87,6 +87,8 @@ python motion/extract_wilor/merge_wilor_hands.py --manifest C:/signbridge-data/m
 - 중간에 멈추면 같은 명령을 다시 돌린다. 1)은 끝난 단어를, 2)는 `--skip-existing`으로 끝난 영상을 건너뛴다.
 - 3)은 영상마다 두 결과의 프레임 번호와 영상 크기가 같은지 확인한다. 다르거나 파일이 없으면 멈추지 않고
   `_problems.csv`에 적는다. 다 끝나면 이 파일이 비어 있는지 본다.
+- 3)의 `--out`은 `--mediapipe`와 다른 폴더로 준다. 같은 폴더를 주면 MediaPipe 원본이 덮어써지므로
+  아무것도 쓰지 않고 멈춘다.
 - 합친 Parquet은 MediaPipe 결과와 형식이 같아서 그 뒤 단계(수어 구간 자르기 `data/trim_segments.py`,
   클립 만들기 `worker/build_pack.py`)에 그대로 넣을 수 있다. 짧은 끊김 메우기와 초당 30프레임 맞춤은
   #153, #163에서 추가 중이다.
