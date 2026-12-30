@@ -163,6 +163,38 @@ server/media/songs/<곡 ID>/<줄 번호>.mp4
 - 앱의 `EXPO_PUBLIC_API_URL`을 앱에서 도달할 수 있는 서버 주소로 설정한다. Expo Web을
   테스트할 때는 `http://localhost:8081`에서 연다([웹 화면 연결](#독서대웹-화면-연결)).
 
+### 실제 모듈로 줄별 영상 만들기
+
+모션 워커, Redis, 렌더러를 차례로 불러 6줄의 영상을 만들고 위 폴더에 넣는다. 서버는 꺼져 있어도 된다.
+
+1. Redis를 켠다: `docker compose up -d --wait redis`
+2. 모션 워커를 8001번에 켠다([motion/README.md](../motion/README.md)). `REDIS_URL`을 꼭 지정한다.
+3. 렌더러를 8002번에 켠다([avatar/README.md](../avatar/README.md)).
+4. 저장소 루트에서 실행한다.
+
+```bash
+python -m pip install -r server/requirements.txt
+python -m server.render_song            # 6줄 모두
+python -m server.render_song --lines 3  # 3번째 줄만 다시
+```
+
+다른 컴퓨터에 있는 모듈을 부르려면 셸 환경에 주소를 지정한다. 비워 두면 이 컴퓨터를 부른다.
+
+| 환경 변수 | 기본값 |
+| --- | --- |
+| `MOTION_WORKER_URL` | `http://127.0.0.1:8001` |
+| `AVATAR_RENDERER_URL` | `http://127.0.0.1:8002` |
+| `REDIS_URL` | `redis://127.0.0.1:6379/0` (모션 워커와 같은 Redis) |
+
+- 줄마다 모션 시간, 렌더링 시간, 영상 길이를 적는다. 6줄을 한 번에 만들면, 멈추지 않고 이어 보려면
+  몇 초 뒤에 재생을 시작해야 하는지도 계산한다. 음성 인식과 번역 시간은 들어 있지 않다.
+- 실패한 줄은 이유와 `trace_id`를 적고 다음 줄로 넘어간다. 전에 만든 영상은 지우지 않는다.
+- 문장 하나를 영상으로 만드는 부분은 `server/sign_pipeline.py`에 있다. 메시지 모양은
+  `shared/schemas`의 `sign.gloss`와 같다.
+- 키포인트는 메모리로만 전달한다. 파일로 저장하지 않는다.
+- 문장 종류는 모두 평서문(`statement`)으로 보낸다. 여러 문장이 든 책의 쪽은 LLM이 문장별
+  글로스를 만들면 연결한다.
+
 작업 정보는 로컬 프로세스 메모리에 유지된다. 등록한 링크는 검증에만 사용한다.
 접수한 링크의 노래를 처리하지는 않으며, 실제 동요 음원 다운로드, 가사 추출, 번역 및 Kafka 연결은 후속 작업이다.
 
