@@ -331,7 +331,7 @@ $env:MOTION_PACK_DIR = "C:/signbridge-data/motion_pack_raw"
 - 영상 크기가 없는 Parquet이나 어깨를 한 번도 못 잡은 영상은 어깨 기준으로 바꿀 수 없다.
   어느 단어인지 알리고 그 클립은 만들지 않는다.
 - `coords`가 적히지 않은 클립 폴더(이 기능 전에 만든 것)는 `mediapipe-raw`로 읽는다.
-- 렌더러는 #201부터 두 좌표를 모두 받는다. 그 전의 렌더러는 `shoulder-v1` 문서를 거절한다(422).
+- 렌더러는 #201부터 두 좌표를 모두 받는다. 그 전의 렌더러는 `shoulder-v1` 문서를 받지 않는다.
 
 Docker: `docker build -f motion/worker/Dockerfile -t signbridge-motion-worker .` 후 클립 폴더를
 `/data/motion_pack`에 읽기 전용으로 붙여 띄운다(포트 8001). 클립 폴더는 ASL Citizen에서 나온 값이라
