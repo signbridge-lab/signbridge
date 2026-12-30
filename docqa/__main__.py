@@ -3,6 +3,7 @@
 사용법 (레포 루트에서):
     python -m docqa chunks                       # 문서를 나눈 결과 요약
     python -m docqa chunks --out build/docqa-chunks.jsonl
+    python -m docqa eval --prompts v1 v2         # 프롬프트 판별 점수 비교 (Ollama 필요)
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ from pathlib import Path
 
 from docqa.chunking import MAX_TOKENS, drop_repeats, split_document
 from docqa.documents import load_documents
+from docqa.evaluate import RULE_CASES, run
+from docqa.prompt import DEFAULT_VERSION
 
 MODEL = "intfloat/multilingual-e5-small"
 
@@ -58,9 +61,16 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     chunks = commands.add_parser("chunks", help="문서를 나눈 결과를 확인한다")
     chunks.add_argument("--out", type=Path, help="조각을 JSONL 파일로 저장")
+    evaluate = commands.add_parser("eval", help="프롬프트 판별로 같은 질문을 돌려 비교한다")
+    evaluate.add_argument("--prompts", nargs="+", default=[DEFAULT_VERSION], help="예: v1 v2")
+    evaluate.add_argument("--questions", type=Path, default=RULE_CASES, help="질문 묶음 JSON")
+    evaluate.add_argument("--out", type=Path, default=Path("build/docqa-eval.jsonl"))
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):  # Windows 콘솔에서 한글이 깨지지 않게 한다
         sys.stdout.reconfigure(encoding="utf-8")
+    if args.command == "eval":
+        run(args.prompts, args.questions, args.out)
+        return 0
     return show_chunks(args.out)
 
 
