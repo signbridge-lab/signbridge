@@ -273,12 +273,12 @@ python -m pytest motion/tests
 
 | 파일 | 하는 일 | 나중에 바뀌는 것 |
 | --- | --- | --- |
-| `build_pack.py` | 모션 DB 영상의 Parquet에서 짧은 끊김을 메우고, 수어 구간만 자르고, 초당 30프레임 일정 간격으로 맞춰 클립 폴더(레포 밖)로 저장 | 보간·좌표 규칙이나 키포인트가 바뀌면 다시 돌린다 |
+| `build_pack.py` | 모션 DB 영상의 Parquet에서 짧은 끊김을 메우고, 수어 구간만 자르고, 초당 30프레임 일정 간격으로 맞추고, 내보낼 좌표로 바꿔 클립 폴더(레포 밖)로 저장 | 보간·좌표 규칙이나 키포인트가 바뀌면 다시 돌린다 |
 | `clips.py` | 글로스 이름으로 클립 읽기 | 모션 DB(PostgreSQL) 읽기로 교체 |
-| `transform.py` | 좌표 변환 자리. 지금은 MediaPipe 값 그대로(`coords: mediapipe-raw`) | 어깨 기준 규칙 확정 뒤 채움 |
+| `transform.py` | 어깨 기준 좌표(`shoulder-v1`) 계산. `build_pack.py`가 부른다 | 옛 값(`mediapipe-raw`)은 렌더러가 받지 않게 되면 지운다 |
 | `concat.py` | 이어 붙이기, 단어 사이 빈 구간, 단어별 프레임 구간 | |
 | `keystore.py` | Redis 저장 (JSON 문자열, 기본 24시간 보관) | |
-| `service.py` | 검사 → 읽기 → 변환 → 이어 붙이기 → 저장 → `sign.motion`. 실패는 `dead.letter` 모양으로 | |
+| `service.py` | 검사 → 읽기 → 이어 붙이기 → 저장 → `sign.motion`. 실패는 `dead.letter` 모양으로 | |
 | `app.py` | `POST /motion`, `GET /health` | Kafka 컨슈머 추가 |
 
 ### 실행
@@ -293,6 +293,7 @@ python -m motion.worker.build_pack --manifest C:/signbridge-data/manifests/all10
 #    --keypoints가 WiLoR 손을 합친 폴더면 --keep-misplaced를 붙인다(엉뚱한 손 지우기를 끈다).
 #    손을 든 채 350ms 넘게 놓친 끊김은 메우지 않고 "긴 끊김: BUY 오른손 514ms (프레임 47~61), 메우지 않음"처럼
 #    알린다. 클립은 그대로 만들고 그 구간은 손이 비어 있다.
+#    값은 어깨 기준 좌표(shoulder-v1)로 바꿔 넣는다. 옛 값이 필요하면 --coords mediapipe-raw (아래 "내보내는 좌표").
 
 # 2) 워커 띄우기 (REDIS_URL이 없으면 메모리에만 저장한다)
 $env:MOTION_PACK_DIR = "C:/signbridge-data/motion_pack"; $env:REDIS_URL = "redis://localhost:6379/0"
@@ -302,6 +303,35 @@ python -m uvicorn motion.worker.app:app --port 8001
 curl.exe -X POST http://localhost:8001/motion -H "Content-Type: application/json" `
   --data-binary "@shared/schemas/examples/valid/sign.gloss.json"
 ```
+
+### 내보내는 좌표
+
+좌표는 클립 폴더를 만들 때 정한다. 워커는 계산하지 않고, 폴더의 `index.json`에 적힌 좌표 이름을
+Redis 문서의 `coords`·`version`에 그대로 적는다. 그래서 값과 이름이 어긋나지 않는다.
+
+| `build_pack.py --coords` | 문서의 `coords` / `version` | 값 |
+| --- | --- | --- |
+| `shoulder-v1` (기본) | `shoulder-v1` / 1 | 양 어깨의 가운데가 0, 어깨 너비가 1 |
+| `mediapipe-raw` | `mediapipe-raw` / 0 | MediaPipe 값 그대로 |
+
+```powershell
+# 옛 값이 필요하면 같은 Parquet에서 클립 폴더를 따로 만든다 (영상에서 다시 뽑지 않는다)
+python -m motion.worker.build_pack --manifest C:/signbridge-data/manifests/all100_clean.csv `
+  --keypoints C:/signbridge-data/keypoints/all100 `
+  --segments C:/signbridge-data/manifests/motion_db_segments.csv `
+  --coords mediapipe-raw --out C:/signbridge-data/motion_pack_raw
+
+# 워커가 볼 폴더만 바꾸면 내보내는 좌표가 바뀐다. GET /health의 coords로 확인한다.
+$env:MOTION_PACK_DIR = "C:/signbridge-data/motion_pack_raw"
+```
+
+- 계산은 수어 구간만 자른 클립 하나를 단위로 한다. 규칙과 식은
+  `shared/schemas/proposals/0004-keypoint-coords.md`, 코드는 `transform.py`에 있다.
+- 원본은 Parquet이다. 클립 폴더는 거기서 만든 것이라 규칙이 바뀌면 다시 만들면 된다.
+- 영상 크기가 없는 Parquet이나 어깨를 한 번도 못 잡은 영상은 어깨 기준으로 바꿀 수 없다.
+  어느 단어인지 알리고 그 클립은 만들지 않는다.
+- `coords`가 적히지 않은 클립 폴더(이 기능 전에 만든 것)는 `mediapipe-raw`로 읽는다.
+- 렌더러는 #201부터 두 좌표를 모두 받는다. 그 전의 렌더러는 `shoulder-v1` 문서를 거절한다(422).
 
 Docker: `docker build -f motion/worker/Dockerfile -t signbridge-motion-worker .` 후 클립 폴더를
 `/data/motion_pack`에 읽기 전용으로 붙여 띄운다(포트 8001). 클립 폴더는 ASL Citizen에서 나온 값이라
@@ -330,10 +360,12 @@ document = json.loads(raw)  # 아래 모양. document["frames"][n]이 n번째 �
 Redis `motion:<trace_id>`의 값(JSON 문자열 하나):
 
 ```json
-{"version": 0, "trace_id": "...", "fps": 30, "frame_count": 152, "coords": "mediapipe-raw",
+{"version": 1, "trace_id": "...", "fps": 30, "frame_count": 152, "coords": "shoulder-v1",
  "frames": [{"pose": [], "pose_world": [], "left_hand": null, "right_hand": [],
              "left_hand_world": null, "right_hand_world": [], "blendshapes": []}, null]}
 ```
+
+옛 값 클립 폴더(`mediapipe-raw`)를 쓰면 `"version": 0`, `"coords": "mediapipe-raw"`이다. 칸과 값 개수는 같고 0점과 단위만 다르다.
 
 | 값 | 내용 |
 | --- | --- |
