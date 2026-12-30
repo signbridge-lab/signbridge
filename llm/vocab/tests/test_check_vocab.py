@@ -48,7 +48,7 @@ def test_no_and_not_are_split(sentence, expected):
     [
         ("Where is your money?", "YOUR MONEY WHERE"),  # 의문사는 끝
         ('"Where is your money?" says the fairy.', "YOUR MONEY WHERE SAY WOMAN"),  # 질문 부분만
-        ("How I wonder what you are!", "HOW I WONDER WHAT YOU"),  # 느낌표는 질문이 아님
+        ("How I wonder what you are!", "I WONDER YOU WHAT"),  # 느낌의 how는 빼고 의문사는 끝
         ("Pinocchio tells a lie.", "fs-PINOCCHIO LIE"),  # LIE 하나
         ("He lies again.", "HE LIE AGAIN"),
         ("They play and play.", "THEY PLAY PLAY"),  # 일부러 반복한 말은 그대로

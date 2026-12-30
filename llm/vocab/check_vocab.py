@@ -42,6 +42,10 @@ CLAUSE_BREAKS = {"BUT", "THEN"}
 WH_GLOSSES = {"WHERE", "WHAT", "HOW"}
 # "tells a lie"는 세 단어지만 손짓은 LIE 하나다
 TELL_LIE = re.compile(r"\b(?:tells?|told)\s+(?:a\s+)?lies?\b")
+# "How I wonder"의 how는 느낌을 더하는 말이라 옮기지 않는다 (제안서 0002)
+HOW_WONDER = re.compile(r"\bhow\s+(?=i\s+wonder\b)")
+# "I wonder what ..."은 질문이 아니어도 의문사를 끝에 둔다 (제안서 0002)
+WONDER_WH = re.compile(r"\bwonder\s+(?:where|what|how)\b")
 MIN_COVERAGE = 0.8
 MIN_TRAIN = 30  # 학습 영상이 이보다 적으면 인식이 불안할 수 있다
 
@@ -111,11 +115,12 @@ def move_wh_last(glosses: list[str]) -> list[str]:
 def analyze(
     sentence: str, form_to_gloss: dict[str, str], verbs: set[str]
 ) -> tuple[list[str], list[str]]:
-    """문장을 글로스로 옮긴다. 물음표에서 나눠 질문 부분에만 의문사 규칙을 쓴다."""
+    """문장을 글로스로 옮긴다. 물음표에서 나눠 질문과 "wonder what" 부분에만 의문사 규칙을 쓴다."""
     glosses, oov = [], []
     for part in re.split(r"(?<=\?)", sentence):
         g, o = analyze_part(part, form_to_gloss, verbs)
-        glosses += move_wh_last(g) if part.endswith("?") else g
+        wh_last = part.endswith("?") or WONDER_WH.search(part.lower())
+        glosses += move_wh_last(g) if wh_last else g
         oov += o
     return glosses, oov
 
@@ -123,7 +128,7 @@ def analyze(
 def analyze_part(
     sentence: str, form_to_gloss: dict[str, str], verbs: set[str]
 ) -> tuple[list[str], list[str]]:
-    sentence = TELL_LIE.sub("lie", sentence.lower())
+    sentence = HOW_WONDER.sub("", TELL_LIE.sub("lie", sentence.lower()))
     # "No."나 "No, ..."처럼 바로 뒤에 문장 부호가 오면 대답이라 NO 그대로 둔다
     negating = [bool(m[1]) for m in re.finditer(r"\bno\b(\s+[a-z])?", sentence)]
     words = re.findall(r"[a-z']+", sentence)
