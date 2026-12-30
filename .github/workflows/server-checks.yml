@@ -25,6 +25,10 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -r server/requirements-dev.txt -r pipeline/requirements.txt ruff
 
+      # 동화 쪽별 영상을 만들 때 문장 영상을 잇는 데 쓴다.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
       - name: Lint the FastAPI server
         run: python -m ruff check server
 
