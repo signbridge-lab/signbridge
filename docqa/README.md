@@ -1,7 +1,7 @@
 # docqa/ — 팀 문서 QA 봇
 
 - 담당: 신경호 (질문 30개 평가는 이종연)
-- 하는 일: docs/·회의록 색인(LangChain·Chroma), 근거 인용 답변 CLI(Ollama), `POST /qa`와 텔레그램 봇 연결(질문·매일 요약·즉시 알림, 이슈 #164)
+- 하는 일: 팀 문서·회의록 색인(LangChain·Chroma), 근거 인용 답변 CLI(Ollama), `POST /qa`와 텔레그램 봇 연결(질문·매일 요약·즉시 알림, 이슈 #164)
 - 지침: [docs/guides/03-backend-integration.md](../docs/guides/03-backend-integration.md)
 - LLM 서버: RunPod GPU의 Ollama ([팀 지침 · 문서 QA LLM 서버](../docs/GUIDE.md#문서-qa-llm-서버))
 - 규칙: .env·비밀값 파일은 색인하지 않는다.
@@ -31,10 +31,17 @@ python -m pytest docqa
 
 ## 문서를 고르는 규칙
 
-- `docs/` 아래의 마크다운을 모두 모은다. 회의록은 `docs/meetings/`에 넣으면 함께 색인된다.
-- `docs/prompts/`는 뺀다. 지침을 영어로 옮긴 AI용 지시문이라 내용이 겹친다.
+| 넣는 문서 | 내용 |
+| --- | --- |
+| `docs/` 아래의 마크다운 | 지침서, 팀 지침, 개인 지침. 회의록은 `docs/meetings/`에 넣으면 함께 색인된다 |
+| `docs/plan/*.html` | 기획서, 요구사항 정의서(UR·SR), WBS. 제목과 표를 살려 마크다운으로 바꾼 뒤 같은 규칙으로 나눈다 |
+| 모든 폴더의 `README.md` | 파트별 실행 방법과 측정 결과 |
+| `app/API.md`, `shared/schemas/proposals/*.md` | API 형식, 스키마 제안 |
+
+- AI용 지시문(`docs/prompts/`, `CLAUDE.md`, `AGENTS.md`)과 `docs/plan/`의 PDF는 다른 문서와 내용이 겹쳐 뺀다.
+- 소스 코드, 동화 원고(`llm/vocab/texts/`), 그림 위주의 화면 설계(`docs/design/`)는 넣지 않는다.
 - API 키나 비밀번호로 보이는 글자가 있으면 그 파일 전체를 빼고 종료 코드 1로 알린다. 값은 출력하지 않는다.
-- UR·SR은 `docs/plan/requirements.html`에만 있어 아직 색인하지 않는다.
+- 새 문서를 넣으려면 `docqa/documents.py`의 `INCLUDED`에 경로를 더한다.
 
 ## 나누는 규칙
 

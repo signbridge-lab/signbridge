@@ -2,7 +2,7 @@
 
 import pytest
 
-from docqa.documents import find_secret, load_documents
+from docqa.documents import find_secret, html_to_markdown, load_documents
 
 
 def write(repo, name, text="# 제목\n내용\n"):
@@ -11,17 +11,50 @@ def write(repo, name, text="# 제목\n내용\n"):
     path.write_text(text, encoding="utf-8")
 
 
-def test_only_markdown_under_docs_is_loaded(tmp_path):
-    for name in ("docs/meetings/2026-12-29.md", "docs/GUIDE.md", "docs/수어프로젝트_지침서.md"):
-        write(tmp_path, name)
-    for name in ("README.md", ".env", "docs/plan/plan.html", "docs/prompts/00-common.md"):
+def test_only_team_documents_are_loaded(tmp_path):
+    wanted = [
+        # 지침서가 먼저 나와야 내용이 겹칠 때 지침서 조각이 남는다
+        "docs/수어프로젝트_지침서.md",
+        "docs/GUIDE.md",
+        "README.md",
+        "app/API.md",
+        "docs/meetings/2026-12-29.md",
+        "docs/plan/requirements.html",
+        "motion/experiments/ref_fill/README.md",
+        "shared/schemas/proposals/0002-sign-gloss-format.md",
+    ]
+    unwanted = [
+        ".env",
+        "AGENTS.md",
+        "CLAUDE.md",
+        ".github/pull_request_template.md",
+        ".venv/lib/package/README.md",
+        "app/node_modules/package/README.md",
+        "docs/design/canvas.html",
+        "docs/plan/plan.pdf",
+        "docs/prompts/00-common.md",
+        "llm/vocab/texts/pinocchio.md",
+        "server/main.py",
+    ]
+    for name in wanted + unwanted:
         write(tmp_path, name)
     docs, skipped = load_documents(tmp_path)
-    # 지침서가 먼저 나와야 내용이 겹칠 때 지침서 조각이 남는다
-    assert [d.source_path for d in docs] == [
-        "docs/수어프로젝트_지침서.md", "docs/GUIDE.md", "docs/meetings/2026-12-29.md",
-    ]
+    assert [d.source_path for d in docs] == wanted
     assert skipped == []
+
+
+def test_html_keeps_headings_and_tables():
+    text = html_to_markdown(
+        """<html><head><title>창 제목</title><style>p { color: red }</style></head><body>
+        <h2>요구사항</h2>
+        <table><tr><th>ID</th><th>담당</th></tr>
+        <tr><td>SR-01<small>필수</small></td><td><a href="#a">ocr_text</a></td></tr></table>
+        <div class="gantt"><span>12/29</span></div>
+        <h3>일정</h3><p>1월 22일</p><script>run()</script></body></html>"""
+    )
+    assert " ".join(text.split()) == (
+        "## 요구사항 | ID | 담당 | | --- | --- | | SR-01 필수 | ocr_text | ### 일정 1월 22일"
+    )
 
 
 # 저장소의 비밀값 검사에 걸리지 않도록 가짜 값을 나눠 적는다
@@ -45,6 +78,12 @@ def test_file_with_secret_is_skipped_without_showing_it(tmp_path, fake):
     assert fake not in skipped[0]
 
 
+def test_secret_split_by_html_tags_is_found(tmp_path):
+    write(tmp_path, "docs/plan/wbs.html", "<p>AKIA<b></b>" + "A1B2C3D4E5F6G7H8</p>")
+    docs, skipped = load_documents(tmp_path)
+    assert docs == [] and len(skipped) == 1
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -58,7 +97,7 @@ def test_ordinary_text_is_not_a_secret(text):
     assert find_secret(text) is None
 
 
-def test_link_to_file_outside_docs_is_skipped(tmp_path):
+def test_link_to_another_file_is_skipped(tmp_path):
     write(tmp_path, "docs/GUIDE.md")
     write(tmp_path, "private/memo.md")
     try:
@@ -67,4 +106,4 @@ def test_link_to_file_outside_docs_is_skipped(tmp_path):
         pytest.skip("이 PC에서는 심볼릭 링크를 만들 수 없음")
     docs, skipped = load_documents(tmp_path)
     assert [d.source_path for d in docs] == ["docs/GUIDE.md"]
-    assert skipped == ["docs/memo.md: docs/ 밖을 가리키는 링크"]
+    assert skipped == ["docs/memo.md: 다른 파일을 가리키는 링크"]

@@ -1,5 +1,6 @@
 # 문서 QA 봇(docqa/) 개발 환경. Python 3.11 이상
 langchain-text-splitters>=1.2,<2
+markdownify>=1.2,<2  # docs/plan/의 HTML을 마크다운으로 바꾼다. beautifulsoup4가 함께 깔린다
 tokenizers>=0.23,<0.24  # transformers 5(sentence-transformers가 씀)와 같은 범위. 1.0은 사용법이 다르다
 pytest>=8,<10
 ruff>=0.6
