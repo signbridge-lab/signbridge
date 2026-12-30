@@ -89,6 +89,8 @@ services:
     build: ./server
     ports:
       - '${SIGNBRIDGE_SERVER_BIND_IP:-127.0.0.1}:8000:8000'
+    environment:
+      SIGNBRIDGE_WEB_ORIGINS: ${SIGNBRIDGE_WEB_ORIGINS:-}
     depends_on:
       kafka:
         condition: service_healthy
