@@ -1,18 +1,32 @@
-"""색인할 팀 문서를 고른다.
+"""색인할 팀 문서를 고르고, 마크다운으로 읽는다.
 
-docs/ 아래의 마크다운만 모은다. 아래 파일은 넣지 않는다.
-- docs/prompts/: 지침을 영어로 옮긴 AI용 지시문이라 내용이 겹치고, 사람이 찾는 문서가 아니다.
+넣는 것은 INCLUDED에 있다. 아래는 넣지 않는다.
+- AI용 지시문(docs/prompts/, CLAUDE.md, AGENTS.md): 지침을 옮긴 글이라 내용이 겹친다.
+- PDF: docs/plan/의 HTML을 인쇄한 것이라 내용이 같다.
 - 비밀값으로 보이는 글자가 든 파일: 파일 전체를 빼고 이유만 알린다(값은 출력하지 않는다).
 """
 
 from __future__ import annotations
 
+import os
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from bs4 import BeautifulSoup
+from markdownify import MarkdownConverter
+
 REPO = Path(__file__).resolve().parents[1]
-SKIPPED_FOLDERS = ("docs/prompts",)
+INCLUDED = re.compile(
+    r"docs/(?!prompts/).+\.md"  # 지침, 회의록(docs/meetings/)
+    r"|docs/plan/[^/]+\.html"  # 기획서, 요구사항 정의서, WBS
+    r"|(.+/)?README\.md"
+    r"|app/API\.md"
+    r"|shared/schemas/proposals/[^/]+\.md"
+)
+# 내려받은 라이브러리에도 README.md가 있다. 점으로 시작하는 폴더(.git, .venv)도 보지 않는다.
+SKIPPED_FOLDERS = {"node_modules", "site-packages", "venv", "build", "dist"}
 # 내용이 겹치면 먼저 나온 문서의 조각을 남긴다. 문서끼리 다르면 지침서가 기준이다(CLAUDE.md).
 FIRST_DOCUMENTS = ("docs/수어프로젝트_지침서.md", "docs/GUIDE.md")
 SECRET_PATTERNS = {
@@ -40,19 +54,45 @@ def find_secret(text: str) -> str | None:
     return None
 
 
+def html_to_markdown(html: str) -> str:
+    """제목과 표를 살려 마크다운으로 바꾼다. 그래야 마크다운과 같은 규칙으로 나눌 수 있다."""
+    page = BeautifulSoup(html, "html.parser")
+    # 간트 차트는 글자만 남으면 날짜가 뜻 없이 늘어선다. 같은 일정이 표에도 있다.
+    for tag in page.select("head, script, style, svg, img, .gantt"):
+        tag.decompose()
+    for tag in page.select("small"):  # 화면에서는 다음 줄에 나오는 글자라 띄어 준다
+        tag.insert_before(" ")
+    convert = MarkdownConverter(
+        heading_style="ATX", strip=["a"], escape_asterisks=False, escape_underscores=False
+    )
+    return convert.convert_soup(page)
+
+
+def _names(repo: Path) -> Iterator[str]:
+    """INCLUDED에 맞는 파일의 경로를 레포 루트 기준으로 돌려준다."""
+    for folder, subfolders, files in os.walk(repo):
+        subfolders[:] = [
+            name for name in subfolders if name[0] != "." and name not in SKIPPED_FOLDERS
+        ]
+        for file in files:
+            name = Path(folder, file).relative_to(repo).as_posix()
+            if INCLUDED.fullmatch(name):
+                yield name
+
+
 def load_documents(repo: Path = REPO) -> tuple[list[Document], list[str]]:
     """색인할 문서와, 빼놓은 파일의 이유를 돌려준다."""
     docs, skipped = [], []
-    base = (repo / "docs").resolve()
-    for path in base.rglob("*.md"):
-        name = path.relative_to(base.parent).as_posix()
-        if name.startswith(tuple(f"{folder}/" for folder in SKIPPED_FOLDERS)):
+    repo = repo.resolve()
+    for name in _names(repo):
+        path = repo / name
+        if path.resolve() != path:
+            skipped.append(f"{name}: 다른 파일을 가리키는 링크")
             continue
-        if not path.resolve().is_relative_to(base):
-            skipped.append(f"{name}: docs/ 밖을 가리키는 링크")
-            continue
-        text = path.read_text(encoding="utf-8-sig")
-        if kind := find_secret(text):
+        source = text = path.read_text(encoding="utf-8-sig")
+        if path.suffix == ".html":
+            text = html_to_markdown(source)
+        if kind := find_secret(source) or find_secret(text):
             skipped.append(f"{name}: 비밀값으로 보이는 글자가 있음 ({kind})")
             continue
         docs.append(Document(name, text))
