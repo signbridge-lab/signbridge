@@ -12,7 +12,9 @@
 | --- | --- |
 | 문서 모으기, 절 단위로 나누기 | 됨 (`python -m docqa chunks`) |
 | 임베딩, Chroma 저장 | 아직 없음. `llm/rag/`의 공통 임베딩 함수를 쓴다 |
-| 질문하기(CLI), `POST /qa` 연결 | 아직 없음 |
+| 프롬프트 v1, 이름·날짜·문서 조각 채우기, 판별 비교 | 됨 (`python -m docqa eval`) |
+| 질문하기(CLI), `POST /qa` 연결 | 아직 없음. 검색이 되면 `docqa.answer.ask`에 조각을 넘긴다 |
+| 지난 대화, 질문 바꿔 쓰기, 텔레그램 연결 | 2/10~2/12 예정. 그전에는 `{지난 대화}`에 "없음"이 들어간다 |
 
 ## 실행
 
@@ -46,3 +48,21 @@ python -m pytest docqa
 | 팀 지침·개인 지침에서 지침서와 같은 조각은 뺀다 | 검색 결과 5개가 같은 글로 채워지는 것을 막는다 |
 
 조각에는 `source_path`, `chunk_no`, `section_title`, `text`가 있다. 앞의 세 이름은 Chroma 메타데이터 이름과 같다.
+
+## 프롬프트
+
+문구는 `docqa/prompts/v1.txt`에 있다. 고칠 때는 있던 파일을 바꾸지 말고 `v2.txt`를 새로 만든 뒤 `docqa/prompt.py`의 `DEFAULT_VERSION`을 바꾼다. 답을 기록하면 `prompt_version`이 함께 남는다.
+
+- `[지난 대화]`부터는 질문마다 바뀌는 자료라서 user 메시지로, 그 앞의 규칙은 system 메시지로 보낸다. 문구는 파일 그대로다.
+- `{이름}`과 `{역할}`은 `.env`의 `TELEGRAM_MEMBERS`(`아이디=이름,아이디=이름`)에서 찾는다. 저장소가 공개라서 아이디는 커밋하지 않는다. 표에 없으면 "알 수 없음"이다.
+- `{날짜}`는 서울 기준 오늘이다(예: `2026-12-30 수요일`).
+
+## 판별 비교
+
+Ollama에 연결하고 `OLLAMA_BASE_URL`과 `DOCQA_LLM_MODEL`을 셸 환경에 설정한 뒤 실행한다.
+
+```bash
+python -m docqa eval --prompts v1        # v2를 만든 뒤에는 --prompts v1 v2
+```
+
+기본 질문 묶음은 규칙을 지키는지 보는 12개(`docqa/eval/rules.json`)이고, `--questions`로 바꿀 수 있다. 항목 형식은 `docqa/evaluate.py`에 있다. 조각을 질문과 함께 적어 두므로 검색 품질은 재지 않는다. 판별 점수를 화면에 보여 주고 답과 실패 이유는 `build/docqa-eval.jsonl`에 덧붙인다. 정규식 채점이라 실패한 답은 직접 읽어 확인한다.
