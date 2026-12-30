@@ -75,6 +75,67 @@ python "$REPO_DIR/edge/benchmark_yolo.py" "$IMAGE" --model yolov8n_640.onnx --im
 
 Pi 4에서는 여섯 조건 모두 전체 예측 기준 1 FPS를 넘었다. NCNN이 두 해상도에서 가장 빨랐고, 320×320에서 8.02 FPS를 기록했다. 이번 측정은 기본 YOLOv8n의 예측 속도 비교에 한정했다. 동화책 글자 영역 검출 정확도는 글자 검출용 모델로 별도 평가해야 한다.
 
+## SB-9 기본 모델 INT8 속도 측정
+
+같은 YOLOv8n 가중치를 INT8로 양자화하고, Pi 4에서 FP32와 속도를 비교했다. 입력은 320×320이고 측정 스크립트와 시험 사진은 위 속도 측정과 같다. 정확도와 메모리는 글자 검출용 모델을 학습한 뒤 비교한다(SB-12).
+
+### INT8 변환
+
+NCNN 변환 도구는 x86 리눅스용 배포 파일을 쓰므로, 변환은 Ubuntu 24.04 PC에서 하고 결과 파일만 Pi로 옮긴다. 위 준비 단계와 같은 버전의 패키지를 설치하고 `yolov8n.pt`가 있는 새 폴더에서 실행한다. ONNX INT8 변환은 같은 폴더의 `yolov8n.onnx`를 지우므로 INT8을 먼저 만든다.
+
+```bash
+yolo export model=yolov8n.pt format=onnx imgsz=320 device=cpu dynamic=False simplify=False quantize=8 data=coco8.yaml
+yolo export model=yolov8n.pt format=onnx imgsz=320 device=cpu dynamic=False simplify=False quantize=32
+yolo export model=yolov8n.pt format=ncnn imgsz=320 device=cpu quantize=32
+```
+
+NCNN은 FP32 모델을 만든 뒤 NCNN 도구로 양자화한다.
+
+```bash
+curl -LO https://github.com/Tencent/ncnn/releases/download/20261020/ncnn-20261020-ubuntu-2404.zip
+curl -LO https://github.com/ultralytics/assets/releases/download/v0.0.0/coco8.zip
+unzip -q ncnn-20261020-ubuntu-2404.zip
+unzip -q coco8.zip
+NCNN_BIN="$(dirname "$(find . -name ncnn2int8 -type f)")"
+find coco8/images -name '*.jpg' > images.txt
+
+mkdir yolov8n_int8_ncnn_model
+cp yolov8n_ncnn_model/metadata.yaml yolov8n_int8_ncnn_model/
+"$NCNN_BIN/ncnnoptimize" yolov8n_ncnn_model/model.ncnn.param yolov8n_ncnn_model/model.ncnn.bin opt.param opt.bin 0
+"$NCNN_BIN/ncnn2table" opt.param opt.bin images.txt opt.table \
+  mean=[0,0,0] norm=[0.003922,0.003922,0.003922] shape=[320,320,3] pixel=RGB thread=4 method=kl
+"$NCNN_BIN/ncnn2int8" opt.param opt.bin \
+  yolov8n_int8_ncnn_model/model.ncnn.param yolov8n_int8_ncnn_model/model.ncnn.bin opt.table
+```
+
+눈금을 정하는 데 쓴 보정 사진은 COCO8의 ONNX 4장, NCNN 8장뿐이다. 속도 비교용이며, 정확도를 비교할 때는 동화책 이미지를 충분히 넣어 다시 변환한다.
+
+### 측정
+
+`yolov8n_ncnn_model`, `yolov8n_int8_ncnn_model`, `yolov8n.onnx`, `yolov8n_int8.onnx`를 Pi의 한 폴더에 두고, 그 폴더에서 네 조건을 번갈아 2번 측정한다. `REPO_DIR`와 `IMAGE`는 위 준비 단계와 같다.
+
+```bash
+for round in 1 2; do
+  for model in yolov8n_ncnn_model yolov8n_int8_ncnn_model yolov8n.onnx yolov8n_int8.onnx; do
+    python "$REPO_DIR/edge/benchmark_yolo.py" "$IMAGE" --model "$model" --imgsz 320
+    sleep 5
+  done
+done
+```
+
+### Pi 4 INT8 실측 결과
+
+2026-12-30에 측정했다. 표의 시간은 두 번의 평균이고, FPS는 평균 전체 예측 시간으로 계산했다. 측정 중 온도는 33.1~42.8°C였다.
+
+| 실행 방식 | 정밀도 | 모델 추론 (ms/장) | 전체 예측 1회 / 2회 (ms/장) | 전체 예측 평균 (ms/장) | FPS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| NCNN | FP32 | 114.17 | 121.45 / 122.57 | 122.01 | 8.20 |
+| NCNN | INT8 | 85.63 | 94.10 / 92.94 | 93.52 | 10.69 |
+| ONNX Runtime | FP32 | 135.39 | 151.99 / 143.95 | 147.97 | 6.76 |
+| ONNX Runtime | INT8 | 111.64 | 124.98 / 123.84 | 124.41 | 8.04 |
+
+INT8은 전체 예측 시간을 NCNN에서 약 23%, ONNX Runtime에서 약 16% 줄였다. 네 조건 중 NCNN INT8이 10.69 FPS로 가장 빨랐다. INT8은 검출 정확도가 떨어질 수 있으므로, 독서대에 쓸 형식은 글자 검출용 모델의 정확도까지 비교한 뒤 정한다.
+
 ## SB-9 Tesseract OCR 시간·정확도 측정
 
 Pi 4에서 원근 보정한 시험 페이지 1장으로 Tesseract의 페이지당 처리 시간과 글자 오류율(CER)을 측정한다. 시험 페이지에는 `Line N: The quick brown fox jumps` 문장이 18줄 있다. 사진 파일은 저장소에 넣지 않는다.
