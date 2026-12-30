@@ -48,7 +48,7 @@ def test_page_is_sent_sentence_by_sentence(modules, fake_join, folder):
         ("negation", ["GEPPETTO", "NOT", "HAVE", "MONEY"]),
         ("statement", ["BUT", "HE", "BUY", "PINOCCHIO", "BOOK"]),
         ("statement", ["GO", "SCHOOL", "HE", "SAY"]),
-        ("wh_question", ["WHERE", "YOUR", "MONEY"]),
+        ("wh_question", ["YOUR", "MONEY", "WHERE"]),
     ]
     first = modules.glosses[0]["payload"]["signs"]
     assert [sign["type"] for sign in first] == ["fingerspell", "word", "word", "word"]

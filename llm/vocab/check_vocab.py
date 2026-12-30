@@ -35,7 +35,9 @@ DROP = {
 # 지문자(fingerspell)로 처리하는 이름
 NAMES = {"geppetto", "pinocchio"}
 # 두 단어가 글로스 하나가 되는 경우: 첫 단어 → 뒤에 붙는 단어
-PHRASES = {"wakes": "up", "wake": "up", "every": "day"}
+PHRASES = {"wakes": "up", "wake": "up", "every": "day", "tells": "lie"}
+# 절 끝으로 옮기는 의문사 (제안서 0002: Where is your money? → YOUR MONEY WHERE)
+QUESTION_WORDS = {"WHERE", "WHAT", "HOW"}
 # 부정하는 no가 넘어가지 않는 경계 (다른 절의 동사 앞에 NOT을 두지 않게)
 CLAUSE_BREAKS = {"BUT", "THEN"}
 MIN_COVERAGE = 0.8
@@ -99,6 +101,15 @@ def place_not(glosses: list[str], index: int, verbs: set[str]) -> list[str]:
 def analyze(
     sentence: str, form_to_gloss: dict[str, str], verbs: set[str]
 ) -> tuple[list[str], list[str]]:
+    # 따옴표로 끝난 질문은 뒤에 오는 "says the fairy"와 따로 본다 (제안서 0002의 7번)
+    question, *rest = re.split(r'(?<=\?")\s+', sentence, maxsplit=1)
+    if rest:
+        first = analyze(question, form_to_gloss, verbs)
+        second = analyze(rest[0], form_to_gloss, verbs)
+        return first[0] + second[0], first[1] + second[1]
+    # 느낌표 문장 맨 앞의 How는 묻는 말이 아니라 감탄이라 옮기지 않는다
+    if sentence.rstrip().endswith("!"):
+        sentence = re.sub(r"^\W*how\b", "", sentence, flags=re.IGNORECASE)
     # "No."나 "No, ..."처럼 바로 뒤에 문장 부호가 오면 대답이라 NO 그대로 둔다
     negating = [bool(m[1]) for m in re.finditer(r"\bno\b(\s+[a-z])?", sentence.lower())]
     words = re.findall(r"[a-z']+", sentence.lower())
@@ -106,12 +117,12 @@ def analyze(
     not_at = []
     skip_next = None
     for w in words:
+        if w in DROP:  # tells a lie처럼 사이에 관사가 있어도 이어진 표현으로 본다
+            continue
         if skip_next and w == skip_next:
             skip_next = None
             continue
         skip_next = None
-        if w in DROP:
-            continue
         if w in NAMES:
             glosses.append(f"fs-{w.upper()}")
             continue
@@ -124,7 +135,8 @@ def analyze(
             oov.append(w)
     for i in not_at:  # NO 하나가 NOT 하나로 바뀌어 길이는 그대로다
         glosses = place_not(glosses, i, verbs)
-    return glosses, oov
+    asked = [g for g in glosses if g in QUESTION_WORDS]
+    return [g for g in glosses if g not in QUESTION_WORDS] + asked, oov
 
 
 def main() -> None:

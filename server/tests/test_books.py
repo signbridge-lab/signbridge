@@ -39,9 +39,9 @@ def test_library_to_reader_flow():
     # 문장 구분은 영상을 만들 때만 쓰고, 앱에는 이어 붙인 글로스를 보낸다
     assert set(pages.json()[0]) == {"pageNo", "text", "gloss", "videoUrl"}
     assert pages.json()[9]["gloss"][:6] == [
-        "WHERE",
         "YOUR",
         "MONEY",
+        "WHERE",
         "SAY",
         "WOMAN",
         "fs-PINOCCHIO",
