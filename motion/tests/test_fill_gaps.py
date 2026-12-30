@@ -370,3 +370,44 @@ def test_fill_video_fills_world_hands_the_same_way():
     assert "right_hand_world" not in out  # 표에 없는 열은 만들지 않는다
     d["left_hand_world"] = [list(hand_at(0, 0, 0)), list(hand_at(9, 9, 9)), [], []]
     assert np.isnan(fg.fill_video(d)["left_hand_world"][1:]).all()
+
+
+def test_fill_video_keeps_misplaced_frames_when_told_to():
+    # WiLoR 손: 2번 프레임의 왼손이 오른손 가까이(0.3)에 있어도 맞게 잡힌 손이라 지우지 않는다
+    d = placed_table([0.7, 0.7, 0.3, 0.7, 0.7], [0.3] * 5)
+    d["left_hand_world"] = [list(hand_at(x, x, x)) for x in (0, 1, 9, 3, 4)]
+    assert fg.fill_video(d)["left_dropped"].tolist() == [
+        False,
+        False,
+        True,
+        False,
+        False,
+    ]
+    out = fg.fill_video(d, drop_misplaced=False)
+    assert not out["left_dropped"].any() and not out["left_filled"].any()
+    assert out["left_hand"][2] == pytest.approx(real_hand(0.3, 0.5))
+    assert out["left_hand_world"][:, 0].tolist() == [0, 1, 9, 3, 4]
+    # 짧은 끊김은 똑같이 메운다. 0번이 지워지지 않아서 1번을 메울 출발점이 된다
+    d = placed_table([0.3, None, 0.7, 0.7], [0.3] * 4)
+    out = fg.fill_video(d, drop_misplaced=False)
+    assert out["left_filled"].tolist() == [False, True, False, False]
+    assert out["left_hand"][1, 0] == pytest.approx(0.5)
+    assert fg.video_report(d, drop_misplaced=False)["dropped"] == 0
+    assert fg.video_report(d)["dropped"] == 1
+
+
+def test_main_keep_misplaced_drops_nothing(tmp_path):
+    d = placed_table([0.7, 0.7, 0.3, 0.7, 0.7], [0.3] * 5)
+    d["gloss"], d["dataset"], d["video_id"] = "GROW", "asl_citizen", "a"
+    path = tmp_path / "kp" / "GROW" / "asl_citizen_a.parquet"
+    path.parent.mkdir(parents=True)
+    d.to_parquet(path)
+    out = tmp_path / "gaps.csv"
+
+    def dropped(*options):
+        assert fg.main([str(tmp_path / "kp"), "--out", str(out), *options]) == 0
+        with out.open(encoding="utf-8", newline="") as f:
+            return [(r["dropped"], r["left_filled"]) for r in csv.DictReader(f)]
+
+    assert dropped() == [("1", "1")]  # 기본: 지우고 다시 메운다
+    assert dropped("--keep-misplaced") == [("0", "0")]

@@ -9,6 +9,9 @@ MediaPipe는 손이 빠르게 움직이거나 가려지면 몇 프레임 동안 
    그 손을 또 그린다(왼손 키포인트가 오른손 위에 겹침). 손의 손목이 같은 쪽 몸(pose) 손목에서
    손바닥 길이의 MISPLACED배 넘게 떨어져 있고 반대쪽 몸 손목에 더 가까우면 그렇게 본다.
    이런 프레임을 그대로 두면 엉뚱한 위치에서 출발해 메우게 된다.
+   MediaPipe 손에 맞춘 규칙이다. WiLoR로 뽑은 손(`motion/extract_wilor`)은 겹쳐 그리는 버릇이 없고
+   두 손을 모으거나 엇갈리는 수어에서 맞게 잡힌 손이 이 조건에 걸리므로, `--keep-misplaced`
+   (`fill_video(drop_misplaced=False)`)로 이 단계를 끈다.
 2. 손이 잡힌 프레임 사이에 끼어 있고, 그 앞뒤 프레임 사이 시간이 MAX_GAP_MS 이하인 끊김만 메운다.
    30fps에서는 9프레임까지다. 프레임 수가 아니라 시간으로 재므로 fps가 낮거나 프레임이 건너뛴 영상에서도
    같은 길이까지만 메운다. 영상 맨 앞·맨 뒤의 끊김(한쪽에만 손이 있음)과 더 긴 끊김은 그대로 둔다.
@@ -218,7 +221,10 @@ def misplaced(
 
 
 def fill_video(
-    d: pd.DataFrame, max_gap_ms: float = MAX_GAP_MS, anchor_from: int = ANCHOR_FROM
+    d: pd.DataFrame,
+    max_gap_ms: float = MAX_GAP_MS,
+    anchor_from: int = ANCHOR_FROM,
+    drop_misplaced: bool = True,
 ) -> dict[str, np.ndarray]:
     """영상 하나(키포인트 표)의 두 손에서 엉뚱하게 잡힌 프레임을 지우고 짧은 끊김을 메운다.
 
@@ -226,16 +232,17 @@ def fill_video(
     left_filled·right_filled는 메운 프레임, left_dropped·right_dropped는 지운 프레임 표시.
     지운 프레임도 짧은 끊김이면 메워져서 두 표시가 함께 True일 수 있다.
     표에 3D 손 열이 있으면 left_hand_world·right_hand_world도 같은 방법으로 메워 돌려준다.
+    drop_misplaced=False면 엉뚱하게 잡힌 프레임을 찾지 않고 메우기만 한다(WiLoR 손).
     """
     wrists = pose_wrists(d["pose"])
     time_ms = d["time_ms"].to_numpy()
     hands = {side: to_array(d[f"{side}_hand"], HAND_VALUES) for side in SIDES}
-    if len(d):
+    if drop_misplaced and len(d):
         wrong = misplaced(
             hands, wrists, float(d["width"].iloc[0]), float(d["height"].iloc[0])
         )
     else:
-        wrong = {side: np.zeros(0, bool) for side in SIDES}
+        wrong = {side: np.zeros(len(d), bool) for side in SIDES}
     out = {}
     for side in SIDES:
         hands[side][wrong[side]] = np.nan
@@ -322,9 +329,10 @@ def video_report(
     end: int | None = None,
     max_gap_ms: float = MAX_GAP_MS,
     anchor_from: int = ANCHOR_FROM,
+    drop_misplaced: bool = True,
 ) -> dict:
     """메운 결과를 수어 구간(start~end 프레임, 끝 포함) 안에서 센다. 구간을 안 주면 영상 전체."""
-    out = fill_video(d, max_gap_ms, anchor_from)
+    out = fill_video(d, max_gap_ms, anchor_from, drop_misplaced)
     start = 0 if start is None else int(start)
     end = len(d) - 1 if end is None else int(end)
     part = slice(start, end + 1)
@@ -404,6 +412,11 @@ def main(argv: list[str] | None = None) -> int:
         help="손이 잡힌 앞뒤 프레임 사이가 이 시간(ms) 이하인 끊김만 메운다",
     )
     parser.add_argument("--anchor-from", type=int, default=ANCHOR_FROM)
+    parser.add_argument(
+        "--keep-misplaced",
+        action="store_true",
+        help="엉뚱한 손에 잡힌 프레임을 지우지 않는다 (WiLoR로 뽑은 손)",
+    )
     args = parser.parse_args(argv)
 
     jobs: list[tuple] = []  # (단어, dataset, video_id, 파일, 시작, 끝)
@@ -442,7 +455,9 @@ def main(argv: list[str] | None = None) -> int:
     rows = []
     for gloss, dataset, video_id, path, start, end in jobs:
         d = pd.read_parquet(path, columns=KEYPOINT_COLUMNS)
-        report = video_report(d, start, end, args.max_gap_ms, args.anchor_from)
+        report = video_report(
+            d, start, end, args.max_gap_ms, args.anchor_from, not args.keep_misplaced
+        )
         rows.append(
             {"gloss": gloss, "dataset": dataset, "video_id": video_id, **report}
         )

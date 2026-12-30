@@ -261,6 +261,42 @@ def test_build_pack_main_warns_about_long_gaps_but_keeps_the_clip(tmp_path, caps
     ]
 
 
+def test_build_pack_main_keeps_misplaced_hands_when_told_to(tmp_path):
+    # 2번 프레임의 왼손이 오른쪽 몸 손목 위에 있다. WiLoR 손이면 맞게 잡힌 손이라 그대로 둔다
+    table = keypoint_table(range(5), fps=30.0)
+    pose = np.zeros((33, 4))
+    pose[11, :2], pose[12, :2] = (0.625, 0.3), (0.375, 0.3)
+    pose[15, :2], pose[16, :2] = (0.7, 0.5), (0.3, 0.5)
+    table["pose"] = [list(pose.reshape(-1))] * len(table)
+
+    def hand(wrist_x):
+        points = np.tile([wrist_x, 0.5, 0.0], (21, 1))
+        points[9, 1] = 0.4  # 손바닥 길이 0.1
+        return list(points.reshape(-1))
+
+    table["left_hand"] = [hand(0.3 if n == 2 else 0.7) for n in range(5)]
+    table["right_hand"] = [hand(0.3)] * 5
+    keypoints, out = tmp_path / "kp", tmp_path / "pack"
+    (keypoints / "GROW").mkdir(parents=True)
+    table.to_parquet(keypoints / "GROW" / "asl_citizen_v1.parquet")
+    manifest = tmp_path / "manifest.csv"
+    manifest.write_text(
+        "gloss,dataset,video_id,role\nGROW,asl_citizen,v1,motion_db\n", encoding="utf-8"
+    )
+    args = ["--manifest", manifest, "--keypoints", keypoints, "--out", out]
+    args = [str(a) for a in args]
+
+    def built(*options):
+        assert build_pack.main([*args, *options]) == 0
+        index = json.loads((out / "index.json").read_text(encoding="utf-8"))
+        note = index["clips"]["GROW"]
+        frames = PackClipStore(out).get("GROW").frames
+        return note["dropped"], note["filled"], frames[2]["left_hand"][0]
+
+    assert built() == (1, 1, pytest.approx(0.7))  # 기본: 지우고 앞뒤로 다시 잇는다
+    assert built("--keep-misplaced") == (0, 0, pytest.approx(0.3))
+
+
 def test_build_pack_main_reads_only_motion_db_rows(tmp_path):
     keypoints, out = tmp_path / "kp", tmp_path / "pack"
     (keypoints / "HAPPY").mkdir(parents=True)
