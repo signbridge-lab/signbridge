@@ -1,100 +1,10 @@
-"""가짜 모션 워커와 렌더러를 실제 HTTP로 띄워 연결 순서와 실패 처리를 확인한다."""
-
-import json
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from threading import Thread
+"""'작은 별' 줄별 영상을 만드는 순서와 실패 처리를 확인한다."""
 
 import pytest
 import redis
-from jsonschema import Draft202012Validator
-from referencing import Registry, Resource
 
 from server import render_song, sign_pipeline
 from server.render_song import seamless_start
-
-SCHEMAS = Path(__file__).resolve().parents[2] / "shared" / "schemas"
-VIDEO = b"\x00\x00\x00\x18ftypmp42 new video"
-
-
-def gloss_validator():
-    paths = [SCHEMAS / "envelope.schema.json", *(SCHEMAS / "topics").glob("*.json")]
-    schemas = {p.name: json.loads(p.read_text(encoding="utf-8")) for p in paths}
-    registry = Registry().with_resources(
-        (schema["$id"], Resource.from_contents(schema)) for schema in schemas.values()
-    )
-    return Draft202012Validator(
-        schemas["sign.gloss.schema.json"],
-        registry=registry,
-        format_checker=Draft202012Validator.FORMAT_CHECKER,
-    )
-
-
-class FakeModules(BaseHTTPRequestHandler):
-    """모션 워커와 렌더러 역할을 같이 한다. 줄 번호는 받은 순서로 센다."""
-
-    glosses: list
-    renders: list
-    polls: int
-    bad_word: str | None  # 이 단어가 든 문장은 모션 워커가 422로 거절한다
-    render_error: str | None
-    cut_video: bool
-
-    def answer(self, status, body):
-        data = body if isinstance(body, bytes) else json.dumps(body).encode()
-        self.send_response(status)
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data[:-5] if self.cut_video and data == VIDEO else data)
-
-    def do_POST(self):
-        cls = type(self)
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        if self.path == "/render":
-            cls.renders.append(body)
-            return self.answer(202, {"status": "queued"})
-        cls.glosses.append(body)
-        if self.bad_word in [sign["gloss"] for sign in body["payload"]["signs"]]:
-            reason = f"{self.bad_word}: 모션 DB에 없는 word 글로스"
-            return self.answer(422, {"payload": {"reason": reason}})
-        key = f"motion:{body['trace_id']}"
-        return self.answer(
-            200, {"trace_id": body["trace_id"], "payload": {"keypoints_key": key}}
-        )
-
-    def do_GET(self):
-        cls = type(self)
-        if self.path.endswith("/video"):
-            return self.answer(200, VIDEO)
-        cls.polls += 1
-        if cls.polls % 2:
-            return self.answer(200, {"status": "rendering"})
-        if self.render_error:
-            return self.answer(200, {"status": "failed", "reason": self.render_error})
-        return self.answer(200, {"status": "done", "duration_ms": 4000})
-
-    def log_message(self, *args):
-        pass
-
-
-@pytest.fixture
-def modules(monkeypatch, tmp_path):
-    class Handler(FakeModules):
-        glosses, renders, polls = [], [], 0
-        bad_word = render_error = None
-        cut_video = False
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}"
-    monkeypatch.setenv("MOTION_WORKER_URL", url)
-    monkeypatch.setenv("AVATAR_RENDERER_URL", f"{url}/")
-    monkeypatch.setenv("SIGNBRIDGE_MEDIA_DIR", str(tmp_path))
-    monkeypatch.setattr(sign_pipeline, "POLL_SECONDS", 0)
-    monkeypatch.setattr(sign_pipeline, "read_keypoints", lambda key: {"key": key})
-    yield Handler
-    server.shutdown()
-    server.server_close()
 
 
 def videos(tmp_path):
@@ -102,13 +12,12 @@ def videos(tmp_path):
     return {p.name: p.read_bytes() for p in folder.glob("*")}
 
 
-def test_every_line_becomes_a_video(modules, tmp_path, capsys):
+def test_every_line_becomes_a_video(modules, gloss_schema, tmp_path, capsys):
     assert render_song.main([]) == 0
 
-    assert videos(tmp_path) == {f"{no}.mp4": VIDEO for no in range(1, 7)}
-    schema = gloss_validator()
+    assert videos(tmp_path) == {f"{no}.mp4": modules.video for no in range(1, 7)}
     for gloss in modules.glosses:
-        schema.validate(gloss)
+        gloss_schema.validate(gloss)
     first, last = modules.glosses[0]["payload"], modules.glosses[-1]["payload"]
     assert [sign["gloss"] for sign in first["signs"]] == [
         "SHINE",
@@ -137,7 +46,7 @@ def test_failed_line_keeps_the_old_video_and_others_continue(modules, tmp_path, 
     assert render_song.main([]) == 1
 
     assert videos(tmp_path) == {
-        f"{no}.mp4": b"old video" if no == 4 else VIDEO for no in range(1, 7)
+        f"{no}.mp4": b"old video" if no == 4 else modules.video for no in range(1, 7)
     }
     out = capsys.readouterr().out
     assert "4번째 줄 실패 - 모션 워커: HTTP 422 DIAMOND" in out

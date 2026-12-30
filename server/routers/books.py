@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from server.paths import DATA_DIR, media_dir
 
@@ -36,10 +36,26 @@ class Page(BaseModel):
 router = APIRouter(tags=["books"])
 
 
-def load_book(path: Path) -> tuple[Book, list[Page]]:
-    """책 JSON을 읽어 책 정보와 쪽 목록으로 나눈다. 쪽수는 쪽 목록에서 센다."""
+class Sentence(BaseModel):
+    """수어 영상을 만드는 단위. 종류에 따라 아바타 표정이 달라진다."""
+
+    type: Literal["statement", "yn_question", "wh_question", "negation"]
+    gloss: list[str] = Field(min_length=1)
+
+
+class BookPage(Page):
+    """책 파일의 쪽. 앱에는 Page의 칸만 보낸다."""
+
+    sentences: list[Sentence] = Field(min_length=1)
+
+
+def load_book(path: Path) -> tuple[Book, list[BookPage]]:
+    """책 JSON을 읽어 책 정보와 쪽 목록으로 나눈다. 쪽의 글로스는 문장 글로스를 이은 것이다."""
     data = json.loads(path.read_text(encoding="utf-8"))
-    pages = [Page(**page) for page in data.pop("pages")]
+    pages = [
+        BookPage(**page, gloss=[word for s in page["sentences"] for word in s["gloss"]])
+        for page in data.pop("pages")
+    ]
     return Book(**data, pageCount=len(pages)), pages
 
 

@@ -35,6 +35,11 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 같게 뺐다. LLM 워커의 글로스가 나오면 이 파일을 바꾸고 서버를 다시 켠다. Docker로
 실행할 때는 이미지를 다시 만든다(`docker compose up --build`).
 
+쪽마다 `sentences`에 문장별 글로스와 문장 종류를 적는다. 종류는 `sign.gloss`의
+`sentence_type`과 같고, [형식 제안 7번](../shared/schemas/proposals/0002-sign-gloss-format.md)의
+기준으로 정했다(부정 5개, 의문사 질문 1개, 나머지 평서). 앱에는 문장 글로스를 이은
+`gloss`만 보낸다.
+
 ### 쪽별 수어 영상
 
 영상 파일을 아래 위치에 넣으면 `GET /books/{id}/pages`의 `videoUrl`에 재생 주소가
@@ -53,6 +58,22 @@ server/media/books/<책 ID>/<쪽 번호>.mp4
   셸 환경에, Compose로 실행할 때는 저장소 루트의 `.env`에 넣는다.
 - `server/media/`의 영상은 `.gitignore`와 `.dockerignore`로 저장소와 이미지에서
   제외한다. Compose는 이 폴더를 읽기 전용으로 컨테이너에 연결한다.
+
+### 실제 모듈로 쪽별 영상 만들기
+
+문장마다 모션 워커, Redis, 렌더러를 차례로 불러 영상을 만들고, 쪽 단위로 이어 위 폴더에 넣는다.
+문장을 잇는 데 ffmpeg가 필요하다. 준비와 환경 변수는 아래
+[동요 줄별 영상](#실제-모듈로-줄별-영상-만들기)과 같다.
+
+```bash
+python -m server.render_book               # 18쪽 모두
+python -m server.render_book --pages 4 10  # 4쪽과 10쪽만 다시
+```
+
+- 부정·질문 표정은 메시지 하나 전체에 걸린다. 옆 문장까지 번지지 않게 문장마다 따로 만든다.
+- 문장 사이에는 손을 내렸다가 다시 올린다. 렌더러가 문장 앞뒤에 붙이는 동작이다.
+- 한 문장이라도 실패하면 그 쪽의 영상은 바꾸지 않고, 이유를 적은 뒤 다음 쪽으로 넘어간다.
+- 이름(지문자)은 모션 워커에 동작이 들어올 때까지 영상에서 빠진다.
 
 ## 완성된 수어 영상 받기
 
@@ -192,8 +213,7 @@ python -m server.render_song --lines 3  # 3번째 줄만 다시
 - 문장 하나를 영상으로 만드는 부분은 `server/sign_pipeline.py`에 있다. 메시지 모양은
   `shared/schemas`의 `sign.gloss`와 같다.
 - 키포인트는 메모리로만 전달한다. 파일로 저장하지 않는다.
-- 문장 종류는 모두 평서문(`statement`)으로 보낸다. 여러 문장이 든 책의 쪽은 LLM이 문장별
-  글로스를 만들면 연결한다.
+- 문장 종류는 모두 평서문(`statement`)으로 보낸다.
 
 작업 정보는 로컬 프로세스 메모리에 유지된다. 등록한 링크는 검증에만 사용한다.
 접수한 링크의 노래를 처리하지는 않으며, 실제 동요 음원 다운로드, 가사 추출, 번역 및 Kafka 연결은 후속 작업이다.
