@@ -5,7 +5,7 @@
 - 지침: [docs/guides/04-motion-ml.md](../docs/guides/04-motion-ml.md)
 - 규칙: 프레임별 키포인트는 Redis `motion:<trace_id>`에 두고 메시지에는 키만.
 - 영상·Parquet·모델 파일은 레포에 넣지 않는다(`.gitignore`로 막아 둠). 개발 환경: `pip install -r motion/requirements.txt`
-- 손만 WiLoR로 뽑아 MediaPipe 결과에 합치는 방법(팀 결정 전): [extract_wilor/README.md](extract_wilor/README.md)
+- 손은 WiLoR로 뽑아 MediaPipe 결과에 합칠 예정이다(아바타에 입혀 본 뒤 다시 확인): [extract_wilor/README.md](extract_wilor/README.md)
 
 ## 데이터 출처 (팀 결정 전 제안안)
 

@@ -3,8 +3,8 @@
 MediaPipe Holistic은 손을 자주 놓친다. 손만 [WiLoR](https://github.com/rolpotamias/WiLoR)로 뽑고,
 몸·얼굴·표정은 MediaPipe 그대로 써서 **같은 형식의 Parquet**로 합친다.
 
-> 기본 추출은 그대로 `spark/extract_keypoints.py`(MediaPipe)다. 모션 DB와 학습 데이터를 WiLoR 손으로
-> 바꿀지는 **팀 결정 전**이고, 이 폴더는 그 결정을 위한 도구와 측정 결과다.
+> 모션 DB와 학습 데이터는 WiLoR 손으로 만들 예정이고, 아바타에 입혀 본 뒤 다시 확인한다.
+> MediaPipe 추출(`spark/extract_keypoints.py`)은 그대로 두고, 그 결과에 WiLoR 손을 합친다.
 
 | 파일 | 하는 일 | 실행 환경 |
 | --- | --- | --- |
