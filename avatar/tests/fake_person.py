@@ -16,6 +16,17 @@ ASPECT, METERS_PER_SCREEN = 4 / 3, 1.2
 FAN = {5: 0.025, 9: 0.008, 13: -0.010, 17: -0.026}  # 손가락 뿌리의 검지 쪽 자리
 
 
+SIZES = {  # 점 하나의 값 개수
+    "pose": 4,
+    "pose_world": 3,
+    "left_hand": 3,
+    "right_hand": 3,
+    "left_hand_world": 3,
+    "right_hand_world": 3,
+    "blendshapes": 1,
+}
+
+
 def unit(v):
     return np.asarray(v, float) / np.linalg.norm(v)
 
@@ -70,6 +81,44 @@ def _camera(points):
 def _screen(points):
     x, y, z = _camera(points).T / METERS_PER_SCREEN
     return np.stack([0.5 + x / ASPECT, 0.4 + y, z], -1)
+
+
+def to_shoulder(message, document, aspect=ASPECT):
+    """mediapipe-raw 문서를 제안 0004의 계산대로 shoulder-v1로 바꾼다 (단어마다 기준 하나)."""
+    frames = list(document["frames"])
+    for segment in message["payload"]["segments"]:
+        span = range(segment["start_frame"], segment["end_frame"] + 1)
+        clip = [
+            {k: v and np.reshape(v, (len(v) // SIZES[k], -1)) for k, v in f.items()}
+            for f in (frames[i] for i in span)
+        ]
+        solid = [f["pose_world"] for f in clip]
+        flat = [f["pose"][:, :2] * [aspect, 1] for f in clip]
+        length = np.median([np.linalg.norm(p[11] - p[12]) for p in solid])
+        width = np.median([np.linalg.norm(p[11] - p[12]) for p in flat])
+        middle = np.median([(p[11] + p[12]) / 2 for p in flat], axis=0)
+        for i, f in zip(span, clip, strict=True):
+            body = f["pose_world"]
+            center = (body[11] + body[12]) / 2
+            new = {"blendshapes": frames[i]["blendshapes"]}
+            new["pose_world"] = (body - center) / length
+            for side, wrist in (("left_hand", 15), ("right_hand", 16)):
+                shape = f[f"{side}_world"]
+                if shape is not None:
+                    shape = (body[wrist] + shape - shape[0] - center) / length
+                new[f"{side}_world"] = shape
+            for name in ("pose", "left_hand", "right_hand"):
+                points = f[name]
+                if points is not None:
+                    points = points.copy()
+                    points[:, :2] = (points[:, :2] * [aspect, 1] - middle) / width
+                    points[:, 2] *= aspect / width
+                new[name] = points
+            frames[i] = {
+                k: v.ravel().tolist() if isinstance(v, np.ndarray) else v
+                for k, v in new.items()
+            }
+    return document | {"version": 1, "coords": "shoulder-v1", "frames": frames}
 
 
 def sentence(words, sentence_type="statement", gap=6):

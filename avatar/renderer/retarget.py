@@ -34,7 +34,7 @@ from avatar.renderer.geometry import (
     turn,
     unit,
 )
-from avatar.renderer.keypoints import Segment, SignMotion
+from avatar.renderer.keypoints import RAW, Segment, SignMotion
 
 LEAD_FRAMES = 14  # 문장 앞뒤에 붙이는, 손을 올리고 내리는 시간
 RAISE_FRAMES = 12  # 쉬는 자세와 단어 사이를 오가는 시간
@@ -137,7 +137,8 @@ class Retargeter:
             return {}
         pose = fill_missing(a["pose"][..., :2], seen)
         world = fill_missing(a["pose_world"], seen)
-        aspect = _aspect(pose, world)
+        # 어깨 기준 좌표는 x와 y의 단위가 이미 같다.
+        aspect = _aspect(pose, world) if motion.coords == RAW else 1.0
         pose = pose * [aspect, 1]
         hands = _sort_hands(a, pose, aspect)
 
@@ -453,7 +454,7 @@ def _arm_rotations(shoulder, elbow, wrist, pole) -> tuple[np.ndarray, np.ndarray
 
 
 def _aspect(pose: np.ndarray, world: np.ndarray) -> float:
-    """화면 가로/세로 비율. 워커 문서에 없어서 화면 좌표와 3D 좌표를 견줘 4:3과 16:9 가운데 고른다."""
+    """화면 가로/세로 비율. mediapipe-raw 문서에 없어서 화면 좌표와 3D 좌표를 견줘 4:3과 16:9 가운데 고른다."""
     at = [*SHOULDER.values(), *ELBOW.values(), *WRIST.values(), NOSE]
     flat = (pose[:, at, :2] - pose[:, [12], :2]).reshape(-1, 2)
     solid = (world[:, at] - world[:, [12]]).reshape(-1, 3)
