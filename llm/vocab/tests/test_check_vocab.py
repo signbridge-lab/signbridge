@@ -1,4 +1,4 @@
-"""출처 표 읽기와 NO/NOT 나누기를 확인한다 (API 호출 없음)."""
+"""출처 표 읽기와 NO/NOT 나누기, 의문사 위치를 확인한다 (API 호출 없음)."""
 
 import pytest
 
@@ -38,6 +38,24 @@ def test_load_sources_reads_clip_column(tmp_path, monkeypatch):
 def test_no_and_not_are_split(sentence, expected):
     rows, forms = check_vocab.load_vocab()
     forms = {**forms, "runs": "RUN"}
+    verbs = {r["gloss"] for r in rows if r["category"] == "행동"}
+    glosses, _ = check_vocab.analyze(sentence, forms, verbs)
+    assert " ".join(glosses) == expected
+
+
+@pytest.mark.parametrize(
+    ("sentence", "expected"),
+    [
+        ("Where is your money?", "YOUR MONEY WHERE"),  # 의문사는 끝
+        ('"Where is your money?" says the fairy.', "YOUR MONEY WHERE SAY WOMAN"),  # 질문 부분만
+        ("How I wonder what you are!", "HOW I WONDER WHAT YOU"),  # 느낌표는 질문이 아님
+        ("Pinocchio tells a lie.", "fs-PINOCCHIO LIE"),  # LIE 하나
+        ("He lies again.", "HE LIE AGAIN"),
+        ("They play and play.", "THEY PLAY PLAY"),  # 일부러 반복한 말은 그대로
+    ],
+)
+def test_wh_word_goes_last_and_tell_a_lie_is_one_sign(sentence, expected):
+    rows, forms = check_vocab.load_vocab()
     verbs = {r["gloss"] for r in rows if r["category"] == "행동"}
     glosses, _ = check_vocab.analyze(sentence, forms, verbs)
     assert " ".join(glosses) == expected
