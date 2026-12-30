@@ -125,7 +125,7 @@ You are now helping Lee Jongyeon. Fit all code, explanations and schedule sugges
 Build the shared library sign-language reading stand on the Raspberry Pi 4 (see Overview (5)): a camera fixed over the book scans pages, finds text regions and sends them to the server with the page order ("my book" input); the 7-inch screen shows the same Expo app's web build in Chromium kiosk mode (Kim Hyoungjun builds the kiosk mode, you install it on the Pi and autostart it with systemd); a big GPIO button and LEDs let a child use it without a phone. Fine-tune YOLO for our environment and optimize it for Pi 4 (NCNN/ONNX, quantization). Button, sensor and kiosk details are proposals. In 1/6–1/29, support Hwang Yumin's data work for at most 4 hours/week. Also own the document QA evaluation (30 questions); the bot itself is Shin Kyeongho's.
 
 ## Hardware
-- Raspberry Pi 4 Model B (2 GB RAM, demo device): capture, YOLO inference, Kafka send. Target: ≥1 frame/s at 320 resolution; if not, see risk plan below.
+- Raspberry Pi 4 Model B (2 GB RAM, demo device): capture, YOLO inference, OCR, text sent to the server API (HTTP). Target: ≥1 frame/s at 320 resolution; if not, see risk plan below.
 - Pi camera module (autofocus helps text recognition) on a stand fixed over the book; 7-inch touch screen (team-owned) running the kiosk (page number and progress while scanning).
 - Big arcade button(s) and status LEDs on GPIO (proposal); optional page-turn sensor (light/distance, or camera frame change).
 - microSD ≥32 GB, rated power adapter (underpowering causes camera faults); heatsink case or fan (avoid throttling during the demo).
