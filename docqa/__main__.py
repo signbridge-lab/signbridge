@@ -1,0 +1,68 @@
+"""팀 문서 QA 봇 명령줄.
+
+사용법 (레포 루트에서):
+    python -m docqa chunks                       # 문서를 나눈 결과 요약
+    python -m docqa chunks --out build/docqa-chunks.jsonl
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import defaultdict
+from dataclasses import asdict
+from pathlib import Path
+
+from docqa.chunking import MAX_TOKENS, drop_repeats, split_document
+from docqa.documents import load_documents
+
+MODEL = "intfloat/multilingual-e5-small"
+
+
+def token_counter():
+    """임베딩 모델의 토크나이저로 길이를 잰다. 처음 실행할 때 약 17MB를 내려받는다."""
+    from tokenizers import Tokenizer
+
+    tokenizer = Tokenizer.from_pretrained(MODEL)
+    tokenizer.no_truncation()
+    return lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids)
+
+
+def show_chunks(out: Path | None) -> int:
+    count = token_counter()
+    docs, skipped = load_documents()
+    chunks, repeated = drop_repeats(c for doc in docs for c in split_document(doc, count))
+    sizes = defaultdict(list)
+    for chunk in chunks:
+        sizes[chunk.source_path].append(count(chunk.text))
+    print("조각  평균  최대  문서")
+    for doc in docs:
+        tokens = sizes[doc.source_path]
+        average = sum(tokens) / len(tokens) if tokens else 0
+        print(f"{len(tokens):4d}  {average:4.0f}  {max(tokens, default=0):4d}  {doc.source_path}")
+    print(f"문서 {len(docs)}개, 조각 {len(chunks)}개 (한 조각 최대 {MAX_TOKENS}토큰)")
+    print(f"다른 문서와 본문이 같아 뺀 조각 {repeated}개")
+    for reason in skipped:
+        print(f"[제외] {reason}")
+    if out:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("w", encoding="utf-8", newline="\n") as f:
+            f.writelines(json.dumps(asdict(c), ensure_ascii=False) + "\n" for c in chunks)
+        print(f"저장: {out}")
+    return 1 if skipped or not chunks else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="python -m docqa")
+    commands = parser.add_subparsers(dest="command", required=True)
+    chunks = commands.add_parser("chunks", help="문서를 나눈 결과를 확인한다")
+    chunks.add_argument("--out", type=Path, help="조각을 JSONL 파일로 저장")
+    args = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):  # Windows 콘솔에서 한글이 깨지지 않게 한다
+        sys.stdout.reconfigure(encoding="utf-8")
+    return show_chunks(args.out)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
