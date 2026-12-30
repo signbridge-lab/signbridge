@@ -157,6 +157,7 @@ docker compose ps
 | Kafka | `localhost:9092` | `kafka:29092` |
 | PostgreSQL | `localhost:5432` | `postgres:5432` |
 | Redis | `localhost:6379` | `redis:6379` |
+| Chroma | `http://127.0.0.1:8003` | `chroma:8000` |
 
 이 구성은 로컬 개발용이다. Compose는 각 서비스의 헬스체크를 수행하며 FastAPI의 `/health`는 기존 서버 프로세스 검사다. PostgreSQL에는 아래 절차로 RAG 저장소를 초기화한다.
 
@@ -193,9 +194,9 @@ docker compose up --build -d --wait
 
 ## RAG 저장소 초기화
 
-번역 지식 베이스는 PostgreSQL(pgvector)의 `gloss_kb` 테이블을 사용한다. 팀 문서 검색은 Chroma를
-사용하며, 구성은 [팀 지침 · RAG 파이프라인](../docs/GUIDE.md#rag-파이프라인)에 있다. 초기화 SQL이
-함께 만드는 `doc_chunks` 테이블은 사용하지 않는다.
+번역 지식 베이스는 PostgreSQL(pgvector)의 `gloss_kb` 테이블을 사용한다. 팀 문서 검색은
+[Chroma](#문서-qa용-chroma)를 사용하며, 전체 구성은
+[팀 지침 · RAG 파이프라인](../docs/GUIDE.md#rag-파이프라인)에 있다.
 
 | 테이블 | 저장하는 내용 | 적재 기준 |
 | --- | --- | --- |
@@ -250,3 +251,31 @@ Compose 기본값을 사용한다. 값이 `.env`에만 있다면 해당 사용�
 달라지면 재임베딩과 별도 마이그레이션이 필요하다.
 
 예상 행 수가 수백–수천 개라 지금은 벡터 인덱스 없이 검색한다. 행이 많아져 검색이 느려지면 HNSW 인덱스를 추가한다.
+
+## 문서 QA용 Chroma
+
+팀 문서 조각은 Chroma의 `doc_chunks` 컬렉션에 저장한다. 데이터는 `chroma-data` 볼륨에 남아
+컨테이너를 다시 만들어도 유지된다.
+
+```bash
+docker compose up -d --wait chroma
+```
+
+`docker compose ps chroma`에서 `healthy`를 확인한다. 개발 PC에서는 `127.0.0.1:8003`,
+Compose의 다른 서비스에서는 `chroma:8000`으로 접속한다. 인증이 없으므로 외부에 공개하지 않는다.
+
+색인 코드(`docqa/`)는 아래 규칙을 따른다.
+
+| 항목 | 규칙 |
+| --- | --- |
+| 임베딩 | 번역 RAG와 같은 모델로 만든 384차원 벡터를 직접 넣는다. Chroma 기본 모델도 384차원이라 잘못 써도 오류가 나지 않으므로 `embedding_function=None`으로 끈다. |
+| 거리 | 기본값이 L2이므로 컬렉션을 만들 때 `cosine`을 지정한다. |
+| 메타데이터 | 조각마다 `source_path`, `chunk_no`, `section_title`을 넣는다. 컬렉션에는 `embedding_model`을 적는다. |
+| 재색인 | 같은 `source_path`의 옛 조각을 지운 뒤 새 조각을 넣는다. 덮어쓰기만 하면 조각 수가 줄었을 때 옛 조각이 남는다. |
+
+이전 초기화 SQL로 PostgreSQL에 만든 `doc_chunks` 테이블은 더 이상 쓰지 않는다. 자동으로
+지워지지 않으므로 필요하면 아래 명령으로 지운다. DB 사용자와 이름을 바꿨다면 그 값을 쓴다.
+
+```bash
+docker compose exec postgres psql -U signbridge -d signbridge -c "DROP TABLE IF EXISTS public.doc_chunks"
+```
