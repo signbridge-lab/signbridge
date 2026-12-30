@@ -54,6 +54,31 @@ server/media/books/<책 ID>/<쪽 번호>.mp4
 - `server/media/`의 영상은 `.gitignore`와 `.dockerignore`로 저장소와 이미지에서
   제외한다. Compose는 이 폴더를 읽기 전용으로 컨테이너에 연결한다.
 
+## 완성된 수어 영상 받기
+
+렌더러가 문장 하나의 영상을 완성하면 서버에 올리고, 서버는 앱이 재생할 주소로 내보낸다.
+
+| 요청 | 동작 |
+| --- | --- |
+| `PUT /sign-videos/{trace_id}` | 본문의 MP4를 저장하고 `traceId`와 재생 주소 `videoUrl`을 반환한다 |
+| `GET /sign-videos/{trace_id}` | 저장한 영상을 내보낸다. 구간 요청(HTTP Range)을 지원한다 |
+
+렌더러를 켤 때 `AVATAR_UPLOAD_URL`을 `http://<서버 주소>:8000/sign-videos/{trace_id}`로
+지정한다([avatar/README.md](../avatar/README.md)). 다른 컴퓨터의 렌더러가 올리려면 서버를
+[같은 Wi-Fi에 열어야 한다](#같은-wi-fi에서-androidpi-연결).
+
+- 같은 `trace_id`로 다시 올리면 새 영상으로 바꾼다. 렌더러가 재시도해도 결과가 같다.
+- 다 받은 뒤에 저장하므로 받는 중이거나 끊긴 영상은 앱에 나가지 않는다.
+- `Content-Type`이 `video/mp4`가 아니면 415, MP4가 아니거나 `trace_id`가 너무 길면 422,
+  50MB를 넘으면 413을 반환한다.
+- 직접 실행하면 `server/media/sign-videos/`에, Compose로 실행하면 `sign-videos` 볼륨에
+  저장한다. 미리 만든 책·동요 영상 폴더는 읽기 전용으로 유지한다.
+- 저장한 영상은 자동으로 지우지 않는다. 보관 기간은 저장 기능을 만들 때 정한다.
+- 인증이 없어 서버에 접속할 수 있으면 누구나 올릴 수 있다. AWS에 공개하기 전에 렌더러만
+  올릴 수 있게 막는다.
+
+올라온 영상을 책의 쪽이나 동요의 줄과 연결하는 것은 실제 모듈을 연결할 때 구현한다.
+
 ## 팀 문서 QA 목업
 
 `POST /qa`는 팀 검토용 API 초안이다. 요청 본문에 `question`을 전달한다.
