@@ -3,6 +3,7 @@
 import merge_wilor_hands as mw
 import numpy as np
 import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 import run_wilor as rw
 
@@ -96,6 +97,38 @@ def test_different_frames_or_size_are_refused():
     w["width"] = 1280
     with pytest.raises(ValueError):
         mw.merge_hands(mediapipe_table(), w)
+
+
+def merge_folders(tmp_path):
+    """합치기에 넣을 폴더 한 벌: 목록 CSV, MediaPipe Parquet 하나, WiLoR npz 하나."""
+    manifest = tmp_path / "list.csv"
+    manifest.write_text("gloss,dataset,video_id\nBUY,asl_citizen,1\n", encoding="utf-8")
+    source = tmp_path / "mediapipe" / "BUY" / "asl_citizen_1.parquet"
+    source.parent.mkdir(parents=True)
+    pq.write_table(mediapipe_table(), source)
+    wilor = tmp_path / "wilor_raw"
+    wilor.mkdir()
+    np.savez(wilor / "BUY__asl_citizen_1.npz", **wilor_result())
+    return ["--manifest", str(manifest), "--mediapipe", str(source.parents[1]), "--wilor", str(wilor)], source
+
+
+def test_main_writes_to_a_new_folder_and_keeps_source(tmp_path):
+    args, source = merge_folders(tmp_path)
+    before = source.read_bytes()
+    assert mw.main([*args, "--out", str(tmp_path / "wilor_hands")]) == 0
+    assert source.read_bytes() == before
+    merged = pq.read_table(tmp_path / "wilor_hands" / "BUY" / "asl_citizen_1.parquet")
+    assert merged["left_missing"].to_pylist() == [False, False, True]
+
+
+@pytest.mark.parametrize("same", ["mediapipe", "wilor_raw/../mediapipe"])
+def test_main_stops_when_out_is_the_mediapipe_folder(tmp_path, capsys, same):
+    args, source = merge_folders(tmp_path)
+    before = source.read_bytes()
+    assert mw.main([*args, "--out", str(tmp_path / same)]) != 0
+    assert "--mediapipe" in capsys.readouterr().err
+    assert source.read_bytes() == before
+    assert sorted(p.name for p in source.parents[1].iterdir()) == ["BUY"]  # 요약 파일도 쓰지 않는다
 
 
 def test_pick_part_splits_by_word():

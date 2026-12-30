@@ -16,7 +16,8 @@
 - WiLoR이 손을 못 잡은 프레임은 빈 리스트와 missing=True (MediaPipe 손으로 채우지 않는다).
 
 어떤 방법으로 뽑았는지는 Parquet 파일의 메타데이터(hand_source=wilor)와 폴더의 _source.json에 적는다.
-MediaPipe 원본 폴더는 바꾸지 않는다. 결과 Parquet은 레포에 넣지 않는다.
+MediaPipe 원본 폴더는 바꾸지 않는다. `--out`이 `--mediapipe`와 같은 폴더면 원본이 덮어써지므로 시작할 때 멈춘다.
+결과 Parquet은 레포에 넣지 않는다.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -81,13 +83,18 @@ def merge_hands(table: pa.Table, w) -> tuple[pa.Table, dict]:
     return table.replace_schema_metadata(meta), new
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--mediapipe", type=Path, required=True)
     ap.add_argument("--wilor", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
+    # 결과 파일 이름이 원본과 같아서, 같은 폴더에 쓰면 MediaPipe 원본 Parquet이 덮어써진다
+    if args.out.resolve() == args.mediapipe.resolve():
+        print(f"--out이 --mediapipe와 같은 폴더입니다({args.out}). MediaPipe 원본이 덮어써지므로 다른 폴더를 주세요.",
+              file=sys.stderr)
+        return 2
     args.out.mkdir(parents=True, exist_ok=True)
 
     rows = list(csv.DictReader(args.manifest.open(encoding="utf-8-sig")))
