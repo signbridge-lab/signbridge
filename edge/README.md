@@ -245,6 +245,37 @@ YOLO를 켤 때 스왑이 368MB 늘었지만, 모두 켠 10분 동안에는 13MB
 
 같은 책이 여러 묶음에 섞이지 않도록 책 단위로 나눴다. 시험 33쪽은 인쇄해 독서대에서 촬영한 사진으로 최종 측정한다.
 
+### 사용한 책
+
+요즘 책 8권은 Book Dash가 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)으로 공개했다. 그림이나 글을 발표 자료·영상에 쓸 때도 제목, 작가, 출처, 이용 조건, 바꾼 내용을 함께 적는다.
+
+| 묶음 | 제목 | 글 | 그림 | 디자인 |
+| --- | --- | --- | --- | --- |
+| 학습 | [Miss Tiny Chef](https://bookdash.org/books/miss-tiny-chef/) | Linda Nabasa | Raymond Diby | Ruramai Musekiwa |
+| 학습 | [Ann-Nem-Oh-Nee finds Adventure](https://bookdash.org/books/ann-nem-oh-nee-finds-adventure/) | Matthew Griffiths | Jessica Bosworth Smith | Lauren Nel |
+| 학습 | [Sindiwe and the Fireflies](https://bookdash.org/books/sindiwe-and-the-fireflies/) | Cheréne Pienaar | Jano Strydom | Tess Gadd |
+| 학습 | [Miss Helen's Magical World](https://bookdash.org/books/miss-helens-magical-world/) | Jacqui L'Ange | Wendy Morison | Nadene Kriel |
+| 학습 | [Dance, Khuzwayo, dance!](https://bookdash.org/books/dance-khuzwayo-dance/) | Fiske Serah Nyirongo | Jess Jardim-Wedepohl | Job Mubinya |
+| 학습 | [Shongololo's shoes](https://bookdash.org/books/shongololos-shoes/) | Jacqui L'Ange | Megan Lötter | Marteli Kleyn |
+| 검증 | [The Lion who Wouldn't Try](https://bookdash.org/books/the-lion-who-wouldnt-try/) | Liza Esterhuyse | Andre Kieswetter | Nick Mulgrew |
+| 시험 | [Sindi and the Moon](https://bookdash.org/books/sindi-and-the-moon/) | Zanele Dlamini | Wesley van Eeden | Thokozani Mkhize |
+
+옛날 책 9권은 미국 의회도서관이 퍼블릭 도메인이며 자유롭게 쓸 수 있다고 안내한 [Children's Book Selections](https://www.loc.gov/collections/childrens-book-selections/)에서 받았다(미국 기준). 출처는 "Library of Congress, Rare Book and Special Collections Division"으로 적는다.
+
+| 묶음 | 제목 | 작가 | 펴낸 해 |
+| --- | --- | --- | --- |
+| 학습 | [The Baby's Own Aesop](https://www.loc.gov/item/04017584/) | Walter Crane (원작 Aesop) | 1887 |
+| 학습 | [London Town](https://www.loc.gov/item/16007202/) | Felix Leigh, Thomas Crane, Ellen Elizabeth Houghton | 1883 |
+| 학습 | [The Slant Book](https://www.loc.gov/item/10025818/) | Peter Newell | 1910 |
+| 학습 | [King Winter](https://www.loc.gov/item/85116226/) | Gustav W. Seitz (그림·발행) | 1859년경 |
+| 학습 | [Red Riding Hood](https://www.loc.gov/item/78315528/) | Lydia L. A. Very | 1863 |
+| 학습 | [The Story of the Three Little Pigs](https://www.loc.gov/item/84181093/) | L. Leslie Brooke (그림) | 1904 |
+| 학습 | [Denslow's Humpty Dumpty](https://www.loc.gov/item/82196775/) | W. W. Denslow | 1903 |
+| 검증 | [The Tale of Mrs. Tiggy-Winkle](https://www.loc.gov/item/05032528/) | Beatrix Potter | 1905 |
+| 시험 | [Yankee Doodle: An Old Friend in a New Dress](https://www.loc.gov/item/17009676/) | Howard Pyle | 1881 |
+
+바꾼 내용(17권 공통): PDF에서 고른 쪽을 이미지로 저장했다. 학습·검증용은 펼침면을 나누고 크기를 줄인 뒤 책상 배경, 기울기, 원근, 휨, 그림자, 밝기·대비·색, 흐림, 잡음을 넣었다.
+
 ### 라벨링 규칙
 
 - 클래스는 `text` 하나이고, 이어서 읽는 글 덩어리마다 박스를 하나 친다.
@@ -255,7 +286,7 @@ YOLO를 켤 때 스왑이 368MB 늘었지만, 모두 켠 10분 동안에는 13MB
 
 ### 이미지 변형
 
-`augment_pages.py`가 기울기, 원근, 책장 휨, 그림자, 밝기, 흐림을 넣고 박스를 같은 변환으로 옮긴다. 휨은 열 장 중 일곱 장쯤에 넣고, 책등 쪽이 볼록하게 솟아 글자가 좁아지고 어두워지는 모양을 흉내 낸다. 펼침면은 한 쪽씩 나눈다. 기울기는 0~3도 50%, 3~8도 35%, 8~15도 15%다. 글자가 없는 쪽은 한 장씩만 넣고, `test`는 만들지 않는다.
+`augment_pages.py`가 책상 배경, 기울기, 원근, 책장 휨, 그림자, 밝기·대비·색, 흐림, 잡음을 넣고 박스를 같은 변환으로 옮긴다. 휨은 열 장 중 일곱 장쯤에 넣고, 책등 쪽이 볼록하게 솟아 글자가 좁아지고 어두워지는 모양을 흉내 낸다. 펼침면은 한 쪽씩 나눈다. 기울기는 0~3도 50%, 3~8도 35%, 8~15도 15%다. 글자가 없는 쪽은 한 장씩만 넣고, `test`는 만들지 않는다.
 
 ```bash
 python -m pip install opencv-python-headless numpy
