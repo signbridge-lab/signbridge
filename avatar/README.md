@@ -41,7 +41,7 @@ python -m avatar.renderer --motion sign.motion.json --keypoints keypoints.json -
 | `GET /render/{trace_id}/video` | 완성된 MP4 (업로드를 안 쓸 때) |
 | `GET /health` | 살아 있는지 |
 
-- 완성되면 `AVATAR_UPLOAD_URL`로 `PUT`한다. 본문은 MP4, 헤더는 `Content-Type: video/mp4`와 `X-Trace-Id`. 받는 주소는 서버에 아직 없다.
+- 완성되면 `AVATAR_UPLOAD_URL`로 `PUT`한다. 본문은 MP4, 헤더는 `Content-Type: video/mp4`와 `X-Trace-Id`. 서버의 `PUT /sign-videos/{trace_id}`가 받는다([server/README.md](../server/README.md)).
 - 형식이 틀리면 422, 같은 문장을 처리 중이면 409. 그리기나 업로드가 실패하면 3번 다시 해 보고 `failed`와 이유를 남긴다.
 - 아바타는 메시지 봉투의 `source`에 없으므로 `metrics`·`dead.letter`는 서버가 이 결과를 보고 대신 남긴다. `error_type`과 `reason`은 `dead.letter`에 그대로 옮길 수 있다.
 - 작업 목록은 메모리에만 있다. 렌더러를 다시 켜면 진행 중이던 문장은 다시 보내야 한다.
