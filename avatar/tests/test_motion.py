@@ -270,3 +270,31 @@ def test_letters_in_a_row_change_shape_gradually(doll, retarget):
     for name in ("index1", "middle2", "thumb1"):
         turned = done.rotation[:, doll.bones[name + "R"]]
         assert angle_between(turned[1:], turned[:-1]).max() < 25
+
+
+def test_camera_comes_close_only_for_letters(doll, retarget):
+    clip = [frame(right=(FRONT, hand()))] * 40
+    done = run(doll, retarget, ("UP", clip), ("FS-M", clip), ("FS-N", clip))
+    word, letters = LEAD_FRAMES + 10, slice(LEAD_FRAMES + 50, LEAD_FRAMES + 125)
+    assert done.closeness[word] < 0.01
+    assert done.closeness[letters].min() > 0.9  # 글자 사이에서 물러나지 않는다
+    assert np.abs(np.diff(done.closeness)).max() < 0.12
+
+
+def test_wrist_stays_put_while_spelling(doll, retarget):
+    shapes = [hand(folded=f) for f in ((), (1, 2, 3, 4), (3, 4), (2,))]
+    words = [
+        (f"FS-{c}", [frame(right=(FRONT, shape))] * 15)
+        for c, shape in zip("MARY", shapes, strict=True)
+    ]
+    done = run(doll, retarget, *words)
+    _, wrist = bone(doll, done, "handR", slice(LEAD_FRAMES + 5, -LEAD_FRAMES - 5))
+    assert np.ptp(wrist, axis=0).max() < 0.005
+
+
+def test_only_the_raised_hand_spells(doll, retarget):
+    low = np.array([-0.2, 0.25, -0.4])
+    both = frame(right=(FRONT, hand()), left=(low, hand(side="L")))
+    done = run(doll, retarget, ("FS-M", [both] * 20))
+    assert bone(doll, done, "handR", 24)[1][2] > 1.2
+    assert bone(doll, done, "handL", 24)[1][2] < 1.0

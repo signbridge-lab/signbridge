@@ -45,6 +45,8 @@ const vec3 TOP = vec3(.020, .028, .058), BOTTOM = vec3(.016, .016, .020);
 const vec3 HAIR = vec3(.034, .017, .010), SHOE = vec3(.010, .010, .011);
 const float HEM = 1.010, CUFF = .096, SLEEVE = .680, COLLAR_BOTTOM = 1.36;
 const float SHIRT_TOP = 1.525, HAIRLINE = 1.703, CLOTH_GLOSS = .2;
+const vec3 NAIL = vec3(.86, .56, .47), NAIL_EDGE = vec3(.40, .19, .13);
+uniform vec3 nail_at[5]; uniform vec3 nail_along[5];  // 엄지부터. 쉬는 자세의 오른손 좌표
 const vec3 COLLAR = vec3(.074, .0660, -.004);  // 목둘레 타원: 반지름 x, y, 중심 y
 
 float edge(float distance, float width) {  // 경계를 한 픽셀 너비로 부드럽게
@@ -73,6 +75,24 @@ vec3 dress(vec3 p, vec3 skin) {
     return mix(c_, HAIR, edge(hair, max(fwidth(hair), 1e-5)));
 }
 
+vec3 nails(vec3 p, vec3 skin) {  // 손톱: 손끝이 어느 쪽을 보는지 작은 화면에서도 보이게 한다
+    vec3 q = vec3(abs(p.x), p.yz);
+    float nearest = 9.;
+    for (int i = 0; i < 5; i++) {
+        vec3 along = nail_along[i];
+        vec3 back = i == 0 ? vec3(0., .45, .89) : vec3(0., 0., 1.);
+        back = normalize(back - along * dot(back, along));
+        vec3 d = q - nail_at[i];
+        vec2 size = i == 0 ? vec2(.0080, .0064) : vec2(.0066, i < 4 ? .0050 : .0042);
+        vec2 e = abs(vec2(dot(d, along), dot(d, cross(along, back)))) / size;
+        float r = pow(pow(e.x, 3.) + pow(e.y, 2.6), .36);
+        if (dot(d, back) > .0008) nearest = min(nearest, r);
+    }
+    float w = max(fwidth(nearest), 1e-4);
+    vec3 painted = mix(NAIL, NAIL_EDGE, smoothstep(.80 - w, .92, nearest));
+    return mix(painted, skin, edge(nearest - 1.08, w));
+}
+
 float shadow(vec3 n) {
     vec4 l = light_camera * vec4(at + n * .004, 1);
     vec3 u = l.xyz / l.w * .5 + .5;
@@ -95,7 +115,7 @@ void main() {
     float rim = pow(1. - max(dot(n, view), 0.), 2.6);
     rim *= .25 + .8 * max(dot(n, rim_from), 0.);
     float half_way = max(dot(n, normalize(key_light + view)), 0.);
-    vec3 paint = body ? dress(rest_at, base) : base;
+    vec3 paint = body ? nails(rest_at, dress(rest_at, base)) : base;
     float shine = pow(half_way, 38.) * lit * .10 * mix(1., CLOTH_GLOSS, cloth);
     vec3 light = vec3(.30, .30, .33) * (.55 + .6 * (.5 + .5 * n.z)) * (.72 + .28 * lit);
     light += vec3(1.32, 1.28, 1.24) * key * .95;

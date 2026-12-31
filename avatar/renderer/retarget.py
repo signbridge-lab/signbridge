@@ -153,20 +153,24 @@ class Retargeter:
             found[side] = self._read_hand(side, screen, shape, known, pose, body)
             found[side].frames = found[side].frames + segment.start + LEAD_FRAMES
         letter = letter_of(segment.gloss)
-        if letter:
-            found = {side: self._spell(clip, letter) for side, clip in found.items()}
+        if letter and found:  # 지문자는 한 손으로 쓴다. 더 높이 든 손이 쓰는 손이다
+            side = max(found, key=lambda s: found[s].wrist[:, 0, 2].mean())
+            return {side: self._spell(found[side], letter)}
         self._place_hands(found)
         return found
 
     def _spell(self, clip: HandClip, letter: str) -> HandClip:
-        """손가락과 엄지를 글자의 표준 모양으로 바꾼다. 손 방향과 자리는 그대로 둔다."""
+        """손가락과 엄지를 글자의 표준 모양으로 바꾼다. 손 방향과 손목 자리는 그대로 둔다.
+
+        손가락 자리까지 맞추면(_place_hands) 틀린 손가락 점과 글자마다 다른 모양에 손목이 밀려 이름을 쓸 때 손이 흔들린다.
+        """
         trim = LETTER_TRIM if len(clip.frames) > 4 * LETTER_TRIM else 0
         keep = slice(trim, len(clip.frames) - trim)
-        hand, wanted = clip.hand[keep], clip.wrist[keep]
+        hand, wrist = clip.hand[keep], clip.wrist[keep, 0]
         shape, root = letter_shape(letter)
         fingers, thumb = (np.tile(v, (len(hand), 1)) for v in (shape, root))
         points = self.hand_points(hand, self.finger_rotations(hand, fingers, thumb))
-        return HandClip(clip.frames[keep], wanted, hand, fingers, thumb, points)
+        return HandClip(clip.frames[keep], wrist, hand, fingers, thumb, points)
 
     def _read_hand(self, side, screen, shape, known, pose, body) -> HandClip:
         """손 방향·손가락 각도와, 손 점들이 있어야 할 자리(wrist에 잠깐 담아 둠)를 구한다."""

@@ -9,7 +9,7 @@ import moderngl
 import numpy as np
 
 from avatar.renderer import look
-from avatar.renderer.doll import Doll
+from avatar.renderer.doll import FINGERS, Doll
 from avatar.renderer.geometry import unit
 
 WIDTH, HEIGHT = 1080, 860
@@ -17,6 +17,8 @@ SHADOW_SIZE = 1536
 # (카메라 자리, 보는 곳, 세로 화각)
 # SKY·HIGH처럼 머리 위로 올린 손과 허리 높이의 손이 모두 화면에 들어온다.
 CAMERA = ((0.62, 3.35, 1.52), (0, 0.05, 1.41), 17.5)
+# 지문자를 쓸 때: 얼굴과 손만 담아 손가락이 보이게 다가간다
+CLOSE_TARGET, CLOSE_FOV = (0.12, 0.05, 1.475), 8.8
 KEY_LIGHT = unit(np.array([0.42, 0.72, 0.62]))
 
 
@@ -94,20 +96,29 @@ class Stage:
         )
         self.result = gl.framebuffer(gl.renderbuffer(size, 4))
 
-        eye, target, fov = CAMERA
         center = np.array([0, 0.1, 1.35])
         light = orthographic(0.75, 0.5, 5) @ look_at(center + KEY_LIGHT * 2.5, center)
-        view = perspective(fov, WIDTH / HEIGHT) @ look_at(eye, target)
         _set_matrix(self.paint["light_camera"], light)
         _set_matrix(self.depth["camera"], light)
-        _set_matrix(self.paint["camera"], view)
-        self.paint["eye"].value = eye
+        self.paint["eye"].value = CAMERA[0]
         self.paint["key_light"].value = tuple(KEY_LIGHT)
         self.paint["shadow_map"].value = 0
+        tips = np.array([doll.tail(f"{finger}3R") for finger in FINGERS])
+        along = unit(tips - [doll.head(f"{finger}3R") for finger in FINGERS])
+        self.paint["nail_at"].write(tips.astype("f4").tobytes())
+        self.paint["nail_along"].write(along.astype("f4").tobytes())
 
-    def draw(self, vertices: np.ndarray, normals: np.ndarray) -> bytes:
-        """RGB 그림 한 장 (WIDTH x HEIGHT, 위에서 아래로)."""
+    def draw(
+        self, vertices: np.ndarray, normals: np.ndarray, closeness: float = 0.0
+    ) -> bytes:
+        """RGB 그림 한 장 (WIDTH x HEIGHT, 위에서 아래로). closeness 1이면 얼굴과 손만 담는다."""
         gl = self.context
+        eye, far_target, far_fov = CAMERA
+        target = np.array(far_target) * (1 - closeness)
+        target += np.array(CLOSE_TARGET) * closeness
+        fov = far_fov + (CLOSE_FOV - far_fov) * closeness
+        view = perspective(fov, WIDTH / HEIGHT) @ look_at(eye, target)
+        _set_matrix(self.paint["camera"], view)
         self.position.write(vertices.astype("f4").tobytes())
         self.normal.write(normals.astype("f4").tobytes())
         gl.enable(moderngl.DEPTH_TEST | moderngl.CULL_FACE)
