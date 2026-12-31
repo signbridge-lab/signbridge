@@ -1,7 +1,14 @@
 import csv
+import json
 import re
 
-from llm.prompt_poc.compare_prompts import PROMPTS, REPO, word_after_not
+from llm.prompt_poc.compare_prompts import (
+    PROMPTS,
+    REPO,
+    SETS,
+    load_vocab,
+    word_after_not,
+)
 
 
 def plain(text):
@@ -36,8 +43,23 @@ def test_order_prompt_extends_negation_prompt():
     assert "Put the speaker and SAY before the quoted words" in PROMPTS["C_order"]
 
 
-def test_prompt_examples_are_not_in_the_100_answers():
+def eval_sentences():
     with (REPO / "llm/eval/gloss_100.csv").open(encoding="utf-8-sig", newline="") as f:
-        answers = {plain(r["sentence"]) for r in csv.DictReader(f)}
-    examples = {plain(x) for p in PROMPTS.values() for x in re.findall(r"^English: (.+)$", p, re.MULTILINE)}
-    assert examples and not examples & answers
+        return {plain(r["sentence"]) for r in csv.DictReader(f)}
+
+
+def prompt_examples():
+    return {plain(x) for p in PROMPTS.values() for x in re.findall(r"^English: (.+)$", p, re.MULTILINE)}
+
+
+def test_prompt_examples_are_not_in_the_100_answers():
+    examples = prompt_examples()
+    assert examples and not examples & eval_sentences()
+
+
+def test_dialogue_sentences_are_new_and_use_the_vocabulary():
+    sentences = json.loads(SETS["dialogue"].read_text(encoding="utf-8"))["sentences"]
+    texts = {plain(s["text"]) for s in sentences}
+    assert len(texts) == 7
+    assert not texts & (eval_sentences() | prompt_examples())
+    assert {g for s in sentences for g in s["expect_gloss"].split()} <= set(load_vocab())

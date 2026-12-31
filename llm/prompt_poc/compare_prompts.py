@@ -15,6 +15,7 @@
   python -m llm.prompt_poc.compare_prompts --mock                      # 돈 안 드는 가짜 응답
   python -m llm.prompt_poc.compare_prompts --set main --prompts A_basic,B_rules,C_lyrics
   python -m llm.prompt_poc.compare_prompts --set negation --prompts C_neg
+  python -m llm.prompt_poc.compare_prompts --set dialogue --prompts C_neg,C_order
 """
 import argparse
 import csv
@@ -98,7 +99,8 @@ Gloss: CAT SAY MY FRIEND I WANT EAT  (statement)"""
 PROMPTS = {"A_basic": BASE, "B_rules": BASE + RULES, "C_lyrics": BASE + RULES + LYRICS,
            "C_neg": BASE + RULES + LYRICS + NEGATION,
            "C_order": BASE + RULES + LYRICS + NEGATION + ORDER}
-SETS = {"main": HERE / "sentences.json", "negation": HERE / "negation.json"}
+SETS = {"main": HERE / "sentences.json", "negation": HERE / "negation.json",
+        "dialogue": HERE / "dialogue.json"}
 
 
 def user_prompt(s, vocab):
@@ -181,6 +183,9 @@ def main():
                    "sec": resp["latency_s"]}
             if "expect_not_before" in s:
                 row["not_ok"] = word_after_not(chk["gloss"] or "") == s["expect_not_before"]
+            if "expect_gloss" in s:
+                row["expect_gloss"] = s["expect_gloss"]
+                row["order_ok"] = chk["gloss"] == s["expect_gloss"]
             rows.append(row)
             print(f"[{pname}] {s['id']}: {chk['gloss'] or chk.get('error')} ({chk['sentence_type']})", flush=True)
     out_dir = HERE / "results"
@@ -195,6 +200,8 @@ def main():
     for p in names:
         m = [r for r in rows if r["prompt"] == p]
         extra = f", NOT 위치 맞음 {sum(r['not_ok'] for r in m)}/{len(m)}" if "not_ok" in m[0] else ""
+        if "order_ok" in m[0]:
+            extra += f", 기대 글로스와 같음 {sum(r['order_ok'] for r in m)}/{len(m)}"
         print(f"{p}: 스키마 {sum(r['schema_ok'] for r in m)}/{len(m)}, 문장 종류 맞음 {sum(r['type_ok'] for r in m)}/{len(m)}"
               f"{extra}, 이번 비용 ${sum(r['cost'] for r in m):.4f}")
     print("결과 파일:", out.relative_to(REPO))

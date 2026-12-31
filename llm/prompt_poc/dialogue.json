@@ -1,0 +1,12 @@
+{
+  "_note": "대화 순서 규칙(말하는 사람 → 부르는 말 → 한 말) 확인용 7문장. #226에서 김형준 님이 고른 문장과 기대 글로스. 평가용 정답 100문장과 겹치면 안 된다.",
+  "sentences": [
+    {"id": "dlg-01", "kind": "story", "text": "\"I am sad,\" says the boy.", "expect_type": "statement", "expect_gloss": "BOY SAY I SAD", "watch": "말하는 사람이 앞"},
+    {"id": "dlg-02", "kind": "story", "text": "\"Come home, my son,\" says the father.", "expect_type": "statement", "expect_gloss": "FATHER SAY MY SON COME HOME", "watch": "부르는 말도 앞"},
+    {"id": "dlg-03", "kind": "story", "text": "\"Where is my book?\" says the man.", "expect_type": "wh_question", "expect_gloss": "MAN SAY MY BOOK WHERE", "watch": "의문사는 한 말의 끝"},
+    {"id": "dlg-04", "kind": "story", "text": "\"Do you want to play, my friend?\" says the fox.", "expect_type": "yn_question", "expect_gloss": "FOX SAY MY FRIEND YOU WANT PLAY", "watch": "질문 + 부르는 말"},
+    {"id": "dlg-05", "kind": "story", "text": "\"I do not want to go to school,\" he says.", "expect_type": "negation", "expect_gloss": "HE SAY I NOT WANT GO SCHOOL", "watch": "NOT은 WANT 바로 앞, SAY 앞이 아님"},
+    {"id": "dlg-06", "kind": "story", "text": "\"Run home, my small boy,\" he says.", "expect_type": "statement", "expect_gloss": "HE SAY MY SMALL BOY RUN HOME", "watch": "꾸미는 말이 있는 부르는 말"},
+    {"id": "dlg-07", "kind": "story", "text": "\"I love my son,\" says the man.", "expect_type": "statement", "expect_gloss": "MAN SAY I LOVE MY SON", "watch": "부르는 말이 아니므로 MY SON을 앞으로 옮기지 않음"}
+  ]
+}
