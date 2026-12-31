@@ -19,6 +19,9 @@ EXAMPLES = (
 )
 TRACE = "6f1c2a90-3b5e-4d7a-9c41-2e8b7f0d5a13"
 LENGTHS = {"SHINE": 47, "SMALL": 49, "STAR": 44, "OLD": 30, "MAN": 33}
+# 이 파일의 가짜 표는 사람 모양이 아니라서(모든 점이 같은 값) 어깨 기준으로 바꿀 수 없다.
+# 어깨 기준 계산은 test_worker_coords.py에서 시험한다.
+RAW_PACK = ["--coords", "mediapipe-raw"]
 
 
 def fake_arrays(frames, value=0.5, no_left=()):
@@ -132,7 +135,7 @@ def test_cut_clip_uses_row_positions_and_keeps_the_end_row():
     )
     arrays, info = build_pack.cut_clip(table, 2, 5)
 
-    assert info == {"src_fps": 30.0, "src_frames": 4}
+    assert info == {"src_fps": 30.0, "src_frames": 4, "width": 640, "height": 480}
     assert arrays["pose"][:, 0].tolist() == [2, 3, 4, 5]
     assert arrays["pose"].shape == (4, 132)
     assert np.isnan(arrays["left_hand"][1]).all()  # 빈 목록은 못 잡은 프레임
@@ -188,7 +191,14 @@ def test_cut_clip_fills_short_gaps_before_cutting():
         table[name] = [[] if n in (3, 4) else v for n, v in enumerate(table[name])]
     arrays, info = build_pack.cut_clip(table, 4, 6, fill_gaps.fill_video)
 
-    assert info == {"src_fps": 30.0, "filled": 1, "dropped": 0, "src_frames": 3}
+    assert info == {
+        "src_fps": 30.0,
+        "width": 640,
+        "height": 480,
+        "filled": 1,
+        "dropped": 0,
+        "src_frames": 3,
+    }
     # 3~4번은 구간 밖 2번과 5번 사이를 시간 비율로 이은 값이다
     assert arrays["left_hand"][:, 0] == pytest.approx([4, 5, 6], abs=0.03)
     assert arrays["left_hand_world"][:, 0] == pytest.approx([4, 5, 6], abs=0.03)
@@ -246,7 +256,7 @@ def test_build_pack_main_warns_about_long_gaps_but_keeps_the_clip(tmp_path, caps
     manifest.write_text(
         "gloss,dataset,video_id,role\nBUY,asl_citizen,v1,motion_db\n", encoding="utf-8"
     )
-    args = ["--manifest", manifest, "--keypoints", keypoints, "--out", out]
+    args = ["--manifest", manifest, "--keypoints", keypoints, "--out", out, *RAW_PACK]
 
     assert (
         build_pack.main([str(a) for a in args]) == 0
@@ -283,7 +293,7 @@ def test_build_pack_main_keeps_misplaced_hands_when_told_to(tmp_path):
     manifest.write_text(
         "gloss,dataset,video_id,role\nGROW,asl_citizen,v1,motion_db\n", encoding="utf-8"
     )
-    args = ["--manifest", manifest, "--keypoints", keypoints, "--out", out]
+    args = ["--manifest", manifest, "--keypoints", keypoints, "--out", out, *RAW_PACK]
     args = [str(a) for a in args]
 
     def built(*options):
@@ -325,6 +335,7 @@ def test_build_pack_main_reads_only_motion_db_rows(tmp_path):
         segments,
         "--out",
         out,
+        *RAW_PACK,
     ]
     code = build_pack.main([str(a) for a in args])
 
@@ -336,6 +347,7 @@ def test_build_pack_main_reads_only_motion_db_rows(tmp_path):
         "HAPPY"
     ]
     assert note["src_frames"] == 4 and note["filled"] == 0 and note["trimmed"] is True
+    assert (note["width"], note["height"]) == (640, 480)
     assert build_pack.main([*[str(a) for a in args], "--no-fill"]) == 1
     note = json.loads((out / "index.json").read_text(encoding="utf-8"))["clips"][
         "HAPPY"
@@ -550,7 +562,11 @@ def test_nan_is_never_written_as_json():
 
 def test_http_motion_and_health(worker, store):
     with TestClient(create_app(worker)) as client:
-        assert client.get("/health").json() == {"status": "ok", "clips": len(LENGTHS)}
+        assert client.get("/health").json() == {
+            "status": "ok",
+            "clips": len(LENGTHS),
+            "coords": "mediapipe-raw",
+        }
 
         ok = client.post("/motion", json=words("SHINE", "SMALL", "STAR"))
         assert ok.status_code == 200

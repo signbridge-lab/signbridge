@@ -2,10 +2,10 @@
 
 - POST /motion: 본문 = sign.gloss 메시지, 응답 = sign.motion 메시지.
   실패하면 본문 = dead.letter 메시지. 형식 문제는 422, 처리 실패(3번 다시 시도한 뒤)는 503.
-- GET /health: 살아 있는지와 읽은 클립 수.
+- GET /health: 살아 있는지, 읽은 클립 수, 클립 폴더의 좌표 이름.
 
 환경 변수
-- MOTION_PACK_DIR: `build_pack.py`가 만든 클립 폴더 (필수)
+- MOTION_PACK_DIR: `build_pack.py`가 만든 클립 폴더 (필수). 내보내는 좌표는 이 폴더에 적힌 것을 따른다
 - REDIS_URL: 없으면 메모리에만 저장한다 (혼자 돌려 볼 때만)
 - MOTION_GAP_SECONDS: 단어 사이 빈 구간, 기본 0.2
 - MOTION_KEY_TTL_SECONDS: Redis 보관 시간, 기본 86400(24시간)
@@ -61,7 +61,12 @@ def create_app(worker: MotionWorker | None = None) -> FastAPI:
 
     @app.get("/health")
     def health(request: Request) -> dict:
-        return {"status": "ok", "clips": len(request.app.state.worker.clips.glosses())}
+        worker = request.app.state.worker
+        return {
+            "status": "ok",
+            "clips": len(worker.clips.glosses()),
+            "coords": worker.coords,
+        }
 
     @app.post("/motion")
     async def motion(request: Request) -> JSONResponse:
