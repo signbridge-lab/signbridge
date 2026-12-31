@@ -10,6 +10,7 @@ pip install -r llm/requirements.txt
 python -m llm.prompt_poc.compare_prompts --mock                          # 돈 안 드는 가짜 응답
 python -m llm.prompt_poc.compare_prompts --set main --prompts A_basic,B_rules,C_lyrics
 python -m llm.prompt_poc.compare_prompts --set negation --prompts C_neg
+python -m llm.prompt_poc.compare_prompts --set dialogue --prompts C_neg,C_order
 python -m pytest llm/prompt_poc
 ```
 
@@ -22,7 +23,8 @@ python -m pytest llm/prompt_poc
 | `A_basic` | 어휘 100개 안에서만 번역, 없는 단어는 지문자 |
 | `B_rules` | A + 글로스 문법 규칙(관사·be동사 생략, 시간 먼저, 의문사 끝, 부정은 NOT) + 예시 2개 |
 | `C_lyrics` | B + 가사 규칙(반복·옛말 풀어쓰기, 받아쓰기 오류를 문맥으로 바로잡기, 두 줄이 붙은 경우, "Why,"는 감탄일 수 있음) |
-| `C_neg` | C + **NOT 위치 규칙**(아래) ← 기본 지시문으로 제안 |
+| `C_neg` | C + **NOT 위치 규칙**(아래) |
+| `C_order` | C_neg + **대화 순서 규칙**(아래) ← 기본 지시문으로 제안. 12/31에 실제 모델로 시험함 |
 
 ## 결과 (2026-12-20)
 
@@ -56,6 +58,20 @@ python -m pytest llm/prompt_poc
 
 형식 8/8, 문장 종류 8/8, NOT 위치 8/8, 비용 $0.076. neg-06~08은 `NO`/`NOT` 나누기를 더하면서 새로 넣었다. neg-03은 12월 지시문에서 `GO OUT(fs)`였는데 이번에는 `OUT`이 빠졌다. 문장 수가 적고 한 번씩만 돌렸으므로 정답 글로스 100문장(2.1.4)으로 다시 확인한다.
 
+### 대화 순서 규칙 확인 (2026-12-31, `C_neg`와 `C_order` 비교)
+
+| 묶음 | 확인한 것 | C_neg | C_order |
+|---|---|---|---|
+| 기본 10문장 (`main`) | 형식 / 문장 종류 | 10/10 / 9/10 | 10/10 / 9/10 |
+| 부정 8문장 (`negation`) | 형식 / 문장 종류 / NOT 위치 | 8/8 / 8/8 / 8/8 | 8/8 / 8/8 / 8/8 |
+| 대화 7문장 (`dialogue.json`) | 형식 / 문장 종류 / 기대 글로스와 같음 | 7/7 / 7/7 / 7/7 | 7/7 / 7/7 / 7/7 |
+
+- `C_order`를 써도 기본 문장과 부정 문장의 점수는 그대로다. 어휘 밖 단어는 두 지시문 모두 0개다.
+- **대화 7문장은 순서 규칙이 없는 `C_neg`도 모두 맞혔다.** 이 문장들로는 규칙을 더한 효과를 확인할 수 없다. 규칙은 팀이 정한 순서를 분명히 적어 두는 뜻으로 남긴다.
+- 25문장 가운데 글로스가 다른 것은 1개다(lyric-05). `C_neg`는 `ONE DAY AGO(fs)`, `C_order`는 `FEW(fs) DAY AGO(fs)`로 옮겼다.
+- 문장 종류가 다른 1개는 12/20과 같은 문장이다(lyric-01, 모델은 부정문으로 봄).
+- 한 번씩만 돌렸다. 비용은 새로 부른 40번에 $0.495다. `C_neg`의 부정 8문장은 전에 저장한 답을 썼고, 두 묶음에 모두 있는 1문장(story-04, neg-01)은 같은 답을 함께 썼다.
+
 ## NOT 위치 규칙 (2026-12-28 기준)
 
 #102에서 김형준 님과 맞춘 내용이다. 제안서 [0003](../../shared/schemas/proposals/0003-negation-and-question.md)에 정리돼 있고, 황유민 님 모션 확인을 거쳐 1/15 스키마 확정 때 최종으로 정한다.
@@ -78,6 +94,15 @@ python -m pytest llm/prompt_poc
 맞춘 것 (0003):
 - 질문+부정 문장은 질문 종류로 두고, 고개 젓기는 아바타가 `NOT` 글로스를 보고 붙인다.
 - never를 NOT으로 바꿔 약해지는 "절대"의 느낌은 1차 뒤에 다시 본다.
+
+## 대화 순서 규칙 (2026-12-31)
+
+황유민 님의 의견을 바탕으로 김형준 님이 정했다(#218, #224). ASL 사용자 검수에서 바뀔 수 있다.
+
+- 말하는 사람을 먼저: "I am sorry," he says. → `HE SAY I SORRY`
+- 부르는 말도 앞에: "I love you, my son," says Geppetto. → `fs-GEPPETTO SAY MY SON I LOVE YOU`
+
+LLM 워커의 지시문은 `C_order`에서 시작한다. 지시문 예시에는 평가용 정답 100문장을 쓰지 않는다.
 
 ## 다른 팀 결정 거리
 - MOTHER, HUNGRY, YESTERDAY, SING, BREAD, TREE 같은 기본 단어가 100단어에 없어 지문자로 나온다. 아이에게는 길고 어렵다. 어휘 보강 여부를 정해야 한다.
