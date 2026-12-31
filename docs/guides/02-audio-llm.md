@@ -40,7 +40,7 @@
 | 음성 처리 | yt-dlp(유튜브 오디오 받기), ffmpeg(포맷 변환·분할), Demucs(반주 제거·보컬 분리), Whisper API(단어 타임스탬프) |
 | 자막 | pysrt, webvtt-py |
 | 문장 처리 | 문장 분리(spaCy 또는 규칙 기반) |
-| LLM | LLM API(멀티모달), 구조화 출력(JSON 스키마), pydantic 검증 |
+| LLM | OpenAI API(멀티모달), 구조화 출력(JSON 스키마), pydantic 검증 |
 | RAG | sentence-transformers(로컬 임베딩, 무료), PostgreSQL pgvector(신경호 Docker Compose), 1/4~1/8 PoC는 Chroma |
 | 평가 | pandas, 자체 채점 스크립트 |
 | 전송 | confluent-kafka |

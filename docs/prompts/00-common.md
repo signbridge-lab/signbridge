@@ -85,7 +85,7 @@ The 1st prototype (until 2027-01-22) uses direct HTTP calls; the final phase (fr
 - Never commit raw dataset videos (size, license). Commit download scripts only.
 - Copyright: use public-domain fairy-tale texts (Aesop, Grimm, Andersen originals; recent translations, adaptations and illustrations may still be copyrighted), songs whose copyright has expired, and recordings the team makes itself or public-domain ones (e.g., LibriVox). Never commit source audio or book scans.
 - YouTube: YouTube's Terms of Service do not allow downloading content without a YouTube-provided feature or the rights holder's permission, so fetching audio with tools like yt-dlp carries a ToS risk. Use it only for research/demo, delete audio right after processing, never store or redistribute it, and demo with expired-copyright songs or videos the team recorded and uploaded itself. Downloads may be blocked from cloud (AWS) IPs; fall back to audio-file upload.
-- LLM + Whisper API total budget $100. RunPod GPU (document QA LLM, model training) is tracked separately, $100 at most. Use caching and mock responses during development. Stop AWS/RunPod when unused. Keep the LLM server address and model name in .env and never make the address public.
+- The gloss LLM uses the OpenAI API (decided 2026-12-31; model chosen after a comparison by Park Eunseo). OpenAI API (gloss LLM + Whisper) total budget $100. RunPod GPU (document QA LLM, model training) is tracked separately, $100 at most. Use caching and mock responses during development. Stop AWS/RunPod when unused. Keep the LLM server address and model name in .env and never make the address public.
 
 ## Rules for you (the AI)
 - Never hardcode API keys or passwords in code or examples; read them from environment variables (.env).

@@ -34,8 +34,7 @@
 ## API 한도 (총 $100)
 
 - 기록에 남은 사용액은 약 $0.56이다(모델 비교 $0.11, 글로스 지시문 $0.38, Whisper $0.07). 실제 청구액은 각 콘솔에서 확인한다.
-- **Claude**: 콘솔의 Spend limits에서 월 한도를 직접 정한다. 한도에 닿으면 요청이 거절된다. 기본 등급의 상한은 월 $500이라 **따로 낮추지 않으면 $100을 넘을 수 있다.** [문서](https://platform.claude.com/docs/en/api/rate-limits)
-- **OpenAI**: 알림만 켜면 막히지 않는다. 프로젝트나 조직에 hard limit을 켜야 막힌다. [문서](https://developers.openai.com/api/docs/guides/spend-limits.md)
+- **OpenAI**(글로스 번역 LLM, 동요 받아쓰기): 알림만 켜면 막히지 않는다. 프로젝트나 조직에 hard limit을 켜야 막힌다. [문서](https://developers.openai.com/api/docs/guides/spend-limits.md)
 - **`whisper-1`은 2027-02-26에 종료된다**(대체: `gpt-transcribe`). 최종 발표(2/23) 사흘 뒤라 발표까지는 쓸 수 있다. 모델 이름을 환경 변수로 두고, 로컬 Whisper를 예비로 둔다. [문서](https://developers.openai.com/api/docs/deprecations)
 
 ## 사용자 평가 (2/10~2/19, ASL 사용자 3~5명)
