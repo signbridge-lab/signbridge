@@ -63,7 +63,7 @@ const pages: Record<string, Page[]> = {
     { pageNo: 7, text: 'A man gives Pinocchio money. Pinocchio wants to go home to his father.', gloss: ['MAN', 'GIVE', 'fs-PINOCCHIO', 'MONEY', 'fs-PINOCCHIO', 'WANT', 'GO', 'HOME', 'HIS', 'FATHER'], videoUrl: null },
     { pageNo: 8, text: 'Then he meets a fox and a cat. They are bad. They take his money and run.', gloss: ['THEN', 'HE', 'MEET', 'FOX', 'CAT', 'THEY', 'BAD', 'THEY', 'TAKE', 'HIS', 'MONEY', 'RUN'], videoUrl: null },
     { pageNo: 9, text: 'Pinocchio is scared and sad. A fairy finds him and helps him.', gloss: ['fs-PINOCCHIO', 'SCARED', 'SAD', 'WOMAN', 'FIND', 'HE', 'HELP', 'HE'], videoUrl: null },
-    { pageNo: 10, text: '"Where is your money?" says the fairy. Pinocchio tells a lie. His nose grows long! He lies again, and his nose grows and grows.', gloss: ['WHERE', 'YOUR', 'MONEY', 'SAY', 'WOMAN', 'fs-PINOCCHIO', 'LIE', 'LIE', 'HIS', 'NOSE', 'GROW', 'LONG', 'HE', 'LIE', 'AGAIN', 'HIS', 'NOSE', 'GROW', 'GROW'], videoUrl: null },
+    { pageNo: 10, text: '"Where is your money?" says the fairy. Pinocchio tells a lie. His nose grows long! He lies again, and his nose grows and grows.', gloss: ['YOUR', 'MONEY', 'WHERE', 'SAY', 'WOMAN', 'fs-PINOCCHIO', 'LIE', 'HIS', 'NOSE', 'GROW', 'LONG', 'HE', 'LIE', 'AGAIN', 'HIS', 'NOSE', 'GROW', 'GROW'], videoUrl: null },
     { pageNo: 11, text: 'Pinocchio cries. "I am sorry," he says. The fairy smiles, and his nose is small again.', gloss: ['fs-PINOCCHIO', 'CRY', 'I', 'SORRY', 'HE', 'SAY', 'WOMAN', 'SMILE', 'HIS', 'NOSE', 'SMALL', 'AGAIN'], videoUrl: null },
     { pageNo: 12, text: 'Then a friend comes. "Come to Toy Land! No school! Play every day!" Pinocchio goes.', gloss: ['THEN', 'FRIEND', 'COME', 'COME', 'TOY', 'PLACE', 'NOT', 'SCHOOL', 'PLAY', 'EVERYDAY', 'fs-PINOCCHIO', 'GO'], videoUrl: null },
     { pageNo: 13, text: 'They play and play. But one morning, they have donkey ears! Pinocchio is surprised and scared. They are donkeys!', gloss: ['THEY', 'PLAY', 'PLAY', 'BUT', 'ONE', 'MORNING', 'THEY', 'HAVE', 'DONKEY', 'EAR', 'fs-PINOCCHIO', 'SURPRISE', 'SCARED', 'THEY', 'DONKEY'], videoUrl: null },
@@ -99,11 +99,11 @@ export const songs: Song[] = [
     color: coverColors.night,
     lines: [
       { t: 7, text: 'Twinkle, twinkle, little star,', gloss: ['SHINE', 'SHINE', 'SMALL', 'STAR'], videoUrl: null },
-      { t: 12, text: 'How I wonder what you are!', gloss: ['HOW', 'I', 'WONDER', 'WHAT', 'YOU'], videoUrl: null },
+      { t: 12, text: 'How I wonder what you are!', gloss: ['I', 'WONDER', 'YOU', 'WHAT'], videoUrl: null },
       { t: 17, text: 'Up above the world so high,', gloss: ['UP', 'UP', 'WORLD', 'HIGH'], videoUrl: null },
       { t: 22, text: 'Like a diamond in the sky.', gloss: ['SAME', 'DIAMOND', 'IN', 'SKY'], videoUrl: null },
       { t: 27, text: 'Twinkle, twinkle, little star,', gloss: ['SHINE', 'SHINE', 'SMALL', 'STAR'], videoUrl: null },
-      { t: 32, text: 'How I wonder what you are!', gloss: ['HOW', 'I', 'WONDER', 'WHAT', 'YOU'], videoUrl: null },
+      { t: 32, text: 'How I wonder what you are!', gloss: ['I', 'WONDER', 'YOU', 'WHAT'], videoUrl: null },
     ],
   },
   {

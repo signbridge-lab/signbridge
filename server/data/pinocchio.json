@@ -90,9 +90,9 @@
       "pageNo": 10,
       "text": "\"Where is your money?\" says the fairy. Pinocchio tells a lie. His nose grows long! He lies again, and his nose grows and grows.",
       "sentences": [
-        {"type": "wh_question", "gloss": ["WHERE", "YOUR", "MONEY"]},
+        {"type": "wh_question", "gloss": ["YOUR", "MONEY", "WHERE"]},
         {"type": "statement", "gloss": ["SAY", "WOMAN"]},
-        {"type": "statement", "gloss": ["fs-PINOCCHIO", "LIE", "LIE"]},
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "LIE"]},
         {"type": "statement", "gloss": ["HIS", "NOSE", "GROW", "LONG"]},
         {"type": "statement", "gloss": ["HE", "LIE", "AGAIN", "HIS", "NOSE", "GROW", "GROW"]}
       ]

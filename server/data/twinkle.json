@@ -6,10 +6,10 @@
   "color": "#22304A",
   "lines": [
     { "t": 7, "text": "Twinkle, twinkle, little star,", "gloss": ["SHINE", "SHINE", "SMALL", "STAR"] },
-    { "t": 12, "text": "How I wonder what you are!", "gloss": ["HOW", "I", "WONDER", "WHAT", "YOU"] },
+    { "t": 12, "text": "How I wonder what you are!", "gloss": ["I", "WONDER", "YOU", "WHAT"] },
     { "t": 17, "text": "Up above the world so high,", "gloss": ["UP", "UP", "WORLD", "HIGH"] },
     { "t": 22, "text": "Like a diamond in the sky.", "gloss": ["SAME", "DIAMOND", "IN", "SKY"] },
     { "t": 27, "text": "Twinkle, twinkle, little star,", "gloss": ["SHINE", "SHINE", "SMALL", "STAR"] },
-    { "t": 32, "text": "How I wonder what you are!", "gloss": ["HOW", "I", "WONDER", "WHAT", "YOU"] }
+    { "t": 32, "text": "How I wonder what you are!", "gloss": ["I", "WONDER", "YOU", "WHAT"] }
   ]
 }
