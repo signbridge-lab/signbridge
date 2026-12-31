@@ -71,8 +71,10 @@ def test_html_keeps_headings_and_tables():
         "POSTGRES_PASSWORD=" + "abcd1234",
         "**비밀번호**: `" + "abcd1234`",
         "| DB 비밀번호 | " + "abcd1234 |",
+        "패스워드는 " + "abcd1234",
         "담당자 010-" + "0000-0000",
         "GPU 서버는 203.0.113.10:" + "22045",
+        "https://abc123xyz-11434." + "proxy.runpod.net",
     ],
 )
 def test_file_with_secret_is_skipped_without_showing_it(tmp_path, fake):
@@ -106,6 +108,7 @@ def test_secret_split_by_html_tags_is_found(tmp_path):
         "`ANTHROPIC_API_KEY`는 .env에만 둔다",
         "postgresql://<사용자>:<비밀번호>@localhost/db",
         "http://127.0.0.1:8003",
+        "https://<Pod ID>-11434.proxy.runpod.net",
         "2026-12-14T09:00:00.120Z",
         "비밀번호는 .env에만 두고 POSTGRES_PASSWORD=<직접 정한 비밀번호>로 적는다",
         "한 번에 읽는 토큰은 16384개다",

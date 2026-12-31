@@ -78,8 +78,12 @@ def swap(client: ClientAPI) -> None:
 
 def rollback(client: ClientAPI) -> None:
     """바로 전 색인으로 되돌린다. 한 번 더 부르면 다시 새 색인이 된다."""
-    if PREVIOUS not in _names(client):
+    names = _names(client)
+    if PREVIOUS not in names:
         raise RuntimeError("되돌릴 이전 색인이 없음")
+    if COLLECTION not in names:  # 이름을 바꾸다 멈춰 봇이 읽을 색인이 없는 상태
+        _rename(client, PREVIOUS, COLLECTION)
+        return
     _delete(client, NEXT)
     _rename(client, COLLECTION, NEXT)
     _rename(client, PREVIOUS, COLLECTION)
