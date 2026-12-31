@@ -272,6 +272,19 @@ docker compose up --build -d --wait
 `docker compose up -d --wait server`를 실행한다. PowerShell에서 위 예시대로
 설정했다면 `Remove-Item Env:SIGNBRIDGE_SERVER_BIND_IP`로 해제한다.
 
+### 시연 전에 영상 점검하기
+
+서버를 켠 뒤 앱이 보여 줄 영상(피노키오 18쪽, 작은 별 6줄)을 모두 받아 재생할 수 있는지 확인한다.
+빠지거나 끊긴 영상이 있으면 번호와 이유, 다시 만드는 명령을 적고 종료 코드 1로 끝난다.
+
+```bash
+python -m server.check_demo                                    # 이 컴퓨터의 서버
+python -m server.check_demo --server http://192.168.1.45:8000  # 휴대폰·독서대가 쓰는 주소
+```
+
+- 시연장에서는 휴대폰이 쓰는 주소로 실행한다. 같은 Wi-Fi의 다른 컴퓨터에서 실행하면 방화벽 문제도 찾는다.
+- 파일 형식(MP4, H.264)과 길이, 끝까지 받아지는지를 확인한다. 수어 동작이 맞는지는 눈으로 확인해야 한다.
+
 ### 독서대·웹 화면 연결
 
 독서대 화면과 Expo 웹은 브라우저에서 열리고 서버와 주소가 다르다. 브라우저는 서버가
