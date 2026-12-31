@@ -49,11 +49,29 @@ def test_normalizes_whitespace_and_preserves_timing(source):
     assert message["payload"]["text"] == original_text
 
 
-def test_rejects_whitespace_only_text():
+@pytest.mark.parametrize(
+    ("written", "cleaned"),
+    [
+        ("“Where’s your money?”", '"Where\'s your money?"'),
+        ("I don´t know…", "I don't know..."),
+        ("The ﬁsh\u00a0swims", "The fish swims"),
+        ("\ufeffTwin\u00adkle, twin\u200bkle", "Twinkle, twinkle"),
+        ("Café — it's 5 o'clock", "Café — it's 5 o'clock"),
+        ("♪ How I wonder ♪", "♪ How I wonder ♪"),
+    ],
+)
+def test_same_sentence_is_written_the_same_way(written, cleaned):
     message = load_input("audio")
-    message["payload"]["text"] = " \t\n "
+    message["payload"]["text"] = written
+    assert to_text_clean(message)["payload"]["text"] == cleaned
 
-    with pytest.raises(ValueError, match="non-whitespace"):
+
+@pytest.mark.parametrize("text", [" \t\n ", "♪♪", "...", "\u200b"])
+def test_rejects_text_without_letters_or_numbers(text):
+    message = load_input("audio")
+    message["payload"]["text"] = text
+
+    with pytest.raises(ValueError, match="letter or a number"):
         to_text_clean(message)
 
 
