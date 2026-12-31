@@ -50,9 +50,10 @@ def run(versions: list[str], questions: Path, out: Path) -> dict[str, int]:
         for case in cases:
             name = case.get("member")
             now = case.get("today")
+            chunks = [Chunk(chunk_no=i, **c) for i, c in enumerate(case.get("chunks", []), 1)]
             answer = ask(
                 case["question"],
-                [Chunk(chunk_no=i, **c) for i, c in enumerate(case.get("chunks", []), 1)],
+                lambda _, chunks=chunks: chunks,
                 Member(name, ROLES[name]) if name else UNKNOWN,
                 version=version,
                 now=datetime.fromisoformat(now).replace(tzinfo=SEOUL) if now else None,

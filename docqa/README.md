@@ -13,7 +13,8 @@
 | 문서 모으기, 절 단위로 나누기 | 됨 (`python -m docqa chunks`) |
 | 임베딩, Chroma 저장, 검색 | 됨 (`python -m docqa index`, `python -m docqa search`) |
 | 프롬프트 v2, 이름·날짜·문서 조각 채우기, 판별 비교 | 됨 (`python -m docqa eval`) |
-| 질문하기(CLI), `POST /qa` 연결 | 아직 없음. `docqa.store.search`로 찾은 조각을 `docqa.answer.ask`에 넘긴다 |
+| 질문하기(CLI) | 됨 (`python -m docqa ask`) |
+| `POST /qa` 연결 | 1/25~1/29 예정. `docqa.answer.ask`를 부른다 |
 | 지난 대화, 질문 바꿔 쓰기, 텔레그램 연결 | 2/10~2/12 예정. 그전에는 `{지난 대화}`에 "없음"이 들어간다 |
 
 ## 실행
@@ -40,6 +41,17 @@ python -m docqa rollback                 # 바로 전 색인으로 되돌리기
 ```
 
 Chroma 주소는 환경 변수 `CHROMA_URL`로 바꾼다(기본값 `http://127.0.0.1:8003`).
+
+질문하려면 Ollama에 연결하고 `OLLAMA_BASE_URL`을 셸 환경에 설정한다. 모델은 `qwen3.8:27b`가 기본이고, 예비 모델 `gemma4:12b`를 쓸 때만 `DOCQA_LLM_MODEL`에 적는다.
+
+```bash
+python -m docqa ask "질문"                          # 답과 출처
+python -m docqa ask "내 마감은?" --member 신경호    # "내 일"을 물을 때
+```
+
+- 검색, 프롬프트, 모델을 LangChain으로 잇는다(`docqa/answer.py`).
+- LLM 서버가 꺼져 있으면 찾은 문서의 목록만 보여 주고 종료 코드 1로 끝난다.
+- 질문과 답은 `build/docqa-answers.jsonl`에 쌓인다. 묻는 사람은 남기지 않는다.
 
 ## 문서를 고르는 규칙
 
@@ -96,7 +108,7 @@ Chroma 주소는 환경 변수 `CHROMA_URL`로 바꾼다(기본값 `http://127.0
 
 ## 판별 비교
 
-Ollama에 연결하고 `OLLAMA_BASE_URL`을 셸 환경에 설정한 뒤 실행한다. 모델은 `qwen3.8:27b`가 기본이고, 예비 모델 `gemma4:12b`를 쓸 때만 `DOCQA_LLM_MODEL`에 적는다.
+Ollama 연결과 모델 설정은 [실행](#실행)의 질문하기와 같다.
 
 ```bash
 python -m docqa eval --prompts v1 v2
