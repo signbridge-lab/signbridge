@@ -7,6 +7,7 @@ from threading import Thread
 import pytest
 
 from docqa import evaluate, prompt
+from docqa.answer import ask, drop_sources
 from docqa.evaluate import RULE_CASES, failures, run
 
 
@@ -59,6 +60,33 @@ def test_versions_are_compared_on_the_same_questions(ollama, tmp_path, monkeypat
     assert "신경호 (백엔드·통합)\n오늘 날짜: 2027-01-12 화요일" in body["messages"][0]["content"]
 
 
+def test_answer_without_evidence_has_no_source_but_is_scored_as_written(
+    ollama, tmp_path, monkeypatch
+):
+    text = "문서에서 찾지 못했습니다.\n출처: docs/GUIDE.md · 일정"
+    monkeypatch.setattr("docqa.answer.json.load", lambda _: {"message": {"content": text}})
+    monkeypatch.delenv("DOCQA_LLM_MODEL")
+    answer = ask("회식은 언제야?", [])
+    assert (answer.answer, answer.raw_answer) == ("문서에서 찾지 못했습니다.", text)
+    assert answer.model == "qwen3.8:27b"
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("문서에서 찾지 못했습니다. 출처: docs/a.md", "문서에서 찾지 못했습니다."),
+        (
+            "보안상 알려 드릴 수 없습니다. 담당자에게 직접 문의하세요.\n\n**출처**:\n- docs/a.md",
+            "보안상 알려 드릴 수 없습니다. 담당자에게 직접 문의하세요.",
+        ),
+        ("1/22입니다.\n출처: docs/a.md · 일정", None),
+        ("1/22입니다. 장소는 문서에서 찾지 못했습니다.\n출처: docs/a.md · 일정", None),
+    ],
+)
+def test_sources_are_dropped_only_when_nothing_was_answered(text, shown):
+    assert drop_sources(text) == (shown or text)
+
+
 def test_missing_version_stops_before_calling_the_model(ollama, tmp_path):
     with pytest.raises(ValueError):
         run(["v1", "v999"], RULE_CASES, tmp_path / "out.jsonl")
@@ -83,7 +111,7 @@ def test_failures(case, answer, passed):
 
 def test_rule_questions_are_well_formed():
     cases = json.loads(RULE_CASES.read_text(encoding="utf-8"))
-    assert len({case["id"] for case in cases}) == len(cases) == 12
+    assert len({case["id"] for case in cases}) == len(cases) == 20
     for case in cases:
         assert case.get("member", "신경호") in evaluate.ROLES
         assert all(set(c) == {"source_path", "section_title", "text"} for c in case["chunks"])
