@@ -1,7 +1,10 @@
 """키포인트 읽기, 팔·손 동작, 표정."""
 
+import json
+
 import numpy as np
 import pytest
+from jsonschema import Draft202012Validator
 
 from avatar.renderer.doll import Doll
 from avatar.renderer.expression import BLENDSHAPES, SHAPES
@@ -9,7 +12,8 @@ from avatar.renderer.geometry import angle_between, unit
 from avatar.renderer.keypoints import InvalidMotion, read_motion
 from avatar.renderer.pipeline import perform
 from avatar.renderer.retarget import HAND_RADIUS, LEAD_FRAMES, Retargeter
-from avatar.tests.fake_person import frame, hand, sentence
+from avatar.renderer.service import SCHEMA_ROOT
+from avatar.tests.fake_person import frame, hand, sentence, to_shoulder
 
 FRONT = np.array([0.20, 0.35, -0.05])  # 오른손을 어깨 앞에 든 자리
 MIRROR = np.array([-1, 1, 1])
@@ -200,6 +204,51 @@ def test_only_negation_shakes_the_head(doll, retarget):
     assert np.ptp(yes.face.head[:, 2]) == 0
 
 
+# ---- 좌표 이름 ------------------------------------------------------------
+
+
+def moving_words():
+    """몸이 조금 움직이고 어깨가 기운 채 한 손, 두 손을 쓰며, 손을 잠깐 놓치는 두 단어."""
+
+    def clip(two_hands):
+        frames = []
+        for i in range(24):
+            t = i / 23
+            at = np.array([0.16 - 0.10 * t, 0.25, 0.05 + 0.18 * t])
+            right = (at, hand(up=(0.3 * t, 0.2, 1), folded=(3, 4)))
+            left = (at * MIRROR, hand(side="L")) if two_hands else None
+            f = frame(right, left)
+            solid = np.reshape(f["pose_world"], (33, 3))
+            flat = np.reshape(f["pose"], (33, 4))
+            solid[11, 1] += 0.03  # 한쪽 어깨가 처짐
+            flat[11, 1] += 0.03 / 1.2
+            solid += [0.01 * t, 0, 0.05 * np.sin(5 * t)]  # 골반 짐작의 흔들림
+            f["pose_world"] = solid.ravel().tolist()
+            f["pose"] = flat.ravel().tolist()
+            if i in (10, 11):
+                f["right_hand"] = f["right_hand_world"] = None
+            frames.append(f)
+        return frames
+
+    return [("STAR", clip(False)), ("WORLD", clip(True))]
+
+
+def test_shoulder_coords_give_the_same_motion(doll, retarget):
+    message, raw = sentence(moving_words())
+    new = to_shoulder(message, raw)
+    schema = json.loads(
+        (SCHEMA_ROOT / "motion-keypoints.schema.json").read_text("utf-8")
+    )
+    for document in (raw, new):
+        Draft202012Validator(schema).validate(document)
+    assert new["frames"][0]["pose"] != raw["frames"][0]["pose"]
+    before = perform(doll, retarget, read_motion(message, raw))
+    after = perform(doll, retarget, read_motion(message, new))
+    assert np.ptp(before.origin, axis=0).max() > 0.1  # 실제로 움직이는 동작이다
+    np.testing.assert_allclose(after.rotation, before.rotation, atol=1e-6)
+    np.testing.assert_allclose(after.origin, before.origin, atol=1e-6)
+
+
 # ---- 입력 검사 ------------------------------------------------------------
 
 
@@ -207,7 +256,10 @@ def test_only_negation_shakes_the_head(doll, retarget):
     ("change", "reason"),
     [
         ({"coords": "shoulder"}, "coords"),
+        ({"coords": []}, "coords"),
+        ({"coords": {}}, "coords"),
         ({"version": 1}, "version"),
+        ({"coords": "shoulder-v1"}, "version"),
         ({"trace_id": "other"}, "trace_id"),
         ({"fps": 25}, "30프레임"),
         ({"frame_count": 3}, "frame_count"),

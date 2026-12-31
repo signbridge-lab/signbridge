@@ -16,6 +16,7 @@
 | `topics/text.clean.schema.json` | 정규화한 문장(`text`·`start_ms`·`end_ms`), 카메라 이미지는 그대로 | 신경호 → 박은서 |
 | `topics/sign.gloss.schema.json` | `signs`(`gloss` + `word`/`fingerspell`, 지문자는 `^[A-Z]+$`), `sentence_type`, `start_ms`, `end_ms`(시간 없으면 0) | 박은서 → 황유민 |
 | `topics/sign.motion.schema.json` | `fps`, `sentence_type`, `segments`(단어별 프레임 구간), `keypoints_key` = Redis `motion:<trace_id>` | 황유민 → 신경호 → 김형준 |
+| `motion-keypoints.schema.json` | Redis `motion:<trace_id>`의 키포인트 문서(Kafka 메시지 아님). `coords`와 `version`: 지금 값 `mediapipe-raw`·0, 어깨 기준 `shoulder-v1`·1(황유민 제안 0004, 확정 전) | 황유민 → 김형준 |
 | `topics/metrics.schema.json` | `stage`(아바타·앱 포함), `event`(start·done·fail·play), 선택 `duration_ms`·`extra`(어휘 대체, RAG 예문 id, 모델) | 전원 → 신경호 |
 | `topics/dead.letter.schema.json` | `reason`·`error_type`·`original_topic`·`original_message` 필수, 원본 id·재시도 횟수·실패 모듈 선택 | 전원 → 신경호 |
 | `examples/valid/` | 통과해야 하는 예시 메시지 (동요 "Twinkle, twinkle, little star," 흐름, 나만의 책 스캔 "Geppetto is an old man.") | |
