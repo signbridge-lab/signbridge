@@ -5,7 +5,7 @@ import pytest
 
 from avatar.renderer.doll import Doll
 from avatar.renderer.expression import BLENDSHAPES, SHAPES
-from avatar.renderer.fingerspelling import letter_shape
+from avatar.renderer.fingerspelling import double_letter_slides, letter_shape
 from avatar.renderer.geometry import angle_between, unit
 from avatar.renderer.keypoints import InvalidMotion, read_motion
 from avatar.renderer.pipeline import perform
@@ -298,3 +298,18 @@ def test_only_the_raised_hand_spells(doll, retarget):
     done = run(doll, retarget, ("FS-M", [both] * 20))
     assert bone(doll, done, "handR", 24)[1][2] > 1.2
     assert bone(doll, done, "handL", 24)[1][2] < 1.0
+
+
+def test_double_letters_slide_outward(doll, retarget):
+    glosses = ["FS-P", "FS-P", "FS-E", "FS-T", "FS-T", "EAT", "FS-T"]
+    assert double_letter_slides(glosses) == [0, 1, 1, 1, 2, 0, 0]
+    # 워커가 보내는 모양: 글자 하나에 15프레임, 글자 사이 빈 구간 없음
+    clip = [frame(right=(FRONT, hand()))] * 15
+    done = run(doll, retarget, *((f"FS-{c}", clip) for c in "OCCH"), gap=0)
+    _, wrist = bone(doll, done, "handR", slice(None))
+    first, second, after = wrist[LEAD_FRAMES + np.array([22, 37, 52])]
+    assert 0.03 < second[0] - first[0] < 0.04
+    assert np.allclose(second, after, atol=0.003)
+    for name in ("index1", "middle2", "thumb1"):
+        turned = done.rotation[LEAD_FRAMES:-LEAD_FRAMES, doll.bones[name + "R"]]
+        assert angle_between(turned[1:], turned[:-1]).max() < 25

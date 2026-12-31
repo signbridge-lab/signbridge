@@ -54,6 +54,24 @@ def letter_of(gloss: str) -> str | None:
     return found[1] if found else None
 
 
+def double_letter_slides(glosses: list[str]) -> list[int]:
+    """구간마다 손을 바깥으로 몇 번 옮겨 둘지.
+
+    PINOCCHIO의 CC는 두 번째 C에서 손을 옮겨야 두 글자로 보인다. 옮긴 자리는 이름이 끝날 때까지 지킨다.
+    바로 되돌아가면 그 움직임이 또 다른 글자처럼 보이기 때문이다.
+    """
+    slides, moved, before = [], 0, None
+    for gloss in glosses:
+        letter = letter_of(gloss)
+        if letter is None:
+            moved = 0
+        elif letter == before:
+            moved += 1
+        slides.append(moved)
+        before = letter
+    return slides
+
+
 def letter_shape(letter: str) -> tuple[np.ndarray, np.ndarray]:
     """HandClip의 fingers (18,)와 thumb (3,) 한 프레임."""
     *four, bends, root = _SHAPES[letter]

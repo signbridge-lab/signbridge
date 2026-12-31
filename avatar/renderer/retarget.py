@@ -20,7 +20,11 @@ from scipy.ndimage import maximum_filter1d
 from scipy.spatial.transform import Rotation, Slerp
 
 from avatar.renderer.doll import FINGERS, MIRROR, ArmMotion, Doll, wrist_angles
-from avatar.renderer.fingerspelling import letter_of, letter_shape
+from avatar.renderer.fingerspelling import (
+    double_letter_slides,
+    letter_of,
+    letter_shape,
+)
 from avatar.renderer.geometry import (
     about,
     about_vector,
@@ -41,6 +45,7 @@ LEAD_FRAMES = 14  # 문장 앞뒤에 붙이는, 손을 올리고 내리는 시�
 RAISE_FRAMES = 12  # 쉬는 자세와 단어 사이를 오가는 시간
 LONG_BREAK = 34  # 이보다 오래 안 쓰는 손은 내렸다가 다시 올린다
 LETTER_TRIM = 3  # 지문자 앞뒤에서 이만큼 비워 다음 글자로 손 모양을 바꿀 시간을 둔다
+DOUBLE_SLIDE = 0.035  # 같은 글자가 이어지면 손을 바깥으로 옮기는 거리(m)
 MIN_HAND_SHARE = 0.12  # 단어에서 이 비율보다 적게 잡힌 손은 안 쓰는 손으로 본다
 
 # MediaPipe 몸 점 번호
@@ -121,8 +126,11 @@ class Retargeter:
     def __call__(self, motion: SignMotion) -> tuple[ArmMotion, ArmMotion]:
         count = motion.frame_count + 2 * LEAD_FRAMES
         clips: dict[str, list[HandClip]] = {"R": [], "L": []}
-        for segment in motion.segments:
+        slides = double_letter_slides([s.gloss for s in motion.segments])
+        for segment, slide in zip(motion.segments, slides, strict=True):
             hands = self.read_word(motion, segment)
+            for clip in hands.values():
+                clip.wrist = clip.wrist + [slide * DOUBLE_SLIDE, 0, 0]
             self.close_contacts(segment.gloss, hands)
             for side, clip in hands.items():
                 clips[side].append(clip)
