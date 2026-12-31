@@ -26,6 +26,8 @@ from uuid import uuid4
 
 import redis
 
+from server.stage_times import measured
+
 DEFAULT_MOTION_URL = "http://127.0.0.1:8001"
 DEFAULT_RENDERER_URL = "http://127.0.0.1:8002"
 DEFAULT_REDIS_URL = "redis://127.0.0.1:6379/0"
@@ -132,20 +134,22 @@ class SignPipeline:
 
     def make(self, gloss: dict) -> SignVideo:
         """sign.gloss 메시지 하나를 영상으로 만든다. 실패하면 SignPipelineError."""
-        started = monotonic()
-        motion = call("모션 워커", f"{self.motion_url}/motion", gloss)
-        keypoints = read_keypoints(motion["payload"]["keypoints_key"])
-        moved = monotonic()
-        call(
-            "렌더러",
-            f"{self.renderer_url}/render",
-            {"motion": motion, "keypoints": keypoints},
-        )
-        job = self._wait(gloss["trace_id"])
+        trace_id = gloss["trace_id"]
+        with measured("motion", trace_id) as moving:
+            motion = call("모션 워커", f"{self.motion_url}/motion", gloss)
+            keypoints = read_keypoints(motion["payload"]["keypoints_key"])
+        with measured("avatar", trace_id) as rendering:
+            call(
+                "렌더러",
+                f"{self.renderer_url}/render",
+                {"motion": motion, "keypoints": keypoints},
+            )
+            job = self._wait(trace_id)
+            rendering.extra["video_ms"] = job["duration_ms"]
         return SignVideo(
-            trace_id=gloss["trace_id"],
-            motion_seconds=moved - started,
-            render_seconds=monotonic() - moved,
+            trace_id=trace_id,
+            motion_seconds=moving.seconds,
+            render_seconds=rendering.seconds,
             video_seconds=job["duration_ms"] / 1000,
         )
 
