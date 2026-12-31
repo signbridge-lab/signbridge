@@ -20,6 +20,11 @@ from scipy.ndimage import maximum_filter1d
 from scipy.spatial.transform import Rotation, Slerp
 
 from avatar.renderer.doll import FINGERS, MIRROR, ArmMotion, Doll, wrist_angles
+from avatar.renderer.fingerspelling import (
+    double_letter_slides,
+    letter_of,
+    letter_shape,
+)
 from avatar.renderer.geometry import (
     about,
     about_vector,
@@ -39,6 +44,8 @@ from avatar.renderer.keypoints import RAW, Segment, SignMotion
 LEAD_FRAMES = 14  # 문장 앞뒤에 붙이는, 손을 올리고 내리는 시간
 RAISE_FRAMES = 12  # 쉬는 자세와 단어 사이를 오가는 시간
 LONG_BREAK = 34  # 이보다 오래 안 쓰는 손은 내렸다가 다시 올린다
+LETTER_TRIM = 3  # 지문자 앞뒤에서 이만큼 비워 다음 글자로 손 모양을 바꿀 시간을 둔다
+DOUBLE_SLIDE = 0.035  # 같은 글자가 이어지면 손을 바깥으로 옮기는 거리(m)
 MIN_HAND_SHARE = 0.12  # 단어에서 이 비율보다 적게 잡힌 손은 안 쓰는 손으로 본다
 
 # MediaPipe 몸 점 번호
@@ -119,8 +126,11 @@ class Retargeter:
     def __call__(self, motion: SignMotion) -> tuple[ArmMotion, ArmMotion]:
         count = motion.frame_count + 2 * LEAD_FRAMES
         clips: dict[str, list[HandClip]] = {"R": [], "L": []}
-        for segment in motion.segments:
+        slides = double_letter_slides([s.gloss for s in motion.segments])
+        for segment, slide in zip(motion.segments, slides, strict=True):
             hands = self.read_word(motion, segment)
+            for clip in hands.values():
+                clip.wrist = clip.wrist + [slide * DOUBLE_SLIDE, 0, 0]
             self.close_contacts(segment.gloss, hands)
             for side, clip in hands.items():
                 clips[side].append(clip)
@@ -151,8 +161,25 @@ class Retargeter:
                 continue
             found[side] = self._read_hand(side, screen, shape, known, pose, body)
             found[side].frames = found[side].frames + segment.start + LEAD_FRAMES
+        letter = letter_of(segment.gloss)
+        if letter and found:  # 지문자는 한 손으로 쓴다. 더 높이 든 손이 쓰는 손이다
+            side = max(found, key=lambda s: found[s].wrist[:, 0, 2].mean())
+            return {side: self._spell(found[side], letter)}
         self._place_hands(found)
         return found
+
+    def _spell(self, clip: HandClip, letter: str) -> HandClip:
+        """손가락과 엄지를 글자의 표준 모양으로 바꾼다. 손 방향과 손목 자리는 그대로 둔다.
+
+        손가락 자리까지 맞추면(_place_hands) 틀린 손가락 점과 글자마다 다른 모양에 손목이 밀려 이름을 쓸 때 손이 흔들린다.
+        """
+        trim = LETTER_TRIM if len(clip.frames) > 4 * LETTER_TRIM else 0
+        keep = slice(trim, len(clip.frames) - trim)
+        hand, wrist = clip.hand[keep], clip.wrist[keep, 0]
+        shape, root = letter_shape(letter)
+        fingers, thumb = (np.tile(v, (len(hand), 1)) for v in (shape, root))
+        points = self.hand_points(hand, self.finger_rotations(hand, fingers, thumb))
+        return HandClip(clip.frames[keep], wrist, hand, fingers, thumb, points)
 
     def _read_hand(self, side, screen, shape, known, pose, body) -> HandClip:
         """손 방향·손가락 각도와, 손 점들이 있어야 할 자리(wrist에 잠깐 담아 둠)를 구한다."""

@@ -8,6 +8,7 @@ from jsonschema import Draft202012Validator
 
 from avatar.renderer.doll import Doll
 from avatar.renderer.expression import BLENDSHAPES, SHAPES
+from avatar.renderer.fingerspelling import double_letter_slides, letter_shape
 from avatar.renderer.geometry import angle_between, unit
 from avatar.renderer.keypoints import InvalidMotion, read_motion
 from avatar.renderer.pipeline import perform
@@ -284,3 +285,83 @@ def test_no_person_at_all_still_gives_a_resting_doll(doll, retarget):
     done = run(doll, retarget, ("UP", [None] * 5))
     assert bone(doll, done, "handR", 10)[1][2] < 1.0
     assert np.isfinite(done.rotation).all()
+
+
+# ---- 지문자 -------------------------------------------------------------
+
+
+@pytest.mark.parametrize("letter, over", [("T", 1), ("N", 2), ("M", 3)])
+def test_thumb_comes_out_beside_the_fingers_covering_it(retarget, letter, over):
+    fingers, thumb = letter_shape(letter)
+    still = np.eye(3)[None]
+    turned = retarget.finger_rotations(still, fingers[None], thumb[None])
+    joints = retarget.hand_points(still, turned)[0, 1:].reshape(5, 4, 3)
+    tip, middle = joints[0, 3], joints[1:, 1:3].mean(1)
+    assert middle[over, 1] < tip[1] < middle[over - 1, 1]  # 덮은 손가락과 다음 사이
+    for finger in middle[:over]:  # 엄지가 지나가는 자리는 덮은 손가락보다 안쪽(손등 쪽)
+        assert np.interp(-finger[1], -joints[0, :, 1], joints[0, :, 2]) > finger[2]
+
+
+def test_letter_ignores_the_fingers_in_the_keypoints(doll, retarget):
+    clips = [[frame(right=(FRONT, hand(folded=f)))] * 20 for f in ((), (1, 2, 3, 4))]
+    a, b = (run(doll, retarget, ("FS-M", clip)) for clip in clips)
+    word = run(doll, retarget, ("UP", clips[0]))
+    for name in ("thumb3", "index2", "little3"):
+        shapes = [
+            done.rotation[24, doll.bones["handR"]].T
+            @ done.rotation[24, doll.bones[name + "R"]]
+            for done in (a, b, word)
+        ]
+        assert np.allclose(shapes[0], shapes[1], atol=1e-6)
+        assert angle_between(shapes[0], shapes[2]) > 20
+
+
+def test_letters_in_a_row_change_shape_gradually(doll, retarget):
+    clip = [frame(right=(FRONT, hand()))] * 15
+    done = run(doll, retarget, *((f"FS-{c}", clip) for c in "MANT"))
+    for name in ("index1", "middle2", "thumb1"):
+        turned = done.rotation[:, doll.bones[name + "R"]]
+        assert angle_between(turned[1:], turned[:-1]).max() < 25
+
+
+def test_camera_comes_close_only_for_letters(doll, retarget):
+    clip = [frame(right=(FRONT, hand()))] * 40
+    done = run(doll, retarget, ("UP", clip), ("FS-M", clip), ("FS-N", clip))
+    word, letters = LEAD_FRAMES + 10, slice(LEAD_FRAMES + 50, LEAD_FRAMES + 125)
+    assert done.closeness[word] < 0.01
+    assert done.closeness[letters].min() > 0.9  # 글자 사이에서 물러나지 않는다
+    assert np.abs(np.diff(done.closeness)).max() < 0.12
+
+
+def test_wrist_stays_put_while_spelling(doll, retarget):
+    shapes = [hand(folded=f) for f in ((), (1, 2, 3, 4), (3, 4), (2,))]
+    words = [
+        (f"FS-{c}", [frame(right=(FRONT, shape))] * 15)
+        for c, shape in zip("MARY", shapes, strict=True)
+    ]
+    done = run(doll, retarget, *words)
+    _, wrist = bone(doll, done, "handR", slice(LEAD_FRAMES + 5, -LEAD_FRAMES - 5))
+    assert np.ptp(wrist, axis=0).max() < 0.005
+
+
+def test_only_the_raised_hand_spells(doll, retarget):
+    low = np.array([-0.2, 0.25, -0.4])
+    both = frame(right=(FRONT, hand()), left=(low, hand(side="L")))
+    done = run(doll, retarget, ("FS-M", [both] * 20))
+    assert bone(doll, done, "handR", 24)[1][2] > 1.2
+    assert bone(doll, done, "handL", 24)[1][2] < 1.0
+
+
+def test_double_letters_slide_outward(doll, retarget):
+    glosses = ["FS-P", "FS-P", "FS-E", "FS-T", "FS-T", "EAT", "FS-T"]
+    assert double_letter_slides(glosses) == [0, 1, 1, 1, 2, 0, 0]
+    # 워커가 보내는 모양: 글자 하나에 15프레임, 글자 사이 빈 구간 없음
+    clip = [frame(right=(FRONT, hand()))] * 15
+    done = run(doll, retarget, *((f"FS-{c}", clip) for c in "OCCH"), gap=0)
+    _, wrist = bone(doll, done, "handR", slice(None))
+    first, second, after = wrist[LEAD_FRAMES + np.array([22, 37, 52])]
+    assert 0.03 < second[0] - first[0] < 0.04
+    assert np.allclose(second, after, atol=0.003)
+    for name in ("index1", "middle2", "thumb1"):
+        turned = done.rotation[LEAD_FRAMES:-LEAD_FRAMES, doll.bones[name + "R"]]
+        assert angle_between(turned[1:], turned[:-1]).max() < 25
