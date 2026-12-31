@@ -54,7 +54,7 @@ def read_motion(message: dict, document: dict) -> SignMotion:
     if not isinstance(document, dict):
         raise InvalidMotion("키포인트 문서가 JSON 객체가 아님")
     coords = document.get("coords")
-    if coords not in VERSIONS:
+    if not isinstance(coords, str) or coords not in VERSIONS:
         raise InvalidMotion(f"coords가 {list(VERSIONS)} 가운데 하나가 아님: {coords!r}")
     expected = {"version": VERSIONS[coords], "trace_id": trace_id}
     for name, value in expected.items():

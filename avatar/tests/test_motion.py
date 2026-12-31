@@ -256,6 +256,8 @@ def test_shoulder_coords_give_the_same_motion(doll, retarget):
     ("change", "reason"),
     [
         ({"coords": "shoulder"}, "coords"),
+        ({"coords": []}, "coords"),
+        ({"coords": {}}, "coords"),
         ({"version": 1}, "version"),
         ({"coords": "shoulder-v1"}, "version"),
         ({"trace_id": "other"}, "trace_id"),
