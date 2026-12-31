@@ -44,10 +44,11 @@ def test_page_is_sent_sentence_by_sentence(modules, fake_join, folder):
         (g["payload"]["sentence_type"], [s["gloss"] for s in g["payload"]["signs"]])
         for g in modules.glosses
     ]
-    assert sent[:4] == [
+    assert sent[:5] == [
         ("negation", ["GEPPETTO", "NOT", "HAVE", "MONEY"]),
         ("statement", ["BUT", "HE", "BUY", "PINOCCHIO", "BOOK"]),
-        ("statement", ["GO", "SCHOOL", "HE", "SAY"]),
+        ("statement", ["HE", "SAY", "GO", "SCHOOL"]),
+        ("statement", ["WOMAN", "SAY"]),
         ("wh_question", ["YOUR", "MONEY", "WHERE"]),
     ]
     first = modules.glosses[0]["payload"]["signs"]

@@ -50,14 +50,16 @@ def run(versions: list[str], questions: Path, out: Path) -> dict[str, int]:
         for case in cases:
             name = case.get("member")
             now = case.get("today")
+            chunks = [Chunk(chunk_no=i, **c) for i, c in enumerate(case.get("chunks", []), 1)]
             answer = ask(
                 case["question"],
-                [Chunk(chunk_no=i, **c) for i, c in enumerate(case.get("chunks", []), 1)],
+                lambda _, chunks=chunks: chunks,
                 Member(name, ROLES[name]) if name else UNKNOWN,
                 version=version,
                 now=datetime.fromisoformat(now).replace(tzinfo=SEOUL) if now else None,
             )
-            failed = failures(case, answer.answer)
+            # 코드가 출처를 떼기 전의 답으로 채점한다. 그래야 프롬프트가 나아졌는지 알 수 있다.
+            failed = failures(case, answer.raw_answer)
             scores[version] += not failed
             record(out, answer, case_id=case["id"], passed=not failed, failures=failed)
             print(f"{version}  {'통과' if not failed else '실패'}  {case['id']}  {'; '.join(failed)}")

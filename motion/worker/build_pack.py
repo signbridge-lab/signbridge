@@ -1,7 +1,7 @@
 """모션 DB 영상의 키포인트 Parquet을 수어 구간만 잘라 워커가 읽는 클립 폴더로 만든다.
 
 워커 이미지에 MediaPipe·Spark·pandas를 넣지 않으려고 미리 한 번 돌려 둔다.
-보간이나 좌표 규칙이 바뀌면 이 스크립트를 다시 돌려 클립만 바꾼다.
+보간이나 좌표 규칙이 바뀌면 이 스크립트를 다시 돌려 클립만 바꾼다(영상에서 다시 뽑지 않는다).
 
 영상마다 하는 일 (순서대로)
 1. 손을 잠깐 놓친 프레임을 메운다 (`motion/data/fill_gaps.py`의 `fill_video`). 영상 전체에서 먼저 한다.
@@ -12,6 +12,8 @@
 3. 초당 30프레임, 일정한 간격으로 맞춘다. `sign.motion`에는 fps와 프레임 번호만 있어서, 받는 쪽이
    fps만 보고 재생해도 원래 빠르기가 되게 한다. 추출할 때 중복 프레임을 빼서 번호가 건너뛴 영상,
    프레임 간격이 고르지 않은 영상, fps가 다른 영상이 모두 여기서 맞춰진다.
+4. 어깨 기준 좌표(`shoulder-v1`)로 바꾼다 (`transform.py`의 `to_shoulder`). 자른 클립 하나를 단위로
+   계산한다. `--coords mediapipe-raw`를 주면 바꾸지 않고 MediaPipe 값 그대로 둔다.
 
 입력
 - manifest CSV(`build_manifest.py` 결과)에서 role=motion_db인 줄 (gloss, dataset, video_id)
@@ -20,7 +22,8 @@
   끝 줄도 구간에 들어간다. 주지 않거나 그 영상이 없으면 영상 전체를 쓴다.
 
 출력 (`clips.py` 머리말 참고): `<out>/index.json`, `<out>/<GLOSS>.npz`
-index.json에는 클립마다 원래 fps(src_fps), 맞추기 전 프레임 수(src_frames), 메운 손 프레임 수(filled),
+index.json의 `coords`에 클립의 값이 어느 좌표인지 적는다. 워커는 이 이름을 그대로 내보낸다.
+index.json에는 클립마다 영상 크기(width, height), 원래 fps(src_fps), 맞추기 전 프레임 수(src_frames), 메운 손 프레임 수(filled),
 엉뚱한 손에 잡혀 지운 프레임 수(dropped), 메우지 못한 긴 끊김(long_gaps: 손, 원본 줄 번호, 끊긴 시간 ms)을
 함께 적는다.
 
@@ -46,6 +49,7 @@ from pathlib import Path
 import numpy as np
 
 from motion.worker.clips import FIELDS, INDEX_NAME
+from motion.worker.transform import RAW, SHOULDER, VERSIONS, CannotConvert, to_shoulder
 
 TARGET_FPS = 30
 # 30fps 격자의 시각에서 이 시간(ms) 안에 원래 프레임이 있으면 그 프레임을 그대로 쓴다.
@@ -109,7 +113,8 @@ def cut_clip(
 
     fill: `fill_gaps.fill_video` (주지 않으면 메우지 않는다).
     long_gaps: `fill_gaps.long_gaps` (주면 메우지 못한 긴 끊김을 기록에 넣는다).
-    돌려주는 값: (필드별 배열, 기록). 기록은 src_fps, src_frames와 메웠을 때의 filled, dropped, long_gaps.
+    돌려주는 값: (필드별 배열, 기록). 기록은 src_fps, src_frames, 표에 있으면 width와 height,
+    메웠을 때의 filled, dropped, long_gaps.
     """
     table = table.sort_values("frame")
     arrays = {
@@ -119,6 +124,10 @@ def cut_clip(
     if start is not None and end is not None:
         part = slice(start, end + 1)
     info: dict = {"src_fps": round(float(table["fps"].iloc[0]), 3)}
+    if "width" in table and "height" in table:
+        # 어깨 기준 좌표로 바꿀 때 화면 값을 픽셀로 바꾸는 데 쓴다
+        info["width"] = int(table["width"].iloc[0])
+        info["height"] = int(table["height"].iloc[0])
     if fill is not None:
         result = fill(table)
         for name in HAND_FIELDS:
@@ -136,11 +145,17 @@ def cut_clip(
 
 
 def write_pack(
-    out_dir: Path, clips: dict[str, dict[str, np.ndarray]], notes: dict | None = None
+    out_dir: Path,
+    clips: dict[str, dict[str, np.ndarray]],
+    notes: dict | None = None,
+    coords: str = RAW,
 ):
-    """클립 폴더를 쓴다. clips = {글로스: {필드: 배열}}. 테스트의 가짜 클립도 이 함수로 만든다."""
+    """클립 폴더를 쓴다. clips = {글로스: {필드: 배열}}. 테스트의 가짜 클립도 이 함수로 만든다.
+
+    coords: clips의 값이 어느 좌표인지. 여기서 바꾸지는 않고 index.json에 적기만 한다.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
-    index = {"fps": TARGET_FPS, "clips": {}}
+    index = {"fps": TARGET_FPS, "coords": coords, "clips": {}}
     for gloss, arrays in sorted(clips.items()):
         np.savez_compressed(out_dir / f"{gloss}.npz", **arrays)
         index["clips"][gloss] = {
@@ -173,6 +188,12 @@ def main(argv=None) -> int:
         action="store_true",
         help="메울 때 엉뚱한 손에 잡힌 프레임을 지우지 않는다 (WiLoR로 뽑은 손)",
     )
+    parser.add_argument(
+        "--coords",
+        choices=list(VERSIONS),
+        default=SHOULDER,
+        help="클립에 넣을 좌표. shoulder-v1(기본)은 양 어깨의 가운데가 0, 어깨 너비가 1. mediapipe-raw는 MediaPipe 값 그대로",
+    )
     args = parser.parse_args(argv)
 
     fill = long_gaps = None
@@ -202,9 +223,17 @@ def main(argv=None) -> int:
             problems.append(f"{gloss}: 키포인트 파일 없음 ({path.name})")
             continue
         start, end = segments.get((dataset, video_id), (None, None))
-        clips[gloss], info = cut_clip(
-            pd.read_parquet(path), start, end, fill, long_gaps
-        )
+        arrays, info = cut_clip(pd.read_parquet(path), start, end, fill, long_gaps)
+        if args.coords == SHOULDER:
+            if "width" not in info:
+                problems.append(f"{gloss}: 영상 크기가 없어 어깨 기준으로 못 바꿈")
+                continue
+            try:
+                arrays = to_shoulder(arrays, info["width"], info["height"])
+            except CannotConvert as error:
+                problems.append(f"{gloss}: {error}")
+                continue
+        clips[gloss] = arrays
         notes[gloss] = {
             "dataset": dataset,
             "video_id": video_id,
@@ -212,8 +241,8 @@ def main(argv=None) -> int:
             **info,
         }
 
-    write_pack(args.out, clips, notes)
-    print(f"클립 {len(clips)}개를 {args.out}에 저장")
+    write_pack(args.out, clips, notes, args.coords)
+    print(f"클립 {len(clips)}개를 {args.out}에 저장 (좌표: {args.coords})")
     warned = 0
     for gloss, note in sorted(notes.items()):
         for gap in note.get("long_gaps", []):

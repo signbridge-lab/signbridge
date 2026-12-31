@@ -1,8 +1,6 @@
-"""답 요청, 기록, 판별 비교를 가짜 Ollama 서버로 확인한다."""
+"""판별 비교와 채점을 가짜 Ollama 서버로 확인한다."""
 
 import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from threading import Thread
 
 import pytest
 
@@ -10,38 +8,16 @@ from docqa import evaluate, prompt
 from docqa.evaluate import RULE_CASES, failures, run
 
 
-@pytest.fixture
-def ollama(monkeypatch):
-    """받은 요청을 모으고, 규칙에 "둘째 판"이 있을 때만 맞는 답을 준다."""
-    requests = []
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            requests.append((self.path, body))
-            good = "둘째 판" in body["messages"][0]["content"]
-            text = "1/22입니다.\n출처: docs/GUIDE.md · 일정" if good else "모르겠습니다."
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(json.dumps({"message": {"content": text}}).encode())
-
-        def log_message(self, *args):
-            pass
-
-    server = HTTPServer(("127.0.0.1", 0), Handler)
-    Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setenv("OLLAMA_BASE_URL", f"http://127.0.0.1:{server.server_port}/")
-    monkeypatch.setenv("DOCQA_LLM_MODEL", "fake")
-    yield requests
-    server.shutdown()
-    server.server_close()
-
-
 def test_versions_are_compared_on_the_same_questions(ollama, tmp_path, monkeypatch):
     v1 = prompt.load_prompt("v1")
     (tmp_path / "v1.txt").write_text(v1, encoding="utf-8")
     (tmp_path / "v2.txt").write_text("둘째 판\n" + v1, encoding="utf-8")
     monkeypatch.setattr(prompt, "PROMPT_DIR", tmp_path)
+    ollama.reply = staticmethod(
+        lambda rules: "1/22입니다.\n출처: docs/GUIDE.md · 일정"
+        if rules.startswith("둘째 판")
+        else "모르겠습니다."
+    )
     case = {
         "id": "마감", "question": "마감은?", "member": "신경호", "today": "2027-01-12",
         "chunks": [{"source_path": "docs/GUIDE.md", "section_title": "일정", "text": "1/22"}],
@@ -54,15 +30,14 @@ def test_versions_are_compared_on_the_same_questions(ollama, tmp_path, monkeypat
     rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
     assert [(r["prompt_version"], r["passed"]) for r in rows] == [("v1", False), ("v2", True)]
     assert rows[0]["sources"] == ["docs/GUIDE.md · 일정"]
-    path, body = ollama[0]
-    assert path == "/api/chat" and body["model"] == "fake" and body["think"] is False
+    body = ollama.requests[0][1]
     assert "신경호 (백엔드·통합)\n오늘 날짜: 2027-01-12 화요일" in body["messages"][0]["content"]
 
 
 def test_missing_version_stops_before_calling_the_model(ollama, tmp_path):
     with pytest.raises(ValueError):
         run(["v1", "v999"], RULE_CASES, tmp_path / "out.jsonl")
-    assert ollama == []
+    assert ollama.requests == []
 
 
 @pytest.mark.parametrize(
@@ -83,7 +58,7 @@ def test_failures(case, answer, passed):
 
 def test_rule_questions_are_well_formed():
     cases = json.loads(RULE_CASES.read_text(encoding="utf-8"))
-    assert len({case["id"] for case in cases}) == len(cases) == 12
+    assert len({case["id"] for case in cases}) == len(cases) == 20
     for case in cases:
         assert case.get("member", "신경호") in evaluate.ROLES
         assert all(set(c) == {"source_path", "section_title", "text"} for c in case["chunks"])

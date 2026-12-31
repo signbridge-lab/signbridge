@@ -7,5 +7,7 @@
 
 - [model_compare/](model_compare/README.md): LLM 모델 비교
 - [vocab/](vocab/README.md): 어휘 100개
+- [eval/](eval/README.md): 정답 글로스 100문장
 - [prompt_poc/](prompt_poc/README.md): 글로스 지시문 비교 PoC, NOT 위치 규칙 제안
 - [embedding_poc/](embedding_poc/README.md): 임베딩 모델 비교 PoC
+- [rag/](rag/README.md): 번역 RAG, 공통 임베딩 함수

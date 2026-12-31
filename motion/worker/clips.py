@@ -4,7 +4,8 @@
 모션 DB(PostgreSQL)가 생기면 같은 모양의 다른 구현으로 바꾼다.
 
 클립 폴더 (레포 밖, ASL Citizen에서 나온 값이라 레포·공개 링크에 올리지 않는다)
-- `index.json`: {"fps": 30, "clips": {"HAPPY": {"file": "HAPPY.npz", "frames": 37, ...}}}
+- `index.json`: {"fps": 30, "coords": "mediapipe-raw", "clips": {"HAPPY": {"file": "HAPPY.npz", "frames": 37, ...}}}
+  `coords`는 클립의 값이 어느 좌표인지다(`transform.py`). 없으면 `mediapipe-raw`로 본다(전에 만든 폴더).
 - `<GLOSS>.npz`: FIELDS의 이름마다 (프레임 수, 값 개수) 배열. 못 잡은 프레임은 그 줄이 NaN.
 """
 
@@ -16,6 +17,8 @@ from pathlib import Path
 from typing import Protocol
 
 import numpy as np
+
+from motion.worker.transform import RAW, check_coords
 
 # 프레임 하나에 담는 값. 얼굴 점 478개는 크기 때문에 넣지 않고 표정 수치 52개만 넣는다.
 FIELDS = {
@@ -46,6 +49,7 @@ class ClipNotFound(KeyError):
 
 class ClipStore(Protocol):
     fps: float
+    coords: str  # 클립의 값이 어느 좌표인지 (transform.py의 이름)
 
     def glosses(self) -> set[str]: ...
 
@@ -72,6 +76,7 @@ class PackClipStore:
         self.dir = Path(pack_dir)
         index = json.loads((self.dir / INDEX_NAME).read_text(encoding="utf-8"))
         self.fps: float = index["fps"]
+        self.coords: str = check_coords(index.get("coords", RAW))
         self._files: dict[str, str] = {g: c["file"] for g, c in index["clips"].items()}
         self._cache: dict[str, Clip] = {}
 

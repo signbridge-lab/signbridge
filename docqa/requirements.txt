@@ -1,6 +1,9 @@
 # 문서 QA 봇(docqa/) 개발 환경. Python 3.11 이상
+chromadb==1.5.9  # docker-compose.yml의 Chroma 이미지와 같은 버전
+langchain-ollama>=1.2,<2  # 검색, 프롬프트, 모델을 잇는 langchain-core와 ollama가 함께 깔린다
 langchain-text-splitters>=1.2,<2
 markdownify>=1.2,<2  # docs/plan/의 HTML을 마크다운으로 바꾼다. beautifulsoup4가 함께 깔린다
+rank-bm25>=0.2.2,<0.3  # 단어 검색
 tokenizers>=0.23,<0.24  # transformers 5(sentence-transformers가 씀)와 같은 범위. 1.0은 사용법이 다르다
 pytest>=8,<10
 ruff>=0.6

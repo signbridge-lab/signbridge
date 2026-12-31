@@ -1,6 +1,8 @@
 """sign.gloss 메시지 하나를 sign.motion으로 바꾼다. HTTP와 (나중에) Kafka가 같이 쓰는 함수.
 
-순서: 검사 → 단어 동작 읽기 → 좌표 변환 → 이어 붙이기 → Redis 저장 → sign.motion 만들기.
+순서: 검사 → 단어 동작 읽기 → 이어 붙이기 → Redis 저장 → sign.motion 만들기.
+좌표는 여기서 바꾸지 않는다. 클립 폴더가 이미 내보낼 좌표로 만들어져 있고(`build_pack.py --coords`),
+그 폴더에 적힌 좌표 이름을 문서의 `coords`·`version`에 그대로 적는다.
 
 실패는 버리지 않고 dead.letter 모양으로 돌려준다 (지침서 4.7).
 - schema_validation: JSON이 아님, 스키마에 안 맞음, 어휘에 없는 word 글로스. 다시 시도하지 않는다.
@@ -14,7 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -25,14 +27,13 @@ from referencing import Registry, Resource
 from motion.worker.clips import ClipStore
 from motion.worker.concat import concatenate, gap_frames
 from motion.worker.keystore import KeyStore, key_for
-from motion.worker.transform import COORDS, to_output_coords
+from motion.worker.transform import VERSIONS, check_coords
 
 SCHEMA_ROOT = Path(__file__).resolve().parents[2] / "shared" / "schemas"
 INPUT, OUTPUT, FAILURES, METRICS = "sign.gloss", "sign.motion", "dead.letter", "metrics"
 STAGE = "motion"
 RETRIES = 3
 DEFAULT_GAP_SECONDS = 0.2
-DOCUMENT_VERSION = 0
 logger = logging.getLogger(__name__)
 
 
@@ -115,6 +116,7 @@ class MotionWorker:
         schema_root: Path = SCHEMA_ROOT,
     ):
         self.clips = clips
+        self.coords = check_coords(clips.coords)
         self.keystore = keystore
         self.gap = gap_frames(gap_seconds, clips.fps)
         self.schema = validators(schema_root)
@@ -192,14 +194,13 @@ class MotionWorker:
         self, trace_id: str, sentence_type: str, words: list[str]
     ) -> tuple[dict, dict]:
         clips = [self.clips.get(gloss) for gloss in words]
-        clips = [replace(c, frames=to_output_coords(c.frames)) for c in clips]
         frames, segments = concatenate(clips, self.gap)
         document = {
-            "version": DOCUMENT_VERSION,
+            "version": VERSIONS[self.coords],
             "trace_id": trace_id,
             "fps": self.clips.fps,
             "frame_count": len(frames),
-            "coords": COORDS,
+            "coords": self.coords,
             "frames": frames,
         }
         key, size = self.keystore.put(trace_id, document)

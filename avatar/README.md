@@ -25,6 +25,12 @@ python -m avatar.renderer --motion sign.motion.json --keypoints keypoints.json -
 ```
 
 `keypoints.json`은 Redis `motion:<trace_id>`에 들어 있는 JSON 그대로다([motion/README.md](../motion/README.md)).
+좌표는 `coords`로 구분하고 두 가지를 받는다. 다른 이름이거나 `version`이 맞지 않으면 422로 답한다.
+
+| `coords` | `version` | 내용 |
+| --- | --- | --- |
+| `mediapipe-raw` | 0 | 지금 모션 워커가 보내는 값 |
+| `shoulder-v1` | 1 | 양 어깨의 가운데가 0, 어깨 너비가 1 (황유민 제안 0004, #194. 확정 전) |
 
 | 환경 변수 | 뜻 |
 | --- | --- |
@@ -99,7 +105,7 @@ M·N·T·S·A는 모두 주먹이고 엄지 자리로만 구별되는데, 영상
 - 사람이 할 수 없는 손목 각도를 키포인트가 요구하면 가장 가까운 각도로 바꾸므로 손바닥 방향이 달라진다(예: SHINE의 왼손, WHAT의 오른손).
 - 지문자 동작은 모션 워커에 아직 없어 이름이 빠진다. 렌더러 쪽 준비는 아래 "지문자" 참고.
 - 원본의 고개 움직임과 단어 입 모양은 옮기지 않는다.
-- 키포인트 문서에 화면 비율이 없어 4:3과 16:9 가운데 추정한다.
+- `mediapipe-raw` 문서에는 화면 비율이 없어 4:3과 16:9 가운데 추정한다. `shoulder-v1`은 추정하지 않는다.
 
 ## 테스트
 

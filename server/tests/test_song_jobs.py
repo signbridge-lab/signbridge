@@ -10,6 +10,7 @@ from server.routers import song_jobs
 @pytest.fixture(autouse=True)
 def media_dir(monkeypatch, tmp_path):
     monkeypatch.setenv("SIGNBRIDGE_MEDIA_DIR", str(tmp_path))
+    monkeypatch.delenv("GLOSS_WORKER_URL", raising=False)
     return tmp_path
 
 
@@ -56,6 +57,7 @@ def test_create_song_job_and_read_status():
         "status": "processing",
         "title": title,
         "startsIn": None,
+        "delay": None,
         "error": None,
         "songId": None,
         "ready": [],

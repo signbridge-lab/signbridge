@@ -29,7 +29,7 @@
       "sentences": [
         {"type": "statement", "gloss": ["fs-PINOCCHIO", "CAN", "WALK", "TALK"]},
         {"type": "statement", "gloss": ["fs-GEPPETTO", "VERY", "HAPPY"]},
-        {"type": "statement", "gloss": ["YOU", "MY", "SON", "HE", "SAY"]}
+        {"type": "statement", "gloss": ["HE", "SAY", "YOU", "MY", "SON"]}
       ]
     },
     {
@@ -38,7 +38,7 @@
       "sentences": [
         {"type": "negation", "gloss": ["fs-GEPPETTO", "NOT", "HAVE", "MONEY"]},
         {"type": "statement", "gloss": ["BUT", "HE", "BUY", "fs-PINOCCHIO", "BOOK"]},
-        {"type": "statement", "gloss": ["GO", "SCHOOL", "HE", "SAY"]}
+        {"type": "statement", "gloss": ["HE", "SAY", "GO", "SCHOOL"]}
       ]
     },
     {
@@ -90,8 +90,8 @@
       "pageNo": 10,
       "text": "\"Where is your money?\" says the fairy. Pinocchio tells a lie. His nose grows long! He lies again, and his nose grows and grows.",
       "sentences": [
+        {"type": "statement", "gloss": ["WOMAN", "SAY"]},
         {"type": "wh_question", "gloss": ["YOUR", "MONEY", "WHERE"]},
-        {"type": "statement", "gloss": ["SAY", "WOMAN"]},
         {"type": "statement", "gloss": ["fs-PINOCCHIO", "LIE"]},
         {"type": "statement", "gloss": ["HIS", "NOSE", "GROW", "LONG"]},
         {"type": "statement", "gloss": ["HE", "LIE", "AGAIN", "HIS", "NOSE", "GROW", "GROW"]}
@@ -102,7 +102,7 @@
       "text": "Pinocchio cries. \"I am sorry,\" he says. The fairy smiles, and his nose is small again.",
       "sentences": [
         {"type": "statement", "gloss": ["fs-PINOCCHIO", "CRY"]},
-        {"type": "statement", "gloss": ["I", "SORRY", "HE", "SAY"]},
+        {"type": "statement", "gloss": ["HE", "SAY", "I", "SORRY"]},
         {"type": "statement", "gloss": ["WOMAN", "SMILE", "HIS", "NOSE", "SMALL", "AGAIN"]}
       ]
     },
@@ -169,7 +169,7 @@
       "sentences": [
         {"type": "statement", "gloss": ["ONE", "MORNING", "fs-PINOCCHIO", "WAKE-UP"]},
         {"type": "statement", "gloss": ["HE", "REAL", "BOY"]},
-        {"type": "statement", "gloss": ["I", "LOVE", "YOU", "MY", "SON", "SAY", "fs-GEPPETTO"]},
+        {"type": "statement", "gloss": ["fs-GEPPETTO", "SAY", "MY", "SON", "I", "LOVE", "YOU"]},
         {"type": "statement", "gloss": ["THEY", "VERY", "HAPPY"]}
       ]
     }

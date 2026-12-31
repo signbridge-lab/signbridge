@@ -6,6 +6,7 @@
 - 규칙: 바꿀 때는 PR로, 김형준 승인 필요(CODEOWNERS). 영향받는 팀원에게 알린다.
 - 상태: **초안 v2** (2026-12-14, 신경호와 맞추는 중). 확정은 1/15. v1(12/10)은 지침서 필드만, v2는 [proposals/0001](proposals/0001-open-questions.md)의 추천안 일부(책·페이지 `page`, metrics, dead.letter)와 [0002 글로스 형식 제안](proposals/0002-sign-gloss-format.md)(박은서, #60)의 지문자·시간 0 규칙을 넣었다. 남은 질문은 0001
 - [0003 NOT 위치·질문+부정 표정 제안](proposals/0003-negation-and-question.md)(김형준, #102): 스키마 변경 없이 아바타가 `NOT` 글로스를 보고 고개 젓기를 더한다(제안, 1/15 확정 때 결정).
+- [0004 키포인트 좌표계 제안](proposals/0004-keypoint-coords.md)(황유민, #192): Redis `motion:<trace_id>` 값을 양 어깨 가운데가 0, 어깨 너비가 1인 좌표로 바꾸자는 제안. 스키마와 코드 변경 없음(제안, 1/15까지 김형준과 정함).
 
 ## 파일
 
@@ -16,6 +17,7 @@
 | `topics/text.clean.schema.json` | 정규화한 문장(`text`·`start_ms`·`end_ms`), 카메라 이미지는 그대로 | 신경호 → 박은서 |
 | `topics/sign.gloss.schema.json` | `signs`(`gloss` + `word`/`fingerspell`, 지문자는 `^[A-Z]+$`), `sentence_type`, `start_ms`, `end_ms`(시간 없으면 0) | 박은서 → 황유민 |
 | `topics/sign.motion.schema.json` | `fps`, `sentence_type`, `segments`(단어별 프레임 구간), `keypoints_key` = Redis `motion:<trace_id>` | 황유민 → 신경호 → 김형준 |
+| `motion-keypoints.schema.json` | Redis `motion:<trace_id>`의 키포인트 문서(Kafka 메시지 아님). `coords`와 `version`: 지금 값 `mediapipe-raw`·0, 어깨 기준 `shoulder-v1`·1(황유민 제안 0004, 확정 전) | 황유민 → 김형준 |
 | `topics/metrics.schema.json` | `stage`(아바타·앱 포함), `event`(start·done·fail·play), 선택 `duration_ms`·`extra`(어휘 대체, RAG 예문 id, 모델) | 전원 → 신경호 |
 | `topics/dead.letter.schema.json` | `reason`·`error_type`·`original_topic`·`original_message` 필수, 원본 id·재시도 횟수·실패 모듈 선택 | 전원 → 신경호 |
 | `examples/valid/` | 통과해야 하는 예시 메시지 (동요 "Twinkle, twinkle, little star," 흐름, 나만의 책 스캔 "Geppetto is an old man.") | |
