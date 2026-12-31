@@ -68,6 +68,9 @@ def test_wh_word_goes_last_and_tell_a_lie_is_one_sign(sentence, expected):
         ('"You are my son," he says.', "HE SAY YOU MY SON"),
         ('"I love you, my son," says Geppetto.', "fs-GEPPETTO SAY MY SON I LOVE YOU"),  # 부르는 말도 앞
         ('"No school," he says.', "HE SAY NOT SCHOOL"),  # NOT이 SAY 앞으로 가지 않음
+        ("“I am sorry,” he says.", "HE SAY I SORRY"),  # 둥근 따옴표
+        ('"Run home, my small boy," he says.', "HE SAY MY SMALL BOY RUN HOME"),  # 꾸미는 말이 있어도 앞
+        ('"I run, my son sleeps," he says.', "HE SAY I RUN MY SON SLEEP"),  # 부르는 말이 아닌 문장
         ("He is my son.", "HE MY SON"),  # 대화가 아니면 그대로
     ],
 )

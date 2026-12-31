@@ -46,13 +46,21 @@ TELL_LIE = re.compile(r"\b(?:tells?|told)\s+(?:a\s+)?lies?\b")
 HOW_WONDER = re.compile(r"\bhow\s+(?=i\s+wonder\b)")
 # "I wonder what ..."은 질문이 아니어도 의문사를 끝에 둔다 (제안서 0002)
 WONDER_WH = re.compile(r"\bwonder\s+(?:where|what|how)\b")
+# 책 원고의 둥근 따옴표를 곧은 따옴표로 바꿔 같은 문장으로 다룬다
+STRAIGHT_QUOTES = str.maketrans("“”‘’", "\"\"''")
 # "..." he says / "..." says the fairy: 말하는 사람을 먼저 쓴다 (2026-12-31 김형준 결정)
 QUOTE_THEN_SPEAKER = re.compile(
     r'^"(?P<quote>[^"]+)"\s+(?:(?P<who>[\w ]+?)\s+(?:says|said)|(?:says|said)\s+(?P<who2>[\w ]+))\.?$',
     re.IGNORECASE,
 )
-# "..., my son"처럼 끝에서 부르는 말도 앞에 쓴다
-CALLED_LAST = re.compile(r"^(?P<rest>.+),\s+(?P<called>my\s+\w+)(?P<end>[,.!?]*)$", re.IGNORECASE)
+# "..., my son", "..., my small boy"처럼 끝에서 부르는 말도 앞에 쓴다.
+# 사이에는 꾸미는 말만 받는다: "..., my son runs"는 부르는 말이 아니라 문장이다
+CALLED_LAST = re.compile(
+    r"^(?P<rest>.+),\s+"
+    r"(?P<called>my\s+(?:(?:old|poor|good|bad|big|small|little|real|dear|happy|sad)\s+)*\w+)"
+    r"(?P<end>[,.!?]*)$",
+    re.IGNORECASE,
+)
 MIN_COVERAGE = 0.8
 MIN_TRAIN = 30  # 학습 영상이 이보다 적으면 인식이 불안할 수 있다
 
@@ -140,7 +148,7 @@ def analyze(
 ) -> tuple[list[str], list[str]]:
     """문장을 글로스로 옮긴다. 대화와 물음표에서 나눠 질문과 "wonder what" 부분에만 의문사 규칙을 쓴다."""
     glosses, oov = [], []
-    for part in speaker_first(sentence):
+    for part in speaker_first(sentence.translate(STRAIGHT_QUOTES)):
         g, o = analyze_part(part, form_to_gloss, verbs)
         wh_last = part.endswith("?") or WONDER_WH.search(part.lower())
         glosses += move_wh_last(g) if wh_last else g
