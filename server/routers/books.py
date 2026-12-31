@@ -1,14 +1,14 @@
 """Sample library data for connecting the app to the server."""
 
-from os import getenv
+import json
 from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-DEFAULT_MEDIA_DIR = Path(__file__).resolve().parents[1] / "media"
+from server.paths import DATA_DIR, media_dir
 
 
 class Cover(BaseModel):
@@ -35,32 +35,36 @@ class Page(BaseModel):
 
 router = APIRouter(tags=["books"])
 
-_pages = [
-    Page(
-        pageNo=1,
-        text="A hare raced past a tortoise.",
-        gloss=["RABBIT", "RUN", "TURTLE"],
-    ),
-    Page(
-        pageNo=2,
-        text="The hare slept. The tortoise won.",
-        gloss=["RABBIT", "SLEEP", "TURTLE", "WIN"],
-    ),
-]
-_book = Book(
-    id="tortoise-hare",
-    title="The Tortoise and the Hare",
-    titleKo="토끼와 거북이",
-    category="classic",
-    pageCount=len(_pages),
-    cover=Cover(bg="#7E9C77", fg="#F4F1EA", motif="hare"),
-)
+
+class Sentence(BaseModel):
+    """수어 영상을 만드는 단위. 종류에 따라 아바타 표정이 달라진다."""
+
+    type: Literal["statement", "yn_question", "wh_question", "negation"]
+    gloss: list[str] = Field(min_length=1)
+
+
+class BookPage(Page):
+    """책 파일의 쪽. 앱에는 Page의 칸만 보낸다."""
+
+    sentences: list[Sentence] = Field(min_length=1)
+
+
+def load_book(path: Path) -> tuple[Book, list[BookPage]]:
+    """책 JSON을 읽어 책 정보와 쪽 목록으로 나눈다. 쪽의 글로스는 문장 글로스를 이은 것이다."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    pages = [
+        BookPage(**page, gloss=[word for s in page["sentences"] for word in s["gloss"]])
+        for page in data.pop("pages")
+    ]
+    return Book(**data, pageCount=len(pages)), pages
+
+
+_book, _pages = load_book(DATA_DIR / "pinocchio.json")
 
 
 def page_video_path(book_id: str, page_no: int) -> Path:
     """쪽별 수어 영상 위치: <영상 폴더>/books/<책 ID>/<쪽 번호>.mp4"""
-    media_dir = Path(getenv("SIGNBRIDGE_MEDIA_DIR") or DEFAULT_MEDIA_DIR)
-    return media_dir / "books" / book_id / f"{page_no}.mp4"
+    return media_dir() / "books" / book_id / f"{page_no}.mp4"
 
 
 @router.get("/books")

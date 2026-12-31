@@ -42,12 +42,12 @@ svg{position:absolute;inset:0;overflow:visible}
 <div class="brand"><div class="mark"><i></i><i></i></div>signbridge</div>
 
 <div class="sec" style="left:48px;top:142px">RAG · 검색 증강 생성</div>
-<div class="box" style="left:48px;top:166px;width:380px;height:118px"><div class="who">박은서 · 신경호 (공통)</div><h3>임베딩 · 벡터 DB</h3><p>로컬 sentence-transformers (무료)<br>PostgreSQL pgvector · 상위 5개 검색</p></div>
+<div class="box" style="left:48px;top:166px;width:380px;height:118px"><div class="who">박은서 · 신경호 (공통)</div><h3>임베딩 · 벡터 DB</h3><p>로컬 sentence-transformers (무료)<br>번역 pgvector · 문서 QA Chroma</p></div>
 <div class="box" style="left:470px;top:166px;width:300px;height:118px"><div class="who">박은서</div><h3>번역 지식 베이스</h3><p>ASL 사전 · 글로스 규칙 · 예문 200쌍+<br><code>gloss_kb</code> (평가 문장 제외)</p></div>
 <div class="tool"></div>
 <div class="sec" style="left:860px;top:142px">팀 도구 · 문서 RAG QA</div>
-<div class="box" style="left:860px;top:166px;width:300px;height:118px"><div class="who">docs/ · docs/meetings/</div><h3>팀 문서</h3><p>지침서 · 팀 지침 · 회의록 · 수어 문법<br>절 단위 청크 → <code>doc_chunks</code></p></div>
-<div class="box" style="left:1240px;top:166px;width:320px;height:118px"><div class="who">이종연 · API 신경호</div><h3>문서 QA 봇</h3><p>질문 → 검색 → LLM 답변 + 출처<br>CLI · <code>POST /qa</code> · 근거 없으면 "찾지 못함"</p></div>
+<div class="box" style="left:860px;top:166px;width:300px;height:118px"><div class="who">docs/ · docs/meetings/</div><h3>팀 문서</h3><p>지침서 · 팀 지침 · 회의록 · 수어 문법<br>LangChain 청크 → Chroma</p></div>
+<div class="box" style="left:1240px;top:166px;width:320px;height:118px"><div class="who">신경호</div><h3>문서 QA 봇</h3><p>질문 → Chroma → Ollama 답변 + 출처<br>CLI · <code>POST /qa</code> · 텔레그램(질문·알림)</p></div>
 <svg width="1600" height="320" style="height:320px">
  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9z" fill="#17160F"/></marker></defs>
  <g fill="none" stroke="#17160F" stroke-width="1.5" stroke-dasharray="5 4">
@@ -75,13 +75,13 @@ svg{position:absolute;inset:0;overflow:visible}
  <div class="sub"><span><b>metrics</b> 모든 단계 시각 기록</span><span><b>dead.letter</b> 3회 재시도 실패·스키마 오류</span><span style="margin-left:auto">신경호 · FastAPI · PostgreSQL · Redis</span></div>
 </div>
 
-<div class="box ava" style="left:1330px;top:340px;width:230px;height:180px"><div class="who">김형준</div><h3>3D 아바타</h3><p>VRM 리타기팅 · 보간<br>표정 · 손 · Blender 렌더링</p><p class="mono" style="color:var(--accent);margin-top:14px">→ 수어 영상</p></div>
+<div class="box ava" style="left:1330px;top:340px;width:230px;height:180px"><div class="who">김형준</div><h3>3D 아바타</h3><p>인형 리타기팅 · 보간<br>표정 · 손 · OpenGL 렌더링</p><p class="mono" style="color:var(--accent);margin-top:14px">→ 수어 영상</p></div>
 
 <div class="box" style="left:470px;top:574px;width:300px;height:110px"><div class="who">신경호</div><h3>지표 수집</h3><p>처리 시간 · 미등록 단어<br>실패 메시지 확인·재처리</p></div>
 
 <div class="off"></div>
 <div class="sec" style="left:840px;top:590px">오프라인 · 데이터 처리와 모델 학습</div>
-<div class="box" style="left:850px;top:624px;width:300px;height:140px"><div class="who">황유민</div><h3>Spark 배치</h3><p>WLASL 영상 → MediaPipe 키포인트<br>→ 모션 DB · 학습 데이터</p></div>
+<div class="box" style="left:850px;top:624px;width:300px;height:140px"><div class="who">황유민</div><h3>Spark 배치</h3><p>ASL Citizen·WLASL 영상 → 키포인트<br>→ Delta Lake → 모션 DB · 학습</p></div>
 <div class="box" style="left:1230px;top:624px;width:300px;height:140px"><div class="who">황유민 · 이종연</div><h3>학습 모델</h3><p>수어 단어 인식 (PyTorch)<br>YOLO 글자 검출 파인튜닝</p></div>
 
 <svg width="1600" height="940">

@@ -257,3 +257,8 @@ __marimo__/
 *.tflite
 *.task
 *.parquet
+# MANO 손 모델(.pkl)과 WiLoR 손 추출 중간 결과(.npz). avatar/assets의 npz는 올리는 파일이라 motion·spark·ml만 막는다.
+*.pkl
+motion/**/*.npz
+spark/**/*.npz
+ml/**/*.npz

@@ -35,11 +35,60 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -r llm/requirements.txt pytest ruff
 
-      - name: Lint the LLM code
-        run: python -m ruff check llm
+      - name: Lint the LLM and audio code
+        run: python -m ruff check llm audio
 
-      - name: Test the LLM code
-        run: python -m pytest llm
+      - name: Test the LLM and audio code
+        run: python -m pytest llm audio/tests
+
+  docqa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: docqa/requirements.txt
+
+      - name: Install test dependencies
+        run: python -m pip install -r docqa/requirements.txt
+
+      - name: Lint the document QA code
+        run: python -m ruff check docqa
+
+      - name: Test the document QA code
+        run: python -m pytest docqa
+
+  edge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      # Pi의 카메라·YOLO 없이 되는 테스트만 돌린다.
+      - name: Install test dependencies
+        run: python -m pip install opencv-python-headless numpy pytest ruff
+
+      - name: Lint the edge code
+        run: python -m ruff check edge
+
+      - name: Test the edge code
+        run: python -m pytest edge/tests
 
   motion-and-spark:
     runs-on: ubuntu-latest
@@ -65,6 +114,35 @@ jobs:
 
       - name: Test the motion and Spark code
         run: python -m pytest motion/tests spark/tests
+
+  avatar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: avatar/requirements*.txt
+
+      # 그래픽 카드가 없는 CI에서는 Mesa가 CPU로 그린다.
+      - name: Install ffmpeg and software OpenGL
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libegl1 libgl1-mesa-dri
+
+      - name: Install test dependencies
+        run: python -m pip install -r avatar/requirements-dev.txt
+
+      - name: Lint the avatar code
+        run: python -m ruff check avatar
+
+      - name: Test the avatar code
+        run: python -m pytest avatar/tests
 
   app:
     runs-on: ubuntu-latest

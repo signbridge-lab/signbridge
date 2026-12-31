@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>SignBridge 파이프라인 아키텍처</title><style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#fff}
+#c{position:relative;width:1000px;height:1512px;font-family:Pretendard,"맑은 고딕","Malgun Gothic",sans-serif;color:#111;background:#fff}
+.band{position:absolute;left:0;width:1000px;border-radius:8px;background:#F3F6FB}
+.band>b{position:absolute;left:14px;top:9px;font-size:18px;color:#1F3864}
+.band>span{position:absolute;right:14px;top:11px;font-size:15px;color:#444}
+.b{position:absolute;background:#fff;border:1.5px solid #1F3864;border-radius:6px;padding:8px 8px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.b h3{font-size:17.5px;line-height:1.25;color:#111}.b p{font-size:15px;line-height:1.35;color:#333;margin-top:3px}
+.o{border-style:dashed}.k{background:#1F3864}.k h3{color:#fff}.k p{color:#E3EAF6}
+svg{position:absolute;inset:0}text{font-size:15px;font-weight:600;fill:#B3261E;paint-order:stroke;stroke:#F3F6FB;stroke-width:5px;stroke-linejoin:round}
+</style></head><body><div id="c">
+<div class="band" style="top:0;height:190px"><b>① 수집</b><span>모든 입력은 문장마다 trace_id를 새로 받는다</span></div>
+<div class="band" style="top:202px;height:182px"><b style="left:84px">② 처리 · Kafka 이벤트 버스</b><span>1/22까지 HTTP 직접 호출 → 1/25부터 Kafka</span></div>
+<div class="band" style="top:396px;height:176px"><b>③ 저장</b></div>
+<div class="band" style="top:584px;height:246px"><b>④ 서빙</b></div>
+<div class="band" style="top:842px;height:482px"><b>⑤ 학습 · 데이터 준비 (오프라인)</b></div>
+<div class="band" style="top:1336px;height:176px"><b>⑥ 운영 (CI/CD/CT)</b></div>
+
+<div class="b" style="left:20px;top:48px;width:170px;height:92px"><h3>모바일 앱</h3><p>동요 링크<br>자막·오디오 파일</p></div>
+<div class="b" style="left:290px;top:48px;width:150px;height:92px"><h3>API 서버</h3><p>FastAPI<br>접수·작업 상태</p></div>
+<div style="position:absolute;left:521px;top:34px;width:233px;height:114px;border:1.5px dashed #1F3864;border-radius:8px"></div><div class="b" style="padding:2px;left:530px;top:42px;width:215px;height:50px"><h3 style="font-size:16px">동요 소리</h3><p style="margin:0">Demucs → Whisper</p></div>
+<div class="b" style="left:530px;top:98px;width:215px;height:42px"><h3 style="font-size:16px">자막 파서: SRT · VTT</h3></div>
+<div class="b" style="left:780px;top:42px;width:200px;height:98px"><h3>도서관 독서대 (Pi 4)</h3><p>카메라 → YOLO → OCR<br>사진은 Pi 안에서만</p></div>
+
+<div class="b k" style="left:20px;top:250px;width:160px;height:104px"><h3>정규화 워커</h3><p>스키마 검사<br>문장 정리</p></div>
+<div class="b k" style="left:287px;top:250px;width:160px;height:104px"><h3>LLM 워커</h3><p>영어 → ASL 글로스<br>어휘 100개<br>유의어·지문자</p></div>
+<div class="b k" style="left:553px;top:250px;width:160px;height:104px"><h3>모션 워커</h3><p>글로스 → 키포인트<br>이어 붙이기</p></div>
+<div class="b k" style="left:820px;top:250px;width:160px;height:104px"><h3>아바타 렌더링</h3><p>OpenGL · 3D 인형<br>표정·손·블렌딩<br>팀 Mac에서 그림</p></div>
+
+<div class="b" style="left:20px;top:452px;width:152px;padding:4px;height:104px"><h3>운영 토픽</h3><p>metrics (처리 시간)<br>dead.letter (실패)</p></div>
+<div class="b" style="left:192px;top:452px;width:136px;height:104px;padding:4px"><h3>Chroma</h3><p>팀 문서 벡터<br>doc_chunks</p></div>
+<div class="b" style="left:346px;top:452px;width:256px;height:104px"><h3>PostgreSQL + pgvector</h3><p>gloss_kb (번역 RAG)<br>모션 DB · 책·페이지·글로스</p></div>
+<div class="b" style="left:625px;top:452px;width:165px;height:104px"><h3>Redis</h3><p>motion:&lt;trace_id&gt;<br>LLM·검색 캐시</p></div>
+<div class="b" style="left:825px;top:452px;width:155px;height:104px"><h3>영상 저장소</h3><p>쪽·문장별 MP4</p></div>
+
+<div class="b" style="left:20px;top:638px;width:130px;height:90px"><h3>팀원</h3><p>텔레그램 봇<br>CLI · API</p></div>
+<div class="b" style="left:240px;top:638px;width:210px;height:90px"><h3>문서 QA (LangChain)</h3><p>RunPod · Ollama LLM<br>출처와 함께 답변</p></div>
+<div class="b" style="left:540px;top:638px;width:190px;height:90px"><h3>API 서버</h3><p>책·동요·작업 조회<br>영상 제공</p></div>
+<div class="b" style="left:825px;top:638px;width:155px;height:90px"><h3>앱 · 독서대 화면</h3><p>60초 안에<br>재생 시작</p></div>
+
+<div class="b" style="left:20px;top:750px;width:190px;height:66px"><h3>모델 · 워커</h3><p>인식 모델 · LLM 워커</p></div>
+<div class="b" style="left:400px;top:750px;width:200px;height:66px"><h3>피처 조회 API</h3><p>FastAPI (1/28 확정)</p></div>
+<div class="b" style="left:720px;top:750px;width:260px;height:66px"><h3>피처 원본 (③에서)</h3><p>모션 DB · gloss_kb · doc_chunks</p></div>
+<div class="b o" style="left:20px;top:882px;width:200px;height:66px"><h3>공개 수어 영상</h3><p>ASL Citizen 등 3종</p></div>
+<div class="b o" style="left:330px;top:882px;width:215px;height:66px"><h3>Spark + MediaPipe</h3><p>키포인트 추출·정규화</p></div>
+<div class="b o" style="left:710px;top:876px;width:270px;height:78px"><h3>모션 DB 적재 (③으로)</h3><p>수어 인식 모델 학습 (PyTorch)<br>→ 아바타 자동 채점</p></div>
+<div class="b o" style="left:20px;top:964px;width:200px;height:56px"><h3>책 페이지 사진</h3><p>라벨링 300~500장</p></div>
+<div class="b o" style="left:330px;top:964px;width:215px;height:56px"><h3>YOLO 파인튜닝</h3><p>mAP 비교</p></div>
+<div class="b o" style="left:710px;top:964px;width:270px;height:56px"><h3>독서대에 배포 (①로)</h3><p>Pi 4에서 추론</p></div>
+<div class="b o" style="left:20px;top:1036px;width:200px;height:56px"><h3>사전·예문 / 팀 문서</h3><p>평가 문장은 제외</p></div>
+<div class="b o" style="left:330px;top:1036px;width:215px;height:56px"><h3>청크 · 임베딩</h3><p>LangChain · 로컬 모델</p></div>
+<div class="b o" style="left:710px;top:1036px;width:270px;height:56px"><h3>벡터 색인 (③으로)</h3><p>예문 pgvector · 문서 Chroma</p></div>
+<div class="b o" style="left:20px;top:1108px;width:200px;height:56px"><h3>LLM 벤치마크 데이터</h3><p>정답 100 · 질문 30</p></div>
+<div class="b o" style="left:330px;top:1108px;width:215px;height:56px"><h3>벤치마크 전처리</h3><p>중복·겹침 검사</p></div>
+<div class="b o" style="left:710px;top:1108px;width:270px;height:56px"><h3>RAG 자동 평가 (⑥으로)</h3><p>검색·답변·거절 정확도</p></div>
+<div class="b o" style="left:20px;top:1180px;width:200px;height:56px"><h3>라이브러리 동화 원고</h3><p>1차 피노키오 18쪽</p></div>
+<div class="b o" style="left:330px;top:1180px;width:215px;height:56px"><h3>미리 변환</h3><p>글로스 → 모션 (②와 같음)</p></div>
+<div class="b o" style="left:710px;top:1180px;width:270px;height:56px"><h3>동화 사전 렌더링</h3><p>쪽별 MP4 → 영상 저장소 (③으로)</p></div>
+<div class="b" style="left:20px;top:1252px;width:960px;height:56px"><h3>Delta Lake 데이터 레이크하우스</h3><p>원본 → 정제 → 사용 단계 : 키포인트 · 문서 조각 · 벤치마크 데이터 · 평가 점수와 지표</p></div>
+
+<div class="b" style="left:20px;top:1382px;width:165px;height:104px"><h3>GitHub Actions</h3><p>테스트·스키마 검사<br>이미지 빌드</p></div>
+<div class="b" style="left:268px;top:1382px;width:180px;height:104px"><h3>실행 환경</h3><p>노트북 Compose<br>1/25~ AWS EC2<br>RunPod GPU</p></div>
+<div class="b" style="left:541px;top:1382px;width:165px;height:104px"><h3>모니터링 · 알림</h3><p>Grafana<br>텔레그램 요약·즉시</p></div>
+<div class="b" style="left:815px;top:1382px;width:165px;height:104px"><h3>자동 평가 · CT</h3><p>통과할 때만 교체<br>판 기록 MLflow<br>Delta 표 자동 정리</p></div>
+
+<svg width="1000" height="1512"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#222"/></marker></defs>
+<g fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#a)">
+<path d="M190 94H288"/><path d="M440 80H485V67H519"/><path d="M440 108H485V119H519"/>
+<path d="M637 148V165" marker-end="none"/><path d="M880 140V165H60V248"/>
+<path d="M180 302H285"/><path d="M447 302H551"/><path d="M713 302H818"/>
+<path d="M130 354V450"/><path d="M367 354V450" marker-start="url(#a)"/><path d="M572 354V450" marker-start="url(#a)"/><path d="M660 354V450"/>
+<path d="M760 452V412H845V356"/><path d="M930 354V450"/>
+<path d="M150 683H238" marker-start="url(#a)"/><path d="M262 556V636"/><path d="M450 683H538" marker-start="url(#a)"/>
+<path d="M470 556V604H600V636"/><path d="M900 556V604H665V636"/><path d="M730 683H823"/><path d="M210 783H398" marker-start="url(#a)"/><path d="M720 783H602"/>
+</g><g fill="none" stroke="#222" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#a)">
+<path d="M220 915H328"/><path d="M545 915H708"/><path d="M220 992H328"/><path d="M545 992H708"/><path d="M220 1064H328"/><path d="M545 1064H708"/><path d="M220 1136H328"/><path d="M545 1136H708"/><path d="M220 1208H328"/><path d="M545 1208H708"/>
+</g><g fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#a)"><path d="M185 1434H266"/><path d="M448 1434H539"/><path d="M706 1434H813"/><path d="M897 1382V1310"/></g>
+<g text-anchor="middle"><text x="239" y="86">POST /songs</text><text x="239" y="116">/audio 등</text>
+<text x="330" y="157">input.raw (문장 텍스트 JSON)</text><text x="742" y="181">독서대 글자는 HTTP로 서버에 보내고, 서버가 input.raw로 발행</text>
+<text x="233" y="293">text.clean</text><text x="499" y="293">sign.gloss</text><text x="766" y="293">sign.motion</text><text x="766" y="324">/ws/motion</text>
+<text x="172" y="430">모든 단계</text><text x="426" y="432">예문 상위 5개</text><text x="540" y="436">키포인트</text><text x="690" y="436">프레임</text><text x="846" y="430">서버가 프레임 전달</text><text x="953" y="430">MP4</text>
+<text x="194" y="672">질문·답</text><text x="322" y="612">문서 상위 5개</text><text x="494" y="672">POST /qa</text><text x="540" y="598">책·글로스</text><text x="780" y="598">MP4</text><text x="777" y="672">GET /books</text><text x="305" y="774">키포인트·임베딩</text><text x="661" y="774">조회</text>
+<text x="274" y="906">영상</text><text x="627" y="906">Delta 표</text><text x="274" y="983">라벨</text><text x="627" y="983">NCNN 모델</text><text x="274" y="1055">글</text><text x="627" y="1055">벡터</text><text x="274" y="1127">문항</text><text x="627" y="1127">Delta 표</text>
+<text x="274" y="1199">쪽 글</text><text x="627" y="1199">키포인트</text><text x="226" y="1425">이미지</text><text x="493" y="1425">metrics</text><text x="760" y="1417">기준 미달</text><text x="760" y="1455">새 데이터</text><text x="835" y="1358">재학습·재색인</text></g></svg>
+</div></body></html>

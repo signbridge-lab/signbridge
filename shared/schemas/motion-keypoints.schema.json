@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://signbridge-lab.github.io/signbridge/schemas/motion-keypoints.schema.json",
+  "title": "motion-keypoints",
+  "description": "Redis motion:<trace_id>에 넣는 키포인트 문서. 모션 워커(황유민) → 아바타(김형준). Kafka 메시지가 아니라서 공통 봉투를 쓰지 않는다. frames의 개수는 frame_count와 같아야 한다 (읽는 쪽에서 확인).",
+  "type": "object",
+  "required": ["version", "trace_id", "fps", "frame_count", "coords", "frames"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer" },
+    "trace_id": { "type": "string", "minLength": 1 },
+    "fps": { "const": 30 },
+    "frame_count": { "type": "integer", "minimum": 1 },
+    "coords": {
+      "description": "mediapipe-raw = MediaPipe 값 그대로. shoulder-v1 = 양 어깨의 가운데가 0, 어깨 너비가 1 (제안 0004, 확정 전)",
+      "enum": ["mediapipe-raw", "shoulder-v1"]
+    },
+    "frames": {
+      "description": "프레임 전체가 null이면 단어 사이 빈 구간",
+      "type": "array",
+      "items": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/frame" }] }
+    }
+  },
+  "oneOf": [
+    { "properties": { "coords": { "const": "mediapipe-raw" }, "version": { "const": 0 } } },
+    { "properties": { "coords": { "const": "shoulder-v1" }, "version": { "const": 1 } } }
+  ],
+  "$defs": {
+    "frame": {
+      "description": "점마다 값을 한 줄로 이어 적는다. 못 잡은 것은 null",
+      "type": "object",
+      "required": ["pose", "pose_world", "left_hand", "right_hand", "left_hand_world", "right_hand_world", "blendshapes"],
+      "additionalProperties": false,
+      "properties": {
+        "pose": { "description": "몸 33점 × (x, y, z, 보임 정도), 화면 기준", "$ref": "#/$defs/numbers", "minItems": 132, "maxItems": 132 },
+        "pose_world": { "description": "몸 33점 × (x, y, z), 3D", "$ref": "#/$defs/numbers", "minItems": 99, "maxItems": 99 },
+        "left_hand": { "description": "수어자의 왼손 21점 × (x, y, z), 화면 기준", "$ref": "#/$defs/numbers", "minItems": 63, "maxItems": 63 },
+        "right_hand": { "description": "수어자의 오른손 21점 × (x, y, z), 화면 기준", "$ref": "#/$defs/numbers", "minItems": 63, "maxItems": 63 },
+        "left_hand_world": { "$ref": "#/$defs/numbers", "minItems": 63, "maxItems": 63 },
+        "right_hand_world": { "$ref": "#/$defs/numbers", "minItems": 63, "maxItems": 63 },
+        "blendshapes": { "description": "표정 수치 52개", "$ref": "#/$defs/numbers", "minItems": 52, "maxItems": 52 }
+      }
+    },
+    "numbers": { "type": ["array", "null"], "items": { "type": "number" } }
+  }
+}

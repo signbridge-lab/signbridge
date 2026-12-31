@@ -18,16 +18,6 @@ CREATE TABLE IF NOT EXISTS public.gloss_kb (
     PRIMARY KEY (embedding_model, entry_id)
 );
 
-CREATE TABLE IF NOT EXISTS public.doc_chunks (
-    embedding_model text NOT NULL CHECK (btrim(embedding_model) <> ''),
-    source_path text NOT NULL CHECK (btrim(source_path) <> ''),
-    chunk_no integer NOT NULL CHECK (chunk_no >= 0),
-    section_title text NOT NULL,
-    content text NOT NULL CHECK (btrim(content) <> ''),
-    embedding public.vector(:rag_dimensions) NOT NULL CHECK (public.vector_norm(embedding) > 0),
-    PRIMARY KEY (embedding_model, source_path, chunk_no)
-);
-
 DO $verify$
 DECLARE
     required_dimensions constant integer := current_setting('signbridge.rag_dimensions')::integer;
@@ -35,13 +25,13 @@ BEGIN
     IF (
         SELECT count(*)
         FROM pg_attribute
-        WHERE attrelid IN ('public.gloss_kb'::regclass, 'public.doc_chunks'::regclass)
+        WHERE attrelid = 'public.gloss_kb'::regclass
             AND attname = 'embedding'
             AND NOT attisdropped
             AND atttypid = 'public.vector'::regtype
             AND atttypmod = required_dimensions
-    ) <> 2 THEN
-        RAISE EXCEPTION 'RAG embedding columns must both have type vector(%)', required_dimensions;
+    ) <> 1 THEN
+        RAISE EXCEPTION 'gloss_kb.embedding must have type vector(%)', required_dimensions;
     END IF;
 END
 $verify$;

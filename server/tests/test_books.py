@@ -11,7 +11,7 @@ def media_dir(monkeypatch, tmp_path):
 
 
 def add_page_video(media_dir, page_no, content):
-    video = media_dir / "books" / "tortoise-hare" / f"{page_no}.mp4"
+    video = media_dir / "books" / "pinocchio" / f"{page_no}.mp4"
     video.parent.mkdir(parents=True, exist_ok=True)
     video.write_bytes(content)
 
@@ -27,6 +27,7 @@ def test_library_to_reader_flow():
 
     assert detail.status_code == pages.status_code == 200
     assert detail.json() == book
+    assert (book["id"], book["pageCount"]) == ("pinocchio", 18)
     assert book["titleKo"] and set(book["cover"]) == {"bg", "fg", "motif"}
     assert [page["pageNo"] for page in pages.json()] == list(
         range(1, book["pageCount"] + 1)
@@ -35,6 +36,16 @@ def test_library_to_reader_flow():
         page["text"] and page["gloss"] and page["videoUrl"] is None
         for page in pages.json()
     )
+    # 문장 구분은 영상을 만들 때만 쓰고, 앱에는 이어 붙인 글로스를 보낸다
+    assert set(pages.json()[0]) == {"pageNo", "text", "gloss", "videoUrl"}
+    assert pages.json()[9]["gloss"][:6] == [
+        "WOMAN",
+        "SAY",
+        "YOUR",
+        "MONEY",
+        "WHERE",
+        "fs-PINOCCHIO",
+    ]
 
 
 @pytest.mark.parametrize("path", ["/books/unknown", "/books/unknown/pages"])
@@ -50,10 +61,10 @@ def test_pages_link_only_to_ready_videos(media_dir):
     add_page_video(media_dir, 1, b"page one video")
 
     with TestClient(app) as client:
-        first, second = client.get("/books/tortoise-hare/pages").json()
+        first, second, *_ = client.get("/books/pinocchio/pages").json()
         video = client.get(first["videoUrl"])
 
-    assert first["videoUrl"] == "http://testserver/media/books/tortoise-hare/1.mp4"
+    assert first["videoUrl"] == "http://testserver/media/books/pinocchio/1.mp4"
     assert second["videoUrl"] is None
     assert video.status_code == 200
     assert video.headers["content-type"] == "video/mp4"
@@ -65,7 +76,7 @@ def test_page_video_supports_partial_download(media_dir):
 
     with TestClient(app) as client:
         response = client.get(
-            "/media/books/tortoise-hare/1.mp4", headers={"Range": "bytes=2-5"}
+            "/media/books/pinocchio/1.mp4", headers={"Range": "bytes=2-5"}
         )
 
     assert response.status_code == 206
@@ -76,8 +87,8 @@ def test_page_video_supports_partial_download(media_dir):
 @pytest.mark.parametrize(
     "path",
     [
-        "/media/books/tortoise-hare/2.mp4",
-        "/media/books/tortoise-hare/99.mp4",
+        "/media/books/pinocchio/2.mp4",
+        "/media/books/pinocchio/99.mp4",
         "/media/books/unknown/1.mp4",
         "/media/books/%2E%2E/1.mp4",
         "/media/books/..%5C..%5Csecret/1.mp4",

@@ -7,10 +7,10 @@ pinocchio,2,He makes a boy from the wood.,HE MAKE BOY FROM WOOD,,1.00
 pinocchio,2,He names the boy Pinocchio.,HE NAME BOY fs-PINOCCHIO,,1.00
 pinocchio,3,Pinocchio can walk and talk!,fs-PINOCCHIO CAN WALK TALK,,1.00
 pinocchio,3,Geppetto is very happy.,fs-GEPPETTO VERY HAPPY,,1.00
-pinocchio,3,"""You are my son,"" he says.",YOU MY SON HE SAY,,1.00
-pinocchio,4,Geppetto has no money.,fs-GEPPETTO HAVE NO MONEY,,1.00
+pinocchio,3,"""You are my son,"" he says.",HE SAY YOU MY SON,,1.00
+pinocchio,4,Geppetto has no money.,fs-GEPPETTO NOT HAVE MONEY,,1.00
 pinocchio,4,But he buys Pinocchio a book.,BUT HE BUY fs-PINOCCHIO BOOK,,1.00
-pinocchio,4,"""Go to school,"" he says.",GO SCHOOL HE SAY,,1.00
+pinocchio,4,"""Go to school,"" he says.",HE SAY GO SCHOOL,,1.00
 pinocchio,5,But Pinocchio does not go to school.,BUT fs-PINOCCHIO NOT GO SCHOOL,,1.00
 pinocchio,5,He sells the book.,HE SELL BOOK,,1.00
 pinocchio,5,He wants to play.,HE WANT PLAY,,1.00
@@ -25,16 +25,16 @@ pinocchio,8,They are bad.,THEY BAD,,1.00
 pinocchio,8,They take his money and run.,THEY TAKE HIS MONEY RUN,,1.00
 pinocchio,9,Pinocchio is scared and sad.,fs-PINOCCHIO SCARED SAD,,1.00
 pinocchio,9,A fairy finds him and helps him.,WOMAN FIND HE HELP HE,,1.00
-pinocchio,10,"""Where is your money?"" says the fairy.",WHERE YOUR MONEY SAY WOMAN,,1.00
-pinocchio,10,Pinocchio tells a lie.,fs-PINOCCHIO LIE LIE,,1.00
+pinocchio,10,"""Where is your money?"" says the fairy.",WOMAN SAY YOUR MONEY WHERE,,1.00
+pinocchio,10,Pinocchio tells a lie.,fs-PINOCCHIO LIE,,1.00
 pinocchio,10,His nose grows long!,HIS NOSE GROW LONG,,1.00
 pinocchio,10,"He lies again, and his nose grows and grows.",HE LIE AGAIN HIS NOSE GROW GROW,,1.00
 pinocchio,11,Pinocchio cries.,fs-PINOCCHIO CRY,,1.00
-pinocchio,11,"""I am sorry,"" he says.",I SORRY HE SAY,,1.00
+pinocchio,11,"""I am sorry,"" he says.",HE SAY I SORRY,,1.00
 pinocchio,11,"The fairy smiles, and his nose is small again.",WOMAN SMILE HIS NOSE SMALL AGAIN,,1.00
 pinocchio,12,Then a friend comes.,THEN FRIEND COME,,1.00
 pinocchio,12,"""Come to Toy Land!",COME TOY PLACE,,1.00
-pinocchio,12,No school!,NO SCHOOL,,1.00
+pinocchio,12,No school!,NOT SCHOOL,,1.00
 pinocchio,12,"Play every day!"" Pinocchio goes.",PLAY EVERYDAY fs-PINOCCHIO GO,,1.00
 pinocchio,13,They play and play.,THEY PLAY PLAY,,1.00
 pinocchio,13,"But one morning, they have donkey ears!",BUT ONE MORNING THEY HAVE DONKEY EAR,,1.00
@@ -54,12 +54,12 @@ pinocchio,17,He goes to school.,HE GO SCHOOL,,1.00
 pinocchio,17,He does not lie.,HE NOT LIE,,1.00
 pinocchio,18,"One morning, Pinocchio wakes up.",ONE MORNING fs-PINOCCHIO WAKE-UP,,1.00
 pinocchio,18,He is a real boy!,HE REAL BOY,,1.00
-pinocchio,18,"""I love you, my son,"" says Geppetto.",I LOVE YOU MY SON SAY fs-GEPPETTO,,1.00
+pinocchio,18,"""I love you, my son,"" says Geppetto.",fs-GEPPETTO SAY MY SON I LOVE YOU,,1.00
 pinocchio,18,They are very happy.,THEY VERY HAPPY,,1.00
 pinocchio,18,The end.,FINISH,,1.00
 twinkle-twinkle-little-star,1,"Twinkle, twinkle, little star,",SHINE SHINE SMALL STAR,,1.00
-twinkle-twinkle-little-star,2,How I wonder what you are!,HOW I WONDER WHAT YOU,,1.00
+twinkle-twinkle-little-star,2,How I wonder what you are!,I WONDER YOU WHAT,,1.00
 twinkle-twinkle-little-star,3,"Up above the world so high,",UP UP WORLD HIGH,,1.00
 twinkle-twinkle-little-star,4,Like a diamond in the sky.,SAME DIAMOND IN SKY,,1.00
 twinkle-twinkle-little-star,5,"Twinkle, twinkle, little star,",SHINE SHINE SMALL STAR,,1.00
-twinkle-twinkle-little-star,6,How I wonder what you are!,HOW I WONDER WHAT YOU,,1.00
+twinkle-twinkle-little-star,6,How I wonder what you are!,I WONDER YOU WHAT,,1.00

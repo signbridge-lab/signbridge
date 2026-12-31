@@ -37,6 +37,7 @@ def _load(path: Path) -> dict:
 def _schema_files() -> list[Path]:
     return [
         ROOT / "envelope.schema.json",
+        ROOT / "motion-keypoints.schema.json",
         *sorted((ROOT / "topics").glob("*.schema.json")),
     ]
 
@@ -97,6 +98,33 @@ def test_valid_examples_pass(path):
 @pytest.mark.parametrize("path", INVALID, ids=lambda p: p.name)
 def test_invalid_examples_fail(path):
     assert not validator_for(topic_of(path)).is_valid(_load(path))
+
+
+def keypoints_document(**change) -> dict:
+    """값을 모두 0으로 채운 키포인트 문서. 실제 키포인트는 레포에 넣지 않는다."""
+    sizes = {"pose": 132, "pose_world": 99, "blendshapes": 52}
+    hands = ["left_hand", "right_hand", "left_hand_world", "right_hand_world"]
+    frame = {name: [0.0] * size for name, size in sizes.items()}
+    frame |= {name: [0.0] * 63 if "right" in name else None for name in hands}
+    document = {"version": 0, "coords": "mediapipe-raw", "trace_id": "a", "fps": 30}
+    return document | {"frame_count": 2, "frames": [frame, None]} | change
+
+
+@pytest.mark.parametrize(
+    ("change", "ok"),
+    [
+        ({}, True),
+        ({"coords": "shoulder-v1", "version": 1}, True),
+        ({"coords": "shoulder-v1"}, False),
+        ({"version": 1}, False),
+        ({"coords": "shoulder", "version": 1}, False),
+        ({"fps": 25}, False),
+        ({"frames": [{"pose": [0.0]}, None]}, False),
+    ],
+)
+def test_keypoints_document(change, ok):
+    schema = _load(ROOT / "motion-keypoints.schema.json")
+    assert Draft202012Validator(schema).is_valid(keypoints_document(**change)) == ok
 
 
 def load_vocab(path: Path = VOCAB_CSV) -> frozenset[str]:

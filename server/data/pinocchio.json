@@ -1,0 +1,177 @@
+{
+  "id": "pinocchio",
+  "title": "Pinocchio",
+  "titleKo": "피노키오",
+  "category": "classic",
+  "cover": { "bg": "#7E9C77", "fg": "#F4F1EA", "motif": "forest" },
+  "pages": [
+    {
+      "pageNo": 1,
+      "text": "Geppetto is an old man. He is poor and sad. He wants a son.",
+      "sentences": [
+        {"type": "statement", "gloss": ["fs-GEPPETTO", "OLD", "MAN"]},
+        {"type": "statement", "gloss": ["HE", "POOR", "SAD"]},
+        {"type": "statement", "gloss": ["HE", "WANT", "SON"]}
+      ]
+    },
+    {
+      "pageNo": 2,
+      "text": "One day, Geppetto finds wood. He makes a boy from the wood. He names the boy Pinocchio.",
+      "sentences": [
+        {"type": "statement", "gloss": ["ONE", "DAY", "fs-GEPPETTO", "FIND", "WOOD"]},
+        {"type": "statement", "gloss": ["HE", "MAKE", "BOY", "FROM", "WOOD"]},
+        {"type": "statement", "gloss": ["HE", "NAME", "BOY", "fs-PINOCCHIO"]}
+      ]
+    },
+    {
+      "pageNo": 3,
+      "text": "Pinocchio can walk and talk! Geppetto is very happy. \"You are my son,\" he says.",
+      "sentences": [
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "CAN", "WALK", "TALK"]},
+        {"type": "statement", "gloss": ["fs-GEPPETTO", "VERY", "HAPPY"]},
+        {"type": "statement", "gloss": ["HE", "SAY", "YOU", "MY", "SON"]}
+      ]
+    },
+    {
+      "pageNo": 4,
+      "text": "Geppetto has no money. But he buys Pinocchio a book. \"Go to school,\" he says.",
+      "sentences": [
+        {"type": "negation", "gloss": ["fs-GEPPETTO", "NOT", "HAVE", "MONEY"]},
+        {"type": "statement", "gloss": ["BUT", "HE", "BUY", "fs-PINOCCHIO", "BOOK"]},
+        {"type": "statement", "gloss": ["HE", "SAY", "GO", "SCHOOL"]}
+      ]
+    },
+    {
+      "pageNo": 5,
+      "text": "But Pinocchio does not go to school. He sells the book. He wants to play.",
+      "sentences": [
+        {"type": "negation", "gloss": ["BUT", "fs-PINOCCHIO", "NOT", "GO", "SCHOOL"]},
+        {"type": "statement", "gloss": ["HE", "SELL", "BOOK"]},
+        {"type": "statement", "gloss": ["HE", "WANT", "PLAY"]}
+      ]
+    },
+    {
+      "pageNo": 6,
+      "text": "A cricket talks to Pinocchio. \"Be good. Go home to your father.\" Pinocchio is angry. He does not listen.",
+      "sentences": [
+        {"type": "statement", "gloss": ["BUG", "TALK", "fs-PINOCCHIO"]},
+        {"type": "statement", "gloss": ["GOOD"]},
+        {"type": "statement", "gloss": ["GO", "HOME", "YOUR", "FATHER"]},
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "ANGRY"]},
+        {"type": "negation", "gloss": ["HE", "NOT", "LISTEN"]}
+      ]
+    },
+    {
+      "pageNo": 7,
+      "text": "A man gives Pinocchio money. Pinocchio wants to go home to his father.",
+      "sentences": [
+        {"type": "statement", "gloss": ["MAN", "GIVE", "fs-PINOCCHIO", "MONEY"]},
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "WANT", "GO", "HOME", "HIS", "FATHER"]}
+      ]
+    },
+    {
+      "pageNo": 8,
+      "text": "Then he meets a fox and a cat. They are bad. They take his money and run.",
+      "sentences": [
+        {"type": "statement", "gloss": ["THEN", "HE", "MEET", "FOX", "CAT"]},
+        {"type": "statement", "gloss": ["THEY", "BAD"]},
+        {"type": "statement", "gloss": ["THEY", "TAKE", "HIS", "MONEY", "RUN"]}
+      ]
+    },
+    {
+      "pageNo": 9,
+      "text": "Pinocchio is scared and sad. A fairy finds him and helps him.",
+      "sentences": [
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "SCARED", "SAD"]},
+        {"type": "statement", "gloss": ["WOMAN", "FIND", "HE", "HELP", "HE"]}
+      ]
+    },
+    {
+      "pageNo": 10,
+      "text": "\"Where is your money?\" says the fairy. Pinocchio tells a lie. His nose grows long! He lies again, and his nose grows and grows.",
+      "sentences": [
+        {"type": "statement", "gloss": ["WOMAN", "SAY"]},
+        {"type": "wh_question", "gloss": ["YOUR", "MONEY", "WHERE"]},
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "LIE"]},
+        {"type": "statement", "gloss": ["HIS", "NOSE", "GROW", "LONG"]},
+        {"type": "statement", "gloss": ["HE", "LIE", "AGAIN", "HIS", "NOSE", "GROW", "GROW"]}
+      ]
+    },
+    {
+      "pageNo": 11,
+      "text": "Pinocchio cries. \"I am sorry,\" he says. The fairy smiles, and his nose is small again.",
+      "sentences": [
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "CRY"]},
+        {"type": "statement", "gloss": ["HE", "SAY", "I", "SORRY"]},
+        {"type": "statement", "gloss": ["WOMAN", "SMILE", "HIS", "NOSE", "SMALL", "AGAIN"]}
+      ]
+    },
+    {
+      "pageNo": 12,
+      "text": "Then a friend comes. \"Come to Toy Land! No school! Play every day!\" Pinocchio goes.",
+      "sentences": [
+        {"type": "statement", "gloss": ["THEN", "FRIEND", "COME"]},
+        {"type": "statement", "gloss": ["COME", "TOY", "PLACE"]},
+        {"type": "negation", "gloss": ["NOT", "SCHOOL"]},
+        {"type": "statement", "gloss": ["PLAY", "EVERYDAY"]},
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "GO"]}
+      ]
+    },
+    {
+      "pageNo": 13,
+      "text": "They play and play. But one morning, they have donkey ears! Pinocchio is surprised and scared. They are donkeys!",
+      "sentences": [
+        {"type": "statement", "gloss": ["THEY", "PLAY", "PLAY"]},
+        {"type": "statement", "gloss": ["BUT", "ONE", "MORNING", "THEY", "HAVE", "DONKEY", "EAR"]},
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "SURPRISE", "SCARED"]},
+        {"type": "statement", "gloss": ["THEY", "DONKEY"]}
+      ]
+    },
+    {
+      "pageNo": 14,
+      "text": "Pinocchio jumps into the sea. He is a wooden boy again. Then a very big fish eats him!",
+      "sentences": [
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "JUMP", "IN", "OCEAN"]},
+        {"type": "statement", "gloss": ["HE", "WOOD", "BOY", "AGAIN"]},
+        {"type": "statement", "gloss": ["THEN", "VERY", "BIG", "FISH", "EAT", "HE"]}
+      ]
+    },
+    {
+      "pageNo": 15,
+      "text": "In the fish, Pinocchio finds Geppetto! Geppetto came to the sea to find his son. They hug and cry.",
+      "sentences": [
+        {"type": "statement", "gloss": ["IN", "FISH", "fs-PINOCCHIO", "FIND", "fs-GEPPETTO"]},
+        {"type": "statement", "gloss": ["fs-GEPPETTO", "COME", "OCEAN", "FIND", "HIS", "SON"]},
+        {"type": "statement", "gloss": ["THEY", "HUG", "CRY"]}
+      ]
+    },
+    {
+      "pageNo": 16,
+      "text": "At night, the fish sleeps. Pinocchio and Geppetto swim home.",
+      "sentences": [
+        {"type": "statement", "gloss": ["NIGHT", "FISH", "SLEEP"]},
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "fs-GEPPETTO", "SWIM", "HOME"]}
+      ]
+    },
+    {
+      "pageNo": 17,
+      "text": "Pinocchio works every day. He helps his father. He goes to school. He does not lie.",
+      "sentences": [
+        {"type": "statement", "gloss": ["fs-PINOCCHIO", "WORK", "EVERYDAY"]},
+        {"type": "statement", "gloss": ["HE", "HELP", "HIS", "FATHER"]},
+        {"type": "statement", "gloss": ["HE", "GO", "SCHOOL"]},
+        {"type": "negation", "gloss": ["HE", "NOT", "LIE"]}
+      ]
+    },
+    {
+      "pageNo": 18,
+      "text": "One morning, Pinocchio wakes up. He is a real boy! \"I love you, my son,\" says Geppetto. They are very happy.",
+      "sentences": [
+        {"type": "statement", "gloss": ["ONE", "MORNING", "fs-PINOCCHIO", "WAKE-UP"]},
+        {"type": "statement", "gloss": ["HE", "REAL", "BOY"]},
+        {"type": "statement", "gloss": ["fs-GEPPETTO", "SAY", "MY", "SON", "I", "LOVE", "YOU"]},
+        {"type": "statement", "gloss": ["THEY", "VERY", "HAPPY"]}
+      ]
+    }
+  ]
+}

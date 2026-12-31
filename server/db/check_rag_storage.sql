@@ -11,8 +11,6 @@ DECLARE
     far_embedding public.vector;
     wrong_embedding public.vector;
     found_entry text;
-    found_source text;
-    found_section text;
 BEGIN
     SELECT atttypmod INTO STRICT dimensions
     FROM pg_attribute
@@ -55,30 +53,15 @@ BEGIN
         RAISE EXCEPTION 'Gloss upsert did not update the existing row';
     END IF;
 
-    INSERT INTO public.doc_chunks (embedding_model, source_path, chunk_no, section_title, content, embedding)
-    VALUES
-        (probe_model, 'docs/near.md', 0, 'Target section', 'Probe', near_embedding),
-        (probe_model, 'docs/far.md', 0, 'Other section', 'Another probe', far_embedding),
-        (probe_model || '-other', 'docs/other.md', 0, 'Other model', 'Different model', query_embedding);
-
-    SELECT source_path, section_title INTO found_source, found_section
-    FROM public.doc_chunks
-    WHERE embedding_model = probe_model
-    ORDER BY embedding <=> query_embedding
-    LIMIT 1;
-    IF found_source IS DISTINCT FROM 'docs/near.md' OR found_section IS DISTINCT FROM 'Target section' THEN
-        RAISE EXCEPTION 'Document retrieval yielded an unexpected citation';
-    END IF;
-
     BEGIN
-        INSERT INTO public.doc_chunks (embedding_model, source_path, chunk_no, section_title, content, embedding)
-        VALUES (probe_model, 'docs/wrong.md', 0, '', 'Wrong dimension', wrong_embedding);
+        INSERT INTO public.gloss_kb (embedding_model, entry_id, kind, content, source_ref, embedding)
+        VALUES (probe_model, 'wrong', 'example', 'Wrong dimension', 'fixture/wrong', wrong_embedding);
         RAISE EXCEPTION 'Invalid embedding dimensions were accepted';
     EXCEPTION WHEN data_exception THEN
         NULL;
     END;
 
-    RAISE NOTICE 'Both RAG tables passed retrieval, model filtering, citation, upsert and dimension checks';
+    RAISE NOTICE 'gloss_kb passed retrieval, model filtering, upsert and dimension checks';
 END
 $check$;
 

@@ -1,0 +1,2 @@
+gloss,dataset,video_id,start_ms,end_ms,reason
+FISH,asl_citizen,0501491345712457-seedFISH,2221,3781,"앞부분(0.5~1.1초) 손 들었다 내리는 동작 제외, 실제 FISH 2.32~3.68초에 앞뒤 3프레임 여유"
