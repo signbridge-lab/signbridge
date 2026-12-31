@@ -4,7 +4,8 @@
   A_basic   : 어휘 제한만
   B_rules   : A + 글로스 문법 규칙과 예시 2개 (12/10 모델 비교 때 쓴 지시문)
   C_lyrics  : B + 가사 풀어쓰기, 받아쓰기 오류 바로잡기, 감탄사·앞 줄 문맥 규칙
-  C_neg     : C + NOT 위치 규칙 (부정하는 단어 바로 앞)과 NO/NOT 나누기 ← 기본 지시문
+  C_neg     : C + NOT 위치 규칙 (부정하는 단어 바로 앞)과 NO/NOT 나누기
+  C_order   : C_neg + 말하는 사람과 부르는 말을 앞에 두는 규칙 ← 기본 지시문
 
 - 출력 검사(스키마·어휘)와 요금 계산은 llm/model_compare/compare.py 것을 그대로 쓴다.
 - 키는 저장소 루트 .env 의 LLM_API_KEY 에서 읽는다(값을 출력하지 않는다).
@@ -82,8 +83,21 @@ Gloss: NOT TOY  (negation)
 English: No.
 Gloss: NO  (statement)"""
 
+ORDER = """
+
+Dialogue word order:
+- Put the speaker and SAY before the quoted words, even when the English puts them after the quote.
+- Put the person being called (my son, my friend) before the rest of the words said to them.
+
+Examples:
+English: "I am happy," says the man.
+Gloss: MAN SAY I HAPPY  (statement)
+English: "I want to eat, my friend," says the cat.
+Gloss: CAT SAY MY FRIEND I WANT EAT  (statement)"""
+
 PROMPTS = {"A_basic": BASE, "B_rules": BASE + RULES, "C_lyrics": BASE + RULES + LYRICS,
-           "C_neg": BASE + RULES + LYRICS + NEGATION}
+           "C_neg": BASE + RULES + LYRICS + NEGATION,
+           "C_order": BASE + RULES + LYRICS + NEGATION + ORDER}
 SETS = {"main": HERE / "sentences.json", "negation": HERE / "negation.json"}
 
 
@@ -132,7 +146,7 @@ def call(client, system, up):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=list(SETS), default="main")
-    ap.add_argument("--prompts", default="A_basic,B_rules,C_lyrics,C_neg")
+    ap.add_argument("--prompts", default="A_basic,B_rules,C_lyrics,C_neg,C_order")
     ap.add_argument("--mock", action="store_true")
     args = ap.parse_args()
     names = args.prompts.split(",")

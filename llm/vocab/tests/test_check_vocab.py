@@ -47,14 +47,31 @@ def test_no_and_not_are_split(sentence, expected):
     ("sentence", "expected"),
     [
         ("Where is your money?", "YOUR MONEY WHERE"),  # 의문사는 끝
-        ('"Where is your money?" says the fairy.', "YOUR MONEY WHERE SAY WOMAN"),  # 질문 부분만
+        ('"Where is your money?" says the fairy.', "WOMAN SAY YOUR MONEY WHERE"),  # 말하는 사람 먼저
         ("How I wonder what you are!", "I WONDER YOU WHAT"),  # 느낌의 how는 빼고 의문사는 끝
         ("Pinocchio tells a lie.", "fs-PINOCCHIO LIE"),  # LIE 하나
+        ("The man tells his son.", "MAN HIS SON"),  # tells만으로는 LIE가 아니다
         ("He lies again.", "HE LIE AGAIN"),
         ("They play and play.", "THEY PLAY PLAY"),  # 일부러 반복한 말은 그대로
     ],
 )
 def test_wh_word_goes_last_and_tell_a_lie_is_one_sign(sentence, expected):
+    rows, forms = check_vocab.load_vocab()
+    verbs = {r["gloss"] for r in rows if r["category"] == "행동"}
+    glosses, _ = check_vocab.analyze(sentence, forms, verbs)
+    assert " ".join(glosses) == expected
+
+
+@pytest.mark.parametrize(
+    ("sentence", "expected"),
+    [
+        ('"You are my son," he says.', "HE SAY YOU MY SON"),
+        ('"I love you, my son," says Geppetto.', "fs-GEPPETTO SAY MY SON I LOVE YOU"),  # 부르는 말도 앞
+        ('"No school," he says.', "HE SAY NOT SCHOOL"),  # NOT이 SAY 앞으로 가지 않음
+        ("He is my son.", "HE MY SON"),  # 대화가 아니면 그대로
+    ],
+)
+def test_speaker_and_called_person_go_first(sentence, expected):
     rows, forms = check_vocab.load_vocab()
     verbs = {r["gloss"] for r in rows if r["category"] == "행동"}
     glosses, _ = check_vocab.analyze(sentence, forms, verbs)

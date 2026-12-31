@@ -52,7 +52,7 @@ BUY,행동,story,buys;buy,
 SELL,행동,story,sells;sell,
 MEET,행동,story,meets;meet,
 HELP,행동,story,helps;help,
-LIE,행동,story,lie;lies;tells,"""tells a lie""도 LIE 하나로"
+LIE,행동,story,lie;lies,"""tells a lie""도 LIE 하나로"
 GROW,행동,story,grows;grow,
 WONDER,행동,song,wonder,
 SHINE,행동,song,twinkle,"twinkle을 반짝임(SHINE)으로"
