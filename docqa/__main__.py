@@ -6,6 +6,7 @@
     python -m docqa index                        # 새 색인을 만들어 쓰던 색인과 교체 (Chroma 필요)
     python -m docqa rollback                     # 바로 전 색인으로 되돌리기 (Chroma 필요)
     python -m docqa search "AWS 월 한도는?"      # 질문에 맞는 조각 5개 보기 (Chroma 필요)
+    python -m docqa ask "AWS 월 한도는?"         # 문서를 근거로 답하기 (Chroma, Ollama 필요)
     python -m docqa eval --prompts v1 v2         # 프롬프트 판별 점수 비교 (Ollama 필요)
 """
 
@@ -16,13 +17,18 @@ import json
 import sys
 from collections import defaultdict
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 
+from docqa.answer import ask, record
 from docqa.chunking import MAX_TOKENS, drop_repeats, split_document
 from docqa.documents import load_documents
 from docqa.evaluate import RULE_CASES, run
+from docqa.members import ROLES, UNKNOWN, Member
 from docqa.prompt import DEFAULT_VERSION
 from docqa.store import MODEL, build, connect, rollback, search, swap
+
+ANSWERS = Path("build/docqa-answers.jsonl")
 
 
 def token_counter():
@@ -73,6 +79,21 @@ def show_search(question: str) -> int:
     return 0
 
 
+def show_answer(question: str, name: str | None) -> int:
+    from llm.rag.embedding import embed_query
+
+    answer = ask(
+        question,
+        partial(search, connect(), embed=embed_query),
+        Member(name, ROLES[name]) if name else UNKNOWN,
+        sources_if_down=True,
+    )
+    record(ANSWERS, answer)
+    print(answer.answer)
+    print(f"({answer.model}, {answer.seconds:.1f}초)")
+    return 0 if answer.raw_answer else 1
+
+
 def show_rollback() -> int:
     rollback(connect())
     print("바로 전 색인으로 되돌림")
@@ -88,6 +109,9 @@ def main() -> int:
     commands.add_parser("rollback", help="바로 전 색인으로 되돌린다")
     find = commands.add_parser("search", help="질문에 맞는 조각을 찾아 보여 준다")
     find.add_argument("question")
+    question = commands.add_parser("ask", help="팀 문서를 근거로 질문에 답한다")
+    question.add_argument("question")
+    question.add_argument("--member", choices=ROLES, help='묻는 사람. "내 일"을 물을 때 쓴다')
     evaluate = commands.add_parser("eval", help="프롬프트 판별로 같은 질문을 돌려 비교한다")
     evaluate.add_argument("--prompts", nargs="+", default=[DEFAULT_VERSION], help="예: v1 v2")
     evaluate.add_argument("--questions", type=Path, default=RULE_CASES, help="질문 묶음 JSON")
@@ -103,6 +127,8 @@ def main() -> int:
     try:
         if args.command == "search":
             return show_search(args.question)
+        if args.command == "ask":
+            return show_answer(args.question, args.member)
         if args.command == "rollback":
             return show_rollback()
         return show_chunks(None, save=True)
