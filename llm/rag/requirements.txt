@@ -1,0 +1,2 @@
+# 공통 임베딩 함수(llm/rag/embedding.py). PyTorch가 함께 깔린다. 테스트에는 필요 없다
+sentence-transformers>=5,<7
