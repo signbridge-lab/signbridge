@@ -1,9 +1,9 @@
 # edge/ — 엣지·비전
 
 - 담당: 이종연
-- 하는 일: Raspberry Pi 4 카메라로 책 페이지 스캔, YOLO 글자 영역 검출(NCNN 추론), `input.raw` 전송
+- 하는 일: Raspberry Pi 4 카메라로 책 페이지 스캔, YOLO 글자 영역 검출(NCNN 추론), OCR로 읽은 글자를 서버 API(HTTP)로 전송 (`input.raw` 발행은 서버)
 - 지침: [docs/guides/01-edge-vision.md](../docs/guides/01-edge-vision.md)
-- 규칙: Pi에는 API 키를 두지 않는다. Kafka 접속 정보만.
+- 규칙: Pi에는 서버 주소만 둔다. API 키와 Kafka 접속 정보는 두지 않는다.
 
 ## SB-9 YOLO 추론 속도 측정
 
