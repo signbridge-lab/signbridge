@@ -5,6 +5,7 @@ import pytest
 
 from avatar.renderer.doll import Doll
 from avatar.renderer.expression import BLENDSHAPES, SHAPES
+from avatar.renderer.fingerspelling import letter_shape
 from avatar.renderer.geometry import angle_between, unit
 from avatar.renderer.keypoints import InvalidMotion, read_motion
 from avatar.renderer.pipeline import perform
@@ -232,3 +233,40 @@ def test_no_person_at_all_still_gives_a_resting_doll(doll, retarget):
     done = run(doll, retarget, ("UP", [None] * 5))
     assert bone(doll, done, "handR", 10)[1][2] < 1.0
     assert np.isfinite(done.rotation).all()
+
+
+# ---- 지문자 -------------------------------------------------------------
+
+
+@pytest.mark.parametrize("letter, over", [("T", 1), ("N", 2), ("M", 3)])
+def test_thumb_comes_out_beside_the_fingers_covering_it(retarget, letter, over):
+    fingers, thumb = letter_shape(letter)
+    still = np.eye(3)[None]
+    turned = retarget.finger_rotations(still, fingers[None], thumb[None])
+    joints = retarget.hand_points(still, turned)[0, 1:].reshape(5, 4, 3)
+    tip, middle = joints[0, 3], joints[1:, 1:3].mean(1)
+    assert middle[over, 1] < tip[1] < middle[over - 1, 1]  # 덮은 손가락과 다음 사이
+    for finger in middle[:over]:  # 엄지가 지나가는 자리는 덮은 손가락보다 안쪽(손등 쪽)
+        assert np.interp(-finger[1], -joints[0, :, 1], joints[0, :, 2]) > finger[2]
+
+
+def test_letter_ignores_the_fingers_in_the_keypoints(doll, retarget):
+    clips = [[frame(right=(FRONT, hand(folded=f)))] * 20 for f in ((), (1, 2, 3, 4))]
+    a, b = (run(doll, retarget, ("FS-M", clip)) for clip in clips)
+    word = run(doll, retarget, ("UP", clips[0]))
+    for name in ("thumb3", "index2", "little3"):
+        shapes = [
+            done.rotation[24, doll.bones["handR"]].T
+            @ done.rotation[24, doll.bones[name + "R"]]
+            for done in (a, b, word)
+        ]
+        assert np.allclose(shapes[0], shapes[1], atol=1e-6)
+        assert angle_between(shapes[0], shapes[2]) > 20
+
+
+def test_letters_in_a_row_change_shape_gradually(doll, retarget):
+    clip = [frame(right=(FRONT, hand()))] * 15
+    done = run(doll, retarget, *((f"FS-{c}", clip) for c in "MANT"))
+    for name in ("index1", "middle2", "thumb1"):
+        turned = done.rotation[:, doll.bones[name + "R"]]
+        assert angle_between(turned[1:], turned[:-1]).max() < 25
