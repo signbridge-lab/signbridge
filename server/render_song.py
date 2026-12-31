@@ -14,12 +14,6 @@ from server.routers.song_jobs import Song, line_video_path
 from server.sign_pipeline import SignPipeline, SignPipelineError, gloss_message
 
 
-def line_times_ms(song: Song, line_no: int) -> tuple[int, int]:
-    """줄의 시작과 끝. 끝은 다음 줄이 시작할 때, 마지막 줄은 곡이 끝날 때다."""
-    starts = [line.t for line in song.lines] + [song.duration]
-    return starts[line_no - 1] * 1000, starts[line_no] * 1000
-
-
 def seamless_start(ready: list[float], lengths: list[float]) -> float:
     """앞에서부터 이어 재생할 때 중간에 멈추지 않으려면 몇 초 뒤에 시작해야 하는지 계산한다."""
     return max(at - sum(lengths[:index]) for index, at in enumerate(ready))
@@ -31,7 +25,7 @@ def render(song: Song, line_numbers: list[int], pipeline: SignPipeline) -> bool:
     ready, lengths, failed = [], [], []
     for line_no in line_numbers:
         line = song.lines[line_no - 1]
-        gloss = gloss_message(line.gloss, *line_times_ms(song, line_no))
+        gloss = gloss_message(line.gloss, *song.line_times_ms(line_no))
         path = line_video_path(song.id, line_no)
         try:
             video = pipeline.make(gloss)
