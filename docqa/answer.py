@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import urllib.request
 from collections.abc import Sequence
@@ -15,9 +16,12 @@ from docqa.chunking import Chunk
 from docqa.members import UNKNOWN, Member
 from docqa.prompt import DEFAULT_VERSION, SEOUL, build_messages
 
+DEFAULT_MODEL = "qwen3.8:27b"  # 예비는 gemma4:12b. DOCQA_LLM_MODEL로 바꾼다
+NOT_FOUND = "문서에서 찾지 못했습니다"
+REFUSAL = "보안상 알려 드릴 수 없습니다"
 # 12/30 측정에 쓴 설정. 생각하기를 끄면 qwen3.8:27b의 답이 약 1.6초에 나온다.
 OPTIONS = {"temperature": 0, "num_ctx": 16384, "num_predict": 1024}
-TIMEOUT_SECONDS = 120  # 모델을 올린 뒤 첫 답은 30초를 넘을 수 있다
+TIMEOUT_SECONDS = 300  # 모델을 올린 뒤 첫 답은 2분을 넘을 수 있다 (RTX A6000에서 약 122초)
 # SSH 터널(127.0.0.1)로 바로 연결한다. 회사 프록시 설정을 따르면 연결되지 않는다.
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -28,9 +32,19 @@ class Answer:
     prompt_version: str
     model: str
     question: str
-    answer: str
+    answer: str  # 사용자에게 보여 줄 답
+    raw_answer: str  # 모델이 쓴 그대로의 답. 프롬프트 판을 비교할 때 쓴다
     sources: list[str]  # 모델에 준 조각. 답에 적힌 출처와 다를 수 있다
     seconds: float
+
+
+def drop_sources(text: str) -> str:
+    """찾지 못했다는 답과 보안 거절에서 출처를 뗀다. 그 문서에 답이 있는 것처럼 보이지 않게 한다.
+
+    일부만 찾은 답("마감은 1/22입니다. 장소는 문서에서 찾지 못했습니다.")의 출처는 남긴다.
+    """
+    body = re.split(r"\s*\**출처\**\s*[:：]", text, maxsplit=1)[0].strip()
+    return body if body.rstrip(".") == NOT_FOUND or body.startswith(REFUSAL) else text
 
 
 def ask(
@@ -41,9 +55,10 @@ def ask(
     version: str = DEFAULT_VERSION,
     now: datetime | None = None,
 ) -> Answer:
-    base_url, model = os.getenv("OLLAMA_BASE_URL"), os.getenv("DOCQA_LLM_MODEL")
-    if not base_url or not model:
-        raise RuntimeError("OLLAMA_BASE_URL과 DOCQA_LLM_MODEL을 설정해야 함")
+    base_url = os.getenv("OLLAMA_BASE_URL")
+    model = os.getenv("DOCQA_LLM_MODEL") or DEFAULT_MODEL
+    if not base_url:
+        raise RuntimeError("OLLAMA_BASE_URL을 설정해야 함")
     now = now or datetime.now(SEOUL)
     body = {
         "model": model,
@@ -65,7 +80,8 @@ def ask(
         prompt_version=version,
         model=model,
         question=question,
-        answer=text,
+        answer=drop_sources(text),
+        raw_answer=text,
         sources=[f"{c.source_path} · {c.section_title}" for c in chunks],
         seconds=round(time.perf_counter() - started, 2),
     )

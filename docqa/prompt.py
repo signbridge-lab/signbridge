@@ -15,7 +15,7 @@ from docqa.chunking import Chunk
 from docqa.members import UNKNOWN, Member
 
 PROMPT_DIR = Path(__file__).parent / "prompts"
-DEFAULT_VERSION = "v1"
+DEFAULT_VERSION = "v2"
 FIELDS = ("이름", "역할", "날짜", "지난 대화", "문서 조각", "질문")
 # 이 줄부터는 질문마다 달라지는 자료라서 규칙(system)과 나눠 user 메시지로 보낸다.
 DATA_START = "\n[지난 대화]\n"
