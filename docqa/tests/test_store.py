@@ -87,6 +87,16 @@ def test_rollback_without_previous_index_changes_nothing(client):
     assert current(client).count() == 1
 
 
+def test_rollback_recovers_when_swap_stopped_halfway(client):
+    index(client, [chunk("a.md", 1, "예산 1")])
+    build(client, [chunk("a.md", 1, "예산 2")], embed_all)
+    current(client).modify(name=PREVIOUS)  # 새 색인의 이름을 바꾸기 전에 멈춘 상태
+    rollback(client)
+    assert current(client).get()["documents"] == ["예산 1"]
+    swap(client)  # 만들어 둔 새 색인은 그대로 남아 있다
+    assert current(client).get()["documents"] == ["예산 2"]
+
+
 def test_search_reads_the_new_index_right_after_swap(client):
     index(client, [chunk("a.md", 1, "예산 옛 내용")])
     search(client, "예산", embed)

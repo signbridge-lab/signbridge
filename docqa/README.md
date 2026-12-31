@@ -11,9 +11,9 @@
 | 단계 | 상태 |
 | --- | --- |
 | 문서 모으기, 절 단위로 나누기 | 됨 (`python -m docqa chunks`) |
-| 임베딩, Chroma 저장 | 아직 없음. `llm/rag/`의 공통 임베딩 함수를 쓴다 |
+| 임베딩, Chroma 저장, 검색 | 됨 (`python -m docqa index`, `python -m docqa search`) |
 | 프롬프트 v2, 이름·날짜·문서 조각 채우기, 판별 비교 | 됨 (`python -m docqa eval`) |
-| 질문하기(CLI), `POST /qa` 연결 | 아직 없음. 검색이 되면 `docqa.answer.ask`에 조각을 넘긴다 |
+| 질문하기(CLI), `POST /qa` 연결 | 아직 없음. `docqa.store.search`로 찾은 조각을 `docqa.answer.ask`에 넘긴다 |
 | 지난 대화, 질문 바꿔 쓰기, 텔레그램 연결 | 2/10~2/12 예정. 그전에는 `{지난 대화}`에 "없음"이 들어간다 |
 
 ## 실행
@@ -29,6 +29,18 @@ python -m pytest docqa
 
 처음 실행할 때 `multilingual-e5-small`의 토크나이저(약 17MB)를 Hugging Face에서 내려받는다. 테스트는 내려받지 않는다.
 
+색인과 검색에는 Chroma와 임베딩 모델(약 470MB)이 필요하다. 모델은 처음 실행할 때 내려받는다.
+
+```bash
+python -m pip install -r llm/rag/requirements.txt
+docker compose up -d --wait chroma
+python -m docqa index                    # 새 색인을 만들어 쓰던 색인과 교체. 문서가 바뀌면 다시 실행한다
+python -m docqa search "질문"            # 질문에 맞는 조각 5개
+python -m docqa rollback                 # 바로 전 색인으로 되돌리기
+```
+
+Chroma 주소는 환경 변수 `CHROMA_URL`로 바꾼다(기본값 `http://127.0.0.1:8003`).
+
 ## 문서를 고르는 규칙
 
 | 넣는 문서 | 내용 |
@@ -41,7 +53,7 @@ python -m pytest docqa
 - AI용 지시문(`docs/prompts/`, `CLAUDE.md`, `AGENTS.md`)과 `docs/plan/`의 PDF는 다른 문서와 내용이 겹쳐 뺀다.
 - 소스 코드, 동화 원고(`llm/vocab/texts/`), 그림 위주의 화면 설계(`docs/design/`)는 넣지 않는다.
 - API 키나 비밀번호로 보이는 글자가 있으면 그 파일 전체를 빼고 종료 코드 1로 알린다. 값은 출력하지 않는다.
-  - 모양이 정해진 키·토큰, "비밀번호는 (값)" 같은 문장, 휴대폰 번호, 공인 서버 주소와 포트를 찾는다. 이메일과, 영문이나 숫자만으로 된 비밀번호는 찾지 못하므로 문서에 비밀값을 적지 않는 것이 먼저다.
+  - 모양이 정해진 키·토큰, "비밀번호는 (값)" 같은 문장, 휴대폰 번호, 공인 서버 주소와 포트, RunPod 웹 주소를 찾는다. 이메일과, 영문이나 숫자만으로 된 비밀번호는 찾지 못하므로 문서에 비밀값을 적지 않는 것이 먼저다.
 - 새 문서를 넣으려면 `docqa/documents.py`의 `INCLUDED`에 경로를 더한다.
 
 ## 나누는 규칙
@@ -56,6 +68,18 @@ python -m pytest docqa
 | 팀 지침·개인 지침에서 지침서와 같은 조각은 뺀다 | 검색 결과 5개가 같은 글로 채워지는 것을 막는다 |
 
 조각에는 `source_path`, `chunk_no`, `section_title`, `text`가 있다. 앞의 세 이름은 Chroma 메타데이터 이름과 같다.
+
+## 색인을 바꾸는 규칙
+
+1. 새 색인을 `doc_chunks_next`에 따로 만든다. 도중에 실패해도 봇이 읽는 `doc_chunks`는 그대로다.
+2. 이름을 바꿔 교체한다. 문서마다 지우고 넣으면 그동안 새 내용과 옛 내용이 섞여 검색된다.
+3. 쓰던 색인은 `doc_chunks_prev`로 하나만 남긴다. 문제가 생기면 `rollback`으로 되돌린다.
+
+질문 30개가 준비되면 1과 2 사이에 평가를 넣어 기준을 넘을 때만 교체한다(SR-13-05). 그전에는 문서 수와 조각 수를 확인한다.
+
+## 찾는 규칙
+
+벡터 검색과 단어 검색에서 각각 상위 50개를 뽑고 순위를 합쳐(RRF) 5개를 고른다. 벡터 검색은 다른 말로 바꿔 쓴 질문에, 단어 검색은 요구사항 번호나 명령어처럼 그대로 적힌 말에 강하다.
 
 ## 프롬프트
 
