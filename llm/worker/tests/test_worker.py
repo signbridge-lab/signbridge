@@ -14,7 +14,7 @@ import uvicorn
 from llm.prompt_poc.compare_prompts import MODEL, PROMPTS
 from llm.worker.app import create_app
 from llm.worker.claude import claude_from_env
-from llm.worker.service import GlossWorker, Sign, TextClean, Translation
+from llm.worker.service import GlossWorker, TemporaryError, TextClean, Translation
 
 EXAMPLES = Path(__file__).resolve().parents[3] / "shared" / "schemas" / "examples"
 
@@ -34,10 +34,50 @@ def handle(message, **options):
 
 
 def answer(*signs):
-    return lambda text: Translation(
-        signs=[Sign(gloss=gloss, type=kind) for gloss, kind in signs],
-        sentence_type="statement",
-    )
+    signs = [{"gloss": gloss, "type": kind} for gloss, kind in signs]
+    return json.dumps({"signs": signs, "sentence_type": "statement"})
+
+
+GOOD = answer(("BOY", "word"), ("HAPPY", "word"))
+BAD = answer(("BOY", "word"), ("RABBIT", "word"))
+
+
+class Script:
+    """정해 둔 답을 차례로 준다. 예외를 넣으면 그 예외를 낸다. 마지막 것은 되풀이한다."""
+
+    def __init__(self, *steps, clock=None, takes=0):
+        self.steps, self.clock, self.takes = steps, clock, takes
+        self.calls = []
+
+    def __call__(self, text, rejected, seconds):
+        self.calls.append(([(r.answer, r.reason) for r in rejected], seconds))
+        if self.clock:
+            self.clock.now += self.takes
+        step = self.steps[min(len(self.calls), len(self.steps)) - 1]
+        if isinstance(step, Exception):
+            raise step
+        return step
+
+
+class Clock:
+    """기다리지 않고 시간만 흐르게 한다."""
+
+    now = 0.0
+
+    def __init__(self):
+        self.waits = []
+
+    def sleep(self, seconds):
+        self.waits.append(seconds)
+        self.now += seconds
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+    clock = Clock()
+    monkeypatch.setattr("llm.worker.service.monotonic", lambda: clock.now)
+    monkeypatch.setattr("llm.worker.service.sleep", clock.sleep)
+    return clock
 
 
 def test_answer_keeps_trace_id_and_times():
@@ -125,14 +165,61 @@ def test_camera_image_is_rejected_and_not_kept():
     assert "SECRET" not in json.dumps(outcome.message)
 
 
-def test_word_outside_vocabulary_fails():
-    outcome = handle(text_clean(), translate=answer(("RABBIT", "word")))
-    assert outcome.error_type == "processing"
-    assert "RABBIT" in outcome.message["payload"]["reason"]
-
-
 def test_fingerspelled_name_may_be_outside_vocabulary():
-    assert handle(text_clean(), translate=answer(("ANNA", "fingerspell"))).ok
+    assert handle(text_clean(), translate=Script(answer(("ANNA", "fingerspell")))).ok
+
+
+def test_good_answer_is_not_asked_again():
+    script = Script(GOOD)
+    assert handle(text_clean(), translate=script).ok
+    assert script.calls == [([], 20)]
+
+
+def test_wrong_answers_are_sent_back_with_reasons(clock):
+    script = Script(BAD, "BOY HAPPY", GOOD)
+    outcome = handle(text_clean(), translate=script)
+    assert outcome.ok
+    assert [s["gloss"] for s in outcome.message["payload"]["signs"]] == ["BOY", "HAPPY"]
+    first, second, third = (rejected for rejected, _ in script.calls)
+    assert first == []
+    [(sent, reason)] = second
+    assert sent == BAD and "RABBIT" in reason and "BOY" not in reason
+    assert third[0] == second[0] and third[1][0] == "BOY HAPPY"
+    assert clock.waits == [0, 0]
+
+
+def test_wrong_answer_is_never_returned_after_three_retries():
+    script = Script(BAD)
+    outcome = handle(text_clean(), translate=script)
+    assert not outcome.ok and outcome.error_type == "processing"
+    failure = outcome.message["payload"]
+    assert "RABBIT" in failure["reason"] and failure["retry_count"] == 3
+    assert len(script.calls) == 4
+
+
+def test_temporary_error_waits_then_retries(clock):
+    script = Script(TemporaryError("busy"), TemporaryError("busy"), GOOD)
+    assert handle(text_clean(), translate=script).ok
+    assert clock.waits == [1, 2]
+    assert script.calls[-1][0] == []  # 답이 틀린 것이 아니므로 돌려보낸 답이 없다
+
+
+def test_other_errors_are_not_retried():
+    script = Script(ValueError("refusal"))
+    outcome = handle(text_clean(), translate=script)
+    assert "refusal" in outcome.message["payload"]["reason"]
+    assert outcome.message["payload"]["retry_count"] == 0
+    assert len(script.calls) == 1
+
+
+def test_retries_stop_before_the_server_gives_up(clock):
+    script = Script(TemporaryError("timeout"), clock=clock, takes=20)
+    outcome = handle(text_clean(), translate=script)
+    # 20초 + 쉼 1 + 20초 + 쉼 2 = 43초, 세 번째는 남은 7초만 기다린다
+    assert [seconds for _, seconds in script.calls] == [20, 20, 7]
+    failure = outcome.message["payload"]
+    assert "timeout" in failure["reason"] and "시간이 모자라" in failure["reason"]
+    assert failure["retry_count"] == 2
 
 
 class FakeClaude(BaseHTTPRequestHandler):
@@ -140,22 +227,26 @@ class FakeClaude(BaseHTTPRequestHandler):
 
     requests: list
     status: int
+    delay = 0.0
     stop_reason: str
     answer: str
+    answers: list  # 차례로 줄 답. 다 쓰면 answer
 
     def do_POST(self):
         cls = type(self)
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         cls.requests.append((self.path, body))
+        answer = cls.answers.pop(0) if cls.answers else self.answer
         reply = {
             "id": "msg_1", "type": "message", "role": "assistant", "model": body["model"],
-            "content": [{"type": "text", "text": self.answer}],
+            "content": [{"type": "text", "text": answer}],
             "stop_reason": self.stop_reason, "stop_sequence": None,
             "usage": {"input_tokens": 10, "output_tokens": 5},
         }
         if self.status != 200:
             reply = {"type": "error", "error": {"type": "api_error", "message": "busy"}}
         data = json.dumps(reply).encode()
+        sleep(self.delay)
         self.send_response(self.status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
@@ -169,7 +260,7 @@ class FakeClaude(BaseHTTPRequestHandler):
 @pytest.fixture
 def claude(monkeypatch):
     class Handler(FakeClaude):
-        requests, status, stop_reason = [], 200, "end_turn"
+        requests, answers, status, stop_reason = [], [], 200, "end_turn"
         answer = json.dumps(
             {
                 "signs": [
@@ -214,24 +305,42 @@ def test_claude_gets_the_tested_prompt_and_vocabulary(claude):
     assert "WAKE-UP" in message["content"]
 
 
+def test_claude_is_told_what_was_wrong(claude):
+    claude.answers = [BAD]
+    assert claude_outcome().ok
+    first, second = (body["messages"][0]["content"] for _, body in claude.requests)
+    assert second.startswith(first)
+    assert BAD in second[len(first) :] and "RABBIT" in second[len(first) :]
+
+
+def test_slow_claude_is_a_temporary_error(claude, monkeypatch):
+    monkeypatch.setattr("llm.worker.service.CALL_SECONDS", 0.2)
+    monkeypatch.setattr(claude, "delay", 0.6)
+    outcome = claude_outcome()
+    assert "APITimeoutError" in outcome.message["payload"]["reason"]
+    assert len(claude.requests) == 4
+
+
 @pytest.mark.parametrize(
-    ("change", "word"),
+    ("change", "word", "calls"),
     [
-        ({"status": 529}, "busy"),
-        ({"stop_reason": "refusal", "answer": ""}, "refusal"),
-        ({"stop_reason": "max_tokens"}, "max_tokens"),
-        ({"answer": "BOY HAPPY"}, "글로스 모양 오류"),
-        ({"answer": '{"signs": [], "sentence_type": "statement"}'}, "signs"),
+        ({"status": 529}, "busy", 4),
+        ({"status": 429}, "busy", 4),
+        ({"answer": "BOY HAPPY"}, "글로스 모양 오류", 4),
+        ({"answer": '{"signs": [], "sentence_type": "statement"}'}, "signs", 4),
+        ({"status": 401}, "busy", 1),
+        ({"stop_reason": "refusal", "answer": ""}, "refusal", 1),
+        ({"stop_reason": "max_tokens"}, "max_tokens", 1),
     ],
 )
-def test_claude_failure_is_reported_after_one_call(claude, change, word):
+def test_claude_failure_is_reported(claude, change, word, calls):
     for name, value in change.items():
         setattr(claude, name, value)
     outcome = claude_outcome()
     assert outcome.error_type == "processing"
     assert word in outcome.message["payload"]["reason"]
     assert "test-key" not in json.dumps(outcome.message)
-    assert len(claude.requests) == 1
+    assert len(claude.requests) == calls
 
 
 def test_claude_needs_a_key(monkeypatch):
